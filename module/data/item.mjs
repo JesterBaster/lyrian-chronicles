@@ -1,6 +1,7 @@
 import { LYRIAN } from "../config.mjs";
 import { armorValues } from "../rules/armor.mjs";
 import { MAX_ABILITY_ATTACKS } from "../rules/ability-attack.mjs";
+import { flooredBonus, heavyDiceWithMods, installedModsOn, weaponModProfile } from "../rules/mod-effects.mjs";
 
 const fields = foundry.data.fields;
 
@@ -116,19 +117,55 @@ export class LyrianWeapon extends LyrianItemBase {
   /* -------------------------------------------- */
 
   /**
+   * What this weapon's installed Mods do to one attack. Read from the owning
+   * actor at roll time, because Mods are separate items and "your other hand
+   * is free" depends on what else is held.
+   * @param {string} attackType
+   * @param {object} [options]
+   * @param {boolean} [options.basic]  A basic attack rather than an ability.
+   */
+  getModProfile(attackType, { basic = true } = {}) {
+    const actor = this.parent?.actor ?? null;
+    const items = actor?.items ?? [];
+    const mods = installedModsOn(this.parent?.id, items);
+    if (!mods.length) return weaponModProfile([], { attackType });
+    const equipment = actor?.system?.equipment ?? {};
+    const held = equipment.weapons ?? [];
+    const otherHandFree = held.length === 1 && held[0]?.id === this.parent?.id
+      && !this.isTwoHanded && !equipment.shield;
+    return weaponModProfile(mods, { attackType, basic, ranged: this.isRanged, otherHandFree });
+  }
+
+  /**
+   * The weapon's accuracy bonus for one attack, including its Mods.
+   * @param {string} attackType
+   * @param {object} [options]
+   * @param {boolean} [options.basic]
+   */
+  getAccuracyBonus(attackType, { basic = true } = {}) {
+    const mods = this.getModProfile(attackType, { basic });
+    return flooredBonus(this.accuracyBonus, mods.accuracyFloor) + mods.accuracy;
+  }
+
+  /**
    * Build the damage formula for a given basic attack type.
    * @param {string} attackType   "light" | "heavy" | "precise"
    * @param {number} power        The attacker's Power total.
+   * @param {object} [options]
+   * @param {boolean} [options.basic]  A basic attack rather than an ability.
    * @returns {{formula: string, flat: number}}
    */
-  getDamageFormula(attackType, power) {
+  getDamageFormula(attackType, power, { basic = true } = {}) {
     const profile = LYRIAN.attackTypes[attackType];
     if (!profile) return { formula: "0", flat: 0 };
+
+    const mods = this.getModProfile(attackType, { basic });
+    const damageBonus = flooredBonus(this.damageBonus, mods.damageFloor);
 
     // Improvised weapons use their own reduced table.
     if (this.isImprovised) {
       const imp = LYRIAN.improvisedDamage[attackType];
-      const flat = power * imp.powerMultiplier + this.damageBonus;
+      const flat = power * imp.powerMultiplier + damageBonus;
       return { formula: imp.formula, flat };
     }
 
@@ -139,8 +176,9 @@ export class LyrianWeapon extends LyrianItemBase {
     if (attackType === "heavy" && this.isTwoHanded && !this.isRanged) {
       dice = profile.twoHandedMeleeDamage;
     }
+    if (attackType === "heavy") dice = heavyDiceWithMods(dice, mods);
 
-    const flat = power * profile.powerMultiplier + this.damageBonus;
+    const flat = power * profile.powerMultiplier + damageBonus;
     return { formula: dice, flat };
   }
 }

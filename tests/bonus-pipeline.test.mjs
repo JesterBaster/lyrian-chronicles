@@ -130,7 +130,9 @@ test("a crafted copy keeps the base item's numbers", () => {
 test("weapon damage scales with Power and the weapon's own bonus", () => {
   // getDamageFormula lives on the data model, which needs Foundry, so this
   // pins the shape of the formula it builds instead.
-  assert.match(itemModel, /const flat = power \* profile\.powerMultiplier \+ this\.damageBonus/);
+  // The weapon's own bonus, raised to a Mod's "doesn't stack" floor if any.
+  assert.match(itemModel, /const damageBonus = flooredBonus\(this\.damageBonus, mods\.damageFloor\)/);
+  assert.match(itemModel, /const flat = power \* profile\.powerMultiplier \+ damageBonus/);
   assert.match(itemModel, /twoHandedMeleeDamage/);
 });
 
@@ -147,9 +149,9 @@ test("an installed mod copy contributes nothing to equipment totals", () => {
 });
 
 test("mods carry no numeric bonus fields, so nothing is silently half-applied", () => {
-  // Their effects live in description text and are adjudicated at the table.
-  // If structured bonuses are added later this test should be updated with the
-  // code that applies them, not deleted on its own.
+  // Their effects live in description text. The always-on numeric ones are
+  // applied from the table in module/rules/mod-effects.mjs (pinned in
+  // tests/mod-effects.test.mjs), keyed by the Mod, not by fields on it.
   const equipment = itemModel.slice(itemModel.indexOf("export class LyrianEquipment"));
   const schema = equipment.slice(0, equipment.indexOf("\n}"));
   for (const numeric of ["guardBonus", "evasionBonus", "blockBonus", "accuracyBonus", "damageBonus"]) {

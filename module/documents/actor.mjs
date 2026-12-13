@@ -42,6 +42,7 @@ import {
   resolveCraftOutput
 } from "../rules/crafting.mjs";
 import { installedModFlag, isCompatibleModTarget } from "../rules/mod-installation.mjs";
+import { modReminders } from "../rules/mod-effects.mjs";
 import {
   CRAFT_ACTIONS,
   applyCraftAction,
@@ -1040,7 +1041,8 @@ export class LyrianActor extends Actor {
       pinpoint: profile.pinpoint,
       halfPierce: isCrit,
       weaponGroup: "unarmed",
-      ranged: false
+      ranged: false,
+      modNotes: this.modReminders("attack")
     });
     return { attackRoll, damageRoll, isCrit, message };
   }
@@ -1404,6 +1406,23 @@ export class LyrianActor extends Actor {
    * @param {Actor}  [options.attacker]  Used for the size comparison.
    * @returns {{evasion, dodgeEvasion, guard, blockGuard, untargetable, notes}}
    */
+  /**
+   * Installed Mod text this actor still has to apply by hand, for a card.
+   * @param {"attack"|"defence"} context
+   * @param {object} [options]
+   * @param {Item|null} [options.weapon]  The attacking weapon, for an attack.
+   * @returns {{name: string, text: string}[]}
+   */
+  modReminders(context, { weapon = null } = {}) {
+    const equipment = this.system.equipment ?? {};
+    return modReminders(this.items, {
+      context,
+      weapon,
+      activeArmorIds: new Set([equipment.armor?.id, equipment.shield?.id].filter(Boolean)),
+      heldWeaponIds: new Set((equipment.weapons ?? []).map((held) => held.id))
+    });
+  }
+
   getDefencesAgainst({ cover = "none", attacker = null } = {}) {
     const c = LYRIAN.cover[cover] ?? LYRIAN.cover.none;
     const notes = [];
@@ -1425,7 +1444,7 @@ export class LyrianActor extends Actor {
 
     return {
       evasion,
-      dodgeEvasion: evasion + LYRIAN.dodgeBonus,
+      dodgeEvasion: evasion + LYRIAN.dodgeBonus + (this.system.dodgeModifier ?? 0),
       guard,
       blockGuard: this.system.blockGuard + c.guard,
       untargetable: !!c.untargetable,

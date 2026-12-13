@@ -1,4 +1,5 @@
 import { LYRIAN } from "../config.mjs";
+import { applyArmorMods } from "./mod-effects.mjs";
 
 export function armorValues(system = {}) {
   const category = LYRIAN.armorCategories[system.category] ?? LYRIAN.armorCategories.clothing;
@@ -12,8 +13,12 @@ export function armorValues(system = {}) {
   };
 }
 
-export function equippedArmorContribution(system = {}) {
-  const values = armorValues(system);
+/**
+ * What one worn armour adds, after its installed Mods (Frame penalty relief,
+ * "no guard bonus" and the like) and then any non-proficiency penalty.
+ */
+export function equippedArmorContribution(system = {}, mods = []) {
+  const values = applyArmorMods(armorValues(system), mods);
   const penalty = system.proficient === false
     ? LYRIAN.nonProficientArmorPenalty
     : { guard: 0, evasion: 0 };

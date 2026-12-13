@@ -1,3 +1,12 @@
+/** A weapon's accuracy for an ability riding it, with its Mods but not basic-only ones. */
+function weaponAccuracy(weapon, attackType) {
+  const system = weapon?.system ?? {};
+  if (typeof system.getAccuracyBonus === "function") {
+    return system.getAccuracyBonus(attackType, { basic: false });
+  }
+  return system.accuracyBonus ?? 0;
+}
+
 export function abilityWeaponAttackContext({
   ability = {},
   weapon = null,
@@ -10,7 +19,7 @@ export function abilityWeaponAttackContext({
     : (accuracy.standard ?? 0);
   return {
     weapon: weaponDriven ? weapon : null,
-    accuracyBonus: baseAccuracy + (weaponDriven ? (weapon.system?.accuracyBonus ?? 0) : 0),
+    accuracyBonus: baseAccuracy + (weaponDriven ? weaponAccuracy(weapon, ability.attackType) : 0),
     critThreshold: weaponDriven ? (weapon.system?.effectiveCrit ?? 20) : 20,
     weaponGroup: weaponDriven ? (weapon.system?.group ?? null) : null,
     ranged: weaponDriven ? !!weapon.system?.isRanged : null
