@@ -102,7 +102,7 @@ test("installed Mod flags preserve target, slot, and source identity", () => {
   });
 });
 
-test("all 298 approved item-specific Mods resolve to a reviewed equipment target", () => {
+test("all 300 approved item-specific Mods resolve to a reviewed equipment target", () => {
   const references = [
     "weapons-01.json", "armor-shields-01.json", "consumables-01.json",
     "gear-kits-01.json", "artifices-01.json"
@@ -126,6 +126,6 @@ test("all 298 approved item-specific Mods resolve to a reviewed equipment target
   const unresolved = mods
     .filter((entry) => compatibleModTargets(entry, targets).length === 0)
     .map((entry) => `${entry.name}: ${entry.system.compatibleTargets.join(", ")}`);
-  assert.equal(mods.length, 298);
+  assert.equal(mods.length, 300);
   assert.deepEqual(unresolved, []);
 });

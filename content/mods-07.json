@@ -923,11 +923,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>You may treat your shield as a Light weapon. You can use it to make an attack and still gain the shield bonus.</p></section>",
-      "source": "Flo's Madness · Armors item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1940579921",
-      "sourceHash": "f6d1b9017b52403cb95cdfad0f9aa1b5cc802c5472824b6958c0fa2af1d87b1b",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>You may treat your shield as a One-Handed weapon. You can use it to make an attack and still gain the shield bonus. If the shield has a silver, it also applies Silver on damage as if it were a silver weapon. If it has an elemental alloy (such as Salachar), the shield deals that type of damage as if it were a weapon alloyed with that element.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Shield",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shield",
+      "sourceHash": "6669df122ed46a5612f79ba3e8ea5aaef8260672335214509f1d480d588b5817",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--spiked-shield--cd3aa79a756b",
       "relationships": {},
       "category": "Crafting Mods",
@@ -959,9 +959,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--spiked-shield--cd3aa79a756b",
         "stableId": "mods--item-specific--spiked-shield--cd3aa79a756b",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1940579921",
-        "sourceHash": "f6d1b9017b52403cb95cdfad0f9aa1b5cc802c5472824b6958c0fa2af1d87b1b",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shield",
+        "sourceHash": "6669df122ed46a5612f79ba3e8ea5aaef8260672335214509f1d480d588b5817",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }

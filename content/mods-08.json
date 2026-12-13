@@ -432,5 +432,101 @@
         "contentBuild": "0.6.0"
       }
     }
+  },
+  {
+    "_id": "13229e58078889d6",
+    "name": "Heavy Rock",
+    "type": "equipment",
+    "img": "icons/svg/upgrade.svg",
+    "system": {
+      "description": "<section><h3>Effect</h3><p>This weapon gains the Bludgeoning passive (Hollow Blow).</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Shepherd's Sling (One-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shepherd-s-sling--one-handed-",
+      "sourceHash": "34fda743e84c5646da19371484d324fdde06b8100146521b9d9348d42760ac61",
+      "rulebookVersion": "0.13.3",
+      "stableId": "mods--item-specific--heavy-rock--d0572fa4bab8",
+      "relationships": {},
+      "category": "Crafting Mods",
+      "subType": "Mod",
+      "cost": "",
+      "burden": "",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 35,
+      "craftingType": "Item-specific",
+      "quantity": 1,
+      "equipped": false,
+      "unitCost": "",
+      "modSlot": "A",
+      "polarityType": "",
+      "polarityUnits": 0,
+      "targetType": "Weapon",
+      "compatibleTargets": [
+        "Shepard's Sling (One-Handed)"
+      ],
+      "rarity": "",
+      "multiplier": "",
+      "growingTime": 0,
+      "difficulty": 0
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "rulebook-0.13.3:mods--item-specific--heavy-rock--d0572fa4bab8",
+        "stableId": "mods--item-specific--heavy-rock--d0572fa4bab8",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shepherd-s-sling--one-handed-",
+        "sourceHash": "34fda743e84c5646da19371484d324fdde06b8100146521b9d9348d42760ac61",
+        "rulebookVersion": "0.13.3",
+        "contentBuild": "0.6.0"
+      }
+    }
+  },
+  {
+    "_id": "cdac8c212085bce3",
+    "name": "Rock on Rope",
+    "type": "equipment",
+    "img": "icons/svg/upgrade.svg",
+    "system": {
+      "description": "<section><h3>Effect</h3><p>You may make melee attacks with this weapon that deal Physical(Piercing) damage without provoking attacks of opportunity.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Shepherd's Sling (One-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shepherd-s-sling--one-handed-",
+      "sourceHash": "4ae0a4124dde4a032e1701307d52df20988bd78700864aa29f8e5f43c70acc51",
+      "rulebookVersion": "0.13.3",
+      "stableId": "mods--item-specific--rock-on-rope--e7b75bbddbdd",
+      "relationships": {},
+      "category": "Crafting Mods",
+      "subType": "Mod",
+      "cost": "",
+      "burden": "",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 35,
+      "craftingType": "Item-specific",
+      "quantity": 1,
+      "equipped": false,
+      "unitCost": "",
+      "modSlot": "A",
+      "polarityType": "",
+      "polarityUnits": 0,
+      "targetType": "Weapon",
+      "compatibleTargets": [
+        "Shepard's Sling (One-Handed)"
+      ],
+      "rarity": "",
+      "multiplier": "",
+      "growingTime": 0,
+      "difficulty": 0
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "rulebook-0.13.3:mods--item-specific--rock-on-rope--e7b75bbddbdd",
+        "stableId": "mods--item-specific--rock-on-rope--e7b75bbddbdd",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shepherd-s-sling--one-handed-",
+        "sourceHash": "4ae0a4124dde4a032e1701307d52df20988bd78700864aa29f8e5f43c70acc51",
+        "rulebookVersion": "0.13.3",
+        "contentBuild": "0.6.0"
+      }
+    }
   }
 ]

@@ -27,6 +27,23 @@ test("an unlisted package version does not rerun old migrations", () => {
 /*  The manifest and the migration list          */
 /* -------------------------------------------- */
 
+/**
+ * The release workflow stamps the download URL from the tag, and accepts both
+ * "0.6.50" and "v0.6.50". Requiring the bare form failed the v0.6.50 release
+ * build, which shipped no system.zip.
+ */
+function downloadNamesVersion(url, version) {
+  return url.includes(`/${version}/`) || url.includes(`/v${version}/`);
+}
+
+test("a download URL may name the version with or without a v", () => {
+  const base = "https://github.com/JesterBaster/lyrian-chronicles/releases/download";
+  assert.ok(downloadNamesVersion(`${base}/0.6.50/system.zip`, "0.6.50"));
+  assert.ok(downloadNamesVersion(`${base}/v0.6.50/system.zip`, "0.6.50"));
+  assert.ok(!downloadNamesVersion(`${base}/0.6.49/system.zip`, "0.6.50"));
+  assert.ok(!downloadNamesVersion(`${base}/v0.6.5/system.zip`, "0.6.50"));
+});
+
 test("the manifest version, its download URL and the migration list agree", () => {
   const root = new URL("../", import.meta.url);
   const manifest = JSON.parse(readFileSync(new URL("system.json", root), "utf8"));
@@ -37,7 +54,7 @@ test("the manifest version, its download URL and the migration list agree", () =
   // opened on the new version would skip the migration that version added.
   assert.ok(listed.length > 0, "no migration versions were found");
   assert.ok(
-    manifest.download.includes(`/${manifest.version}/`),
+    downloadNamesVersion(manifest.download, manifest.version),
     `download URL ${manifest.download} does not name version ${manifest.version}`
   );
 
