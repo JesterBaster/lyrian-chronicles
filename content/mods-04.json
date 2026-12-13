@@ -295,11 +295,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>You may also fire this using 1 RP.</p></section>",
-      "source": "Flo's Madness · Artifices item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=226802439",
-      "sourceHash": "d2d682146598873cb8b7f1166f90d5ad8c20478fb3a6596149c0d814dc130873",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>You may also fire this using 1 RP and reel yourself in for 0 RP.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Grappling Hook Artifice",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/grappling-hook-artifice",
+      "sourceHash": "e07d7a5590531a26d8bc15435ac4a01fab6d9d59d3f69c7efa6544328928b323",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--emergency-escape-reel--8cd9a0f15940",
       "relationships": {},
       "category": "Crafting Mods",
@@ -330,9 +330,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--emergency-escape-reel--8cd9a0f15940",
         "stableId": "mods--item-specific--emergency-escape-reel--8cd9a0f15940",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=226802439",
-        "sourceHash": "d2d682146598873cb8b7f1166f90d5ad8c20478fb3a6596149c0d814dc130873",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/grappling-hook-artifice",
+        "sourceHash": "e07d7a5590531a26d8bc15435ac4a01fab6d9d59d3f69c7efa6544328928b323",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
