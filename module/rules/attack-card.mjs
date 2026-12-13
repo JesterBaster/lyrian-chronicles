@@ -109,6 +109,7 @@ export async function renderAttackCard({
   ranged = null,
   keywords = [],
   dualWield = false,
+  modNotes = [],
   legacyMonsterAttack = null
 } = {}) {
   const targets = Array.from(game.user.targets).map((token) => {
@@ -127,6 +128,9 @@ export async function renderAttackCard({
       guard: defence.guard,
       blockGuard: defence.blockGuard,
       coverNotes: defence.notes.join(", "),
+      // Mod text the defender still has to apply by hand (Turbulent Air
+      // Layer, Porcupine Hide, a Frame's elemental weakness).
+      modNotes: target.modReminders?.("defence") ?? [],
       untargetable: defence.untargetable,
       hit
     };
@@ -153,6 +157,9 @@ export async function renderAttackCard({
     // The free off-hand swing. Called out so a player can tell it landed
     // without checking their AP against what they expected to spend.
     dualWield,
+    // Mod text the attacker still has to apply by hand (Snipe's +1d4, Sori
+    // Curve's reroll, a second shot).
+    modNotes,
     targets,
     hasTargets: targets.length > 0
   };

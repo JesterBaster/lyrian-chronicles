@@ -673,6 +673,10 @@
 .lyrian-target__name { display: block; font-size: 0.85rem; color: var(--lyr-gold-bright); }
 .lyrian-target__result { display: block; font-size: 0.65rem; color: var(--lyr-ink-dim); margin-bottom: 0.25rem; }
 .lyrian-target__cover { display: block; font-size: 0.62rem; color: var(--lyr-gold); }
+.lyrian-card__mods, .lyrian-target__mods { font-size: 0.66rem; color: var(--lyr-ink-dim); margin: 0.25rem 0; }
+.lyrian-card__mods summary, .lyrian-target__mods summary { cursor: pointer; color: var(--lyr-gold); }
+.lyrian-card__mods ul, .lyrian-target__mods ul { margin: 0.15rem 0 0; padding-left: 1rem; }
+.lyrian-card__mods li, .lyrian-target__mods li { margin: 0.1rem 0; }
 .lyrian-target__buttons, .lyrian-card__buttons { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .lyrian-card__hint { flex: 1 0 100%; font-size: 0.64rem; color: var(--lyr-ink-dim); }
 .lyrian-card button { font-size: 0.68rem; padding: 0.16rem 0.5rem; background: var(--lyr-plate); border: 1px solid var(--lyr-rule); color: var(--lyr-ink); border-radius: 3px; cursor: pointer; }

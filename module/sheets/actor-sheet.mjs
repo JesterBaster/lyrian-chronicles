@@ -23,6 +23,8 @@ import {
   isCraftingMod
 } from "../rules/mod-installation.mjs";
 import { hybridAncestryFamily } from "../rules/hybrid-race.mjs";
+import { bonusFieldRows } from "../rules/bonus-fields.mjs";
+import { modEffectSummary } from "../rules/mod-effects.mjs";
 import { isHeaderOnlyRender } from "../rules/sheet-refresh.mjs";
 import { duplicatesOwnedAbility, withoutGranted } from "../rules/ability-sections.mjs";
 import { captureScroll, restoreScroll } from "../rules/scroll-state.mjs";
@@ -456,6 +458,13 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
 
     context.items = buckets;
+
+    // Manual bonuses, and what installed Mods already apply on their own.
+    context.bonusFields = bonusFieldRows(actor._source?.system ?? {});
+    context.modEffects = (actor.system.equipment?.modEffects ?? []).map(({ mod }) => ({
+      name: String(mod.name ?? "").split(/\s+[—–]\s+/)[0],
+      summary: modEffectSummary(mod, (key) => game.i18n.localize(key))
+    }));
     // Always offered. An ability can call for an unarmed strike while a weapon
     // is held, and hiding the row left no way to roll one.
     context.showUniversalAttacks = context.isCharacter;

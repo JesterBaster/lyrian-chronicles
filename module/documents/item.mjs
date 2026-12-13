@@ -132,7 +132,8 @@ export class LyrianItem extends Item {
     const accuracyBonus =
       (profile.accuracy === "doubleFocus"
         ? actor.system.accuracy.precise
-        : actor.system.accuracy.standard) + (this.system.accuracyBonus ?? 0);
+        : actor.system.accuracy.standard)
+      + (this.system.getAccuracyBonus?.(attackType) ?? this.system.accuracyBonus ?? 0);
 
     // Accuracy check.
     const attackRoll = await new Roll(`1d20 + ${accuracyBonus}`).evaluate();
@@ -161,7 +162,8 @@ export class LyrianItem extends Item {
       weaponGroup: this.system.group,
       ranged: !!this.system.isRanged,
       keywords: this.system.keywords,
-      dualWield: dualWield.free
+      dualWield: dualWield.free,
+      modNotes: actor.modReminders?.("attack", { weapon: this }) ?? []
     });
 
     return { attackRoll, damageRoll, isCrit, dualWield: dualWield.free };
@@ -343,7 +345,7 @@ export class LyrianItem extends Item {
     let damageFormula = sys.damageFormula;
     if (weaponContext.weapon) {
       const power = actor.system.stats.power.total;
-      const { formula, flat } = weaponContext.weapon.system.getDamageFormula(sys.attackType, power);
+      const { formula, flat } = weaponContext.weapon.system.getDamageFormula(sys.attackType, power, { basic: false });
       damageFormula = flat ? `${formula} + ${flat}` : formula;
     }
 
@@ -365,7 +367,8 @@ export class LyrianItem extends Item {
       weaponGroup: weaponContext.weaponGroup,
       ranged: weaponContext.ranged,
       sureHit,
-      keywords: sys.keywords
+      keywords: sys.keywords,
+      modNotes: actor.modReminders?.("attack", { weapon: weaponContext.weapon }) ?? []
     });
 
     return { attackRoll, damageRoll, isCrit, message };

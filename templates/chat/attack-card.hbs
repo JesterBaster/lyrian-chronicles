@@ -49,6 +49,15 @@
     </p>
   {{/if}}
 
+  {{#if modNotes.length}}
+    <details class="lyrian-card__mods" open>
+      <summary>{{localize "LYRIAN.ModEffect.Reminders"}}</summary>
+      <ul>
+        {{#each modNotes as |note|}}<li><strong>{{note.name}}</strong> {{note.text}}</li>{{/each}}
+      </ul>
+    </details>
+  {{/if}}
+
   {{#if hasTargets}}
     <ul class="lyrian-targets">
       {{#each targets as |t|}}
@@ -58,6 +67,14 @@
             {{#if t.untargetable}}{{localize "LYRIAN.Attack.FullCover"}}{{else}}{{#if t.hit}}{{localize "LYRIAN.Attack.HitsEvasion" evasion=t.evasion}}{{else}}{{localize "LYRIAN.Attack.MissesEvasion" evasion=t.evasion}}{{/if}}{{/if}}
           </span>
           {{#if t.coverNotes}}<span class="lyrian-target__cover">{{t.coverNotes}}</span>{{/if}}
+          {{#if t.modNotes.length}}
+            <details class="lyrian-target__mods">
+              <summary>{{localize "LYRIAN.ModEffect.DefenceReminders" count=t.modNotes.length}}</summary>
+              <ul>
+                {{#each t.modNotes as |note|}}<li><strong>{{note.name}}</strong> {{note.text}}</li>{{/each}}
+              </ul>
+            </details>
+          {{/if}}
           {{#if t.hit}}
             {{#if ../damageRoll}}
               <span class="lyrian-target__buttons">

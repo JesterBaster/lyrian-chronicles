@@ -1,5 +1,6 @@
 import { LYRIAN } from "../config.mjs";
-import { equippedArmorContribution, equippedArmorSlots } from "../rules/armor.mjs";
+import { armorValues, equippedArmorContribution, equippedArmorSlots } from "../rules/armor.mjs";
+import { installedModsOn, wearerModTotals } from "../rules/mod-effects.mjs";
 import { equippedWeaponSlots } from "../rules/weapon-slots.mjs";
 import { CUSTOM_OUTPUT_TYPES } from "../rules/crafting.mjs";
 import { derivedGuardValues } from "../rules/damage.mjs";
@@ -188,7 +189,7 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
 
     // Resources.
     this.hp.max = 20 + toughness * 10 + (this.hp.maxBonus ?? 0);
-    this.mana.max = 6 + power + (this.mana.maxBonus ?? 0);
+    this.mana.max = Math.max(0, 6 + power + (this.mana.maxBonus ?? 0) + gear.mana);
 
     // Current values are deliberately NOT capped at max. Overhealing, temporary
     // boosts and GM fiat all need to push a resource past its normal ceiling.
@@ -210,7 +211,9 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     this.guard = guardValues.guard;
     this.blockGuard = guardValues.blockGuard;
     this.evasion = 7 + agility + gear.evasion + this.defences.evasionBonus;
-    this.dodgeEvasion = this.evasion + LYRIAN.dodgeBonus;
+    // A Mod can move Dodge without moving Evasion (Fog Plates, Agile Weave).
+    this.dodgeModifier = gear.dodge;
+    this.dodgeEvasion = this.evasion + LYRIAN.dodgeBonus + gear.dodge;
     this.potency = 11 + focus + this.defences.potencyBonus;
     this.save = toughness + this.defences.saveBonus;
 
@@ -219,7 +222,7 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
       agility + gear.initiative + this.initiative.bonus
     );
 
-    this.movement.total = Math.max(0, this.movement.speed + this.movement.bonus);
+    this.movement.total = Math.max(0, this.movement.speed + this.movement.bonus + gear.speed);
 
     // Accuracy shorthands used by the roll helpers.
     this.accuracy = {
@@ -295,9 +298,9 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
 
       if (item.type !== "armor") continue;
 
-      const contribution = equippedArmorContribution(sys);
-      out.burden += sys.burden ?? contribution.category.burden ?? 0;
+      out.burden += sys.burden ?? armorValues(sys).category.burden ?? 0;
       if (!activeArmorIds.has(item.id)) continue;
+      const contribution = equippedArmorContribution(sys, installedModsOn(item.id, items));
 
       out.guard += contribution.guard;
       out.evasion += contribution.evasion;
@@ -314,6 +317,26 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     out.weaponConflicts = weaponSlots.conflicts;
     out.dualWielding = weaponSlots.dualWielding;
     out.weapons = weaponSlots.held;
+
+    // Always-on Mods: only while their armour is worn or their weapon held,
+    // except a burden change, which follows the item wherever it is carried.
+    const rp = this.rp ?? {};
+    const mods = wearerModTotals({
+      items,
+      activeHostIds: new Set([...activeArmorIds, ...out.weapons.map((weapon) => weapon.id)]),
+      shieldEquipped: Boolean(armorSlots.shield),
+      outOfRp: (Number(rp.value) || 0) + (Number(rp.temp) || 0) <= 0
+    });
+    out.guard += mods.totals.guard;
+    out.blockValue += mods.totals.block;
+    out.evasion += mods.totals.evasion;
+    out.initiative += mods.totals.initiative;
+    out.burden += mods.totals.burden;
+    out.dodge = mods.totals.dodge;
+    out.mana = mods.totals.mana;
+    out.rp = mods.totals.rp;
+    out.speed = mods.totals.speed;
+    out.modEffects = mods.applied;
 
     return out;
   }
@@ -523,7 +546,7 @@ export class LyrianCharacter extends LyrianActorBase {
     // Action economy. Player characters are always heroic.
     const economy = LYRIAN.actionEconomy.heroic;
     this.ap.max = economy.ap + this.ap.bonus;
-    this.rp.max = economy.rp + this.stats.agility.total + this.rp.bonus;
+    this.rp.max = Math.max(0, economy.rp + this.stats.agility.total + this.rp.bonus + (this.equipment?.rp ?? 0));
     this._finishPools(this.ap, this.rp);
 
     this._prepareSkillTotals();
@@ -660,9 +683,10 @@ export class LyrianNPC extends LyrianActorBase {
     } else {
       const economy = LYRIAN.actionEconomy[this.rank] ?? LYRIAN.actionEconomy.grunt;
       this.ap.max = economy.ap + this.ap.bonus;
-      this.rp.max = economy.rpFromAgility
-        ? economy.rp + this.stats.agility.total + this.rp.bonus
-        : economy.rp + this.rp.bonus;
+      const modRp = this.equipment?.rp ?? 0;
+      this.rp.max = Math.max(0, economy.rpFromAgility
+        ? economy.rp + this.stats.agility.total + this.rp.bonus + modRp
+        : economy.rp + this.rp.bonus + modRp);
     }
     this._finishPools(this.ap, this.rp);
 

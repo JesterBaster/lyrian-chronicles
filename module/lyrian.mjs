@@ -31,6 +31,7 @@ import { boundedDamage, legitimateAttackProfile } from "./rules/attack-verificat
 import { actorHeaderNeedsRefresh } from "./rules/sheet-refresh.mjs";
 import { normalizeHealingAmount } from "./rules/healing.mjs";
 import { isCollapsed } from "./rules/collapsible.mjs";
+import { modEffectSummary } from "./rules/mod-effects.mjs";
 import {
   actionLockWarningKey,
   initializeActionTransactions,
@@ -314,6 +315,10 @@ function registerHandlebarsHelpers() {
 
   Handlebars.registerHelper("lyrianModSlot", (mod) =>
     mod?.getFlag("lyrian-chronicles", "installedMod")?.slot ?? "");
+
+  // What the system applies for an installed Mod on its own, or "" if nothing.
+  Handlebars.registerHelper("lyrianModEffect", (mod) =>
+    modEffectSummary(mod, (key) => game.i18n.localize(key)));
 }
 
 /* -------------------------------------------- */

@@ -71,8 +71,8 @@ function actualCriticalClaim(attack = {}) {
   return Boolean(attack.damage?.maximised && attack.accuracy?.isCrit);
 }
 
-function weaponFormula(source, actor, attackType) {
-  const damage = source?.system?.getDamageFormula?.(attackType, actorPower(actor));
+function weaponFormula(source, actor, attackType, { basic = true } = {}) {
+  const damage = source?.system?.getDamageFormula?.(attackType, actorPower(actor), { basic });
   if (!damage?.formula) return null;
   return damage.flat ? `${damage.formula} + ${damage.flat}` : damage.formula;
 }
@@ -91,7 +91,7 @@ function abilityFormula(source, actor) {
   if (context.weapon) {
     return {
       attackType,
-      formula: weaponFormula(context.weapon, actor, attackType),
+      formula: weaponFormula(context.weapon, actor, attackType, { basic: false }),
       keywords: system.keywords
     };
   }
