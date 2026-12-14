@@ -136,6 +136,16 @@ test("resource Mods change max mana and RP", () => {
   assert.equal(wearerModTotals({ items: berserk, activeHostIds: new Set(["mail"]) }).totals.rp, -3);
 });
 
+test("Quick Channel Layer adds mana; Beacon Armor no longer lowers Guard", () => {
+  const layer = [armor("vest", "light"), installed("Quick Channel Layer", "vest")];
+  assert.equal(wearerModTotals({ items: layer, activeHostIds: new Set(["vest"]) }).totals.mana, 1);
+
+  // The 0.13.3 Beacon Armor text has no Guard penalty, so nothing is applied.
+  const beacon = [armor("plate", "heavy"), installed("Beacon Armor", "plate")];
+  assert.equal(modFullyAutomated(beacon[1]), false);
+  assert.equal(wearerModTotals({ items: beacon, activeHostIds: new Set(["plate"]) }).totals.guard ?? 0, 0);
+});
+
 test("Fog Plates raise Dodge alone; Agile Weave's Evasion does not reach Dodge", () => {
   const fog = wearerModTotals({ items: [armor("a", "light"), installed("Fog Plates", "a")], activeHostIds: new Set(["a"]) }).totals;
   assert.deepEqual([fog.dodge, fog.evasion], [4, 0]);

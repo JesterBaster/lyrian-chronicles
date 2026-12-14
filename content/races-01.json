@@ -2674,11 +2674,16 @@
       "description": "<p>Pigfolk are a sub-race of Chimera and can be found in all corners of Northi. They are a hardy people that can thrive in any environment, although this nature has brought them to be intermingled amongst the other races of Lyr and thus lack a distinct “homeland” of their own. They don’t lack a sense of community but are more apt at forming that community with everyone around them rather than focusing on any fellow pigfolk.</p><p>They are mostly known for their mercantile acumen and while not all pigfolk are merchants and own stores, many either do or have family that does. While plenty of negative stereotypes exist, most pigfolk pride themselves on being fair and honest merchants. This is…soured, historically, as pigfolk were known to be at the forefront of the slave trade in Northi before its abolition. Some even believe they never stopped, simply changed the image or went underground with it and it’s difficult to push that aside as conspiracy when places like Sabbleton makes no attempt to disguise their ongoing slave trade and Clafoutis is rumored to be a “discrete” city to indulge in any vices.</p><p>Pigfolk adventurers are rare and often motivated by family pressure to expand a business or to find an escape from the family business. Having a pigfolk along is a surefire way to have someone shrewd in the way of business, bartering, and haggling. A pigfolk companion is no more likely to cheat or swindle you than anyone else…but you can probably look forward to some discounts at the local shops on your adventures.</p><p>And the rumors that they can eat just about anything are often discovered to be…unfortunately true.</p><p>Size: M</p>",
       "source": "The Lyrian Chronicles v0.13.3",
       "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/races/secondary/pigfolk",
-      "sourceHash": "3f82d9f1275722505768c9f33a5e483948513b8e9ca2ee4fd513012c0a70cd45",
+      "sourceHash": "3a7dfe38f09c39f27a91f9b0870bba74c3777721fed80a1d5aacd39a7082e3d8",
       "rulebookVersion": "0.13.3",
       "stableId": "ancestry--pigfolk",
       "relationships": {
         "primary_race": "primary-race--chimera",
+        "traits": [
+          "ability--mercantile",
+          "ability--eat-anything",
+          "ability--break-piggy-bank"
+        ],
         "variant_traits": [],
         "_links": [
           {
@@ -2687,6 +2692,27 @@
             "pack": "races",
             "documentId": "78bb26d2ba54864c",
             "uuid": "Compendium.lyrian-chronicles.races.Item.78bb26d2ba54864c"
+          },
+          {
+            "stableId": "ability--mercantile",
+            "name": "Mercantile",
+            "pack": "player-abilities",
+            "documentId": "4c88983e31d7afff",
+            "uuid": "Compendium.lyrian-chronicles.player-abilities.Item.4c88983e31d7afff"
+          },
+          {
+            "stableId": "ability--eat-anything",
+            "name": "Eat Anything",
+            "pack": "player-abilities",
+            "documentId": "61c104f12cace3d5",
+            "uuid": "Compendium.lyrian-chronicles.player-abilities.Item.61c104f12cace3d5"
+          },
+          {
+            "stableId": "ability--break-piggy-bank",
+            "name": "Break Piggy Bank",
+            "pack": "player-abilities",
+            "documentId": "529c96d162016f73",
+            "uuid": "Compendium.lyrian-chronicles.player-abilities.Item.529c96d162016f73"
           }
         ]
       },
@@ -2722,7 +2748,7 @@
         "seedKey": "official:ancestry--pigfolk",
         "stableId": "ancestry--pigfolk",
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/races/secondary/pigfolk",
-        "sourceHash": "3f82d9f1275722505768c9f33a5e483948513b8e9ca2ee4fd513012c0a70cd45",
+        "sourceHash": "3a7dfe38f09c39f27a91f9b0870bba74c3777721fed80a1d5aacd39a7082e3d8",
         "rulebookVersion": "0.13.3",
         "contentBuild": "0.5.1",
         "remoteImage": "https://cdn.angelssword.com/ttrpg/assets/2c1df4af-e6ac-4b4c-adbc-56c94d59b632-piggie.sm.webp"

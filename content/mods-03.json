@@ -197,11 +197,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>You may make melee attacks with this weapon that deal Physical(Piercing) damage without provoking attacks of opportunity.</p></section>",
-      "source": "Flo's Madness · Weapons + Artifices item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "606de5f0478670aa09d2dfcadda6c57fdac088b837c939c72284bf7535d3112c",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>You may make melee attacks with this weapon that deal Physical(Piercing) damage without provoking attacks of opportunity. These attacks don't do 2h melee damage.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Musket (Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/musket--two-handed-",
+      "sourceHash": "f8bdabdc511089f59516fbe80a359209037dbd81615782b2b7e84e22772a028a",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--bayonet--8ff38e3cd9bf",
       "relationships": {},
       "category": "Crafting Mods",
@@ -233,9 +233,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--bayonet--8ff38e3cd9bf",
         "stableId": "mods--item-specific--bayonet--8ff38e3cd9bf",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "606de5f0478670aa09d2dfcadda6c57fdac088b837c939c72284bf7535d3112c",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/musket--two-handed-",
+        "sourceHash": "f8bdabdc511089f59516fbe80a359209037dbd81615782b2b7e84e22772a028a",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -246,11 +246,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>The guard of this armor is reduced by 1, but unarmored allies (except armor plates) within 40ft of you gain +1 guard.</p></section>",
-      "source": "Flo's Madness · Armors item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1940579921",
-      "sourceHash": "c84fd99ebe06cf7c5a960b02eb9b5fa49ab67f115516e4a17a278226ad45dcd6",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Unarmored allies (except armor plates) within 40ft of you gain +1 guard.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Armor (Heavy)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/armor--heavy-",
+      "sourceHash": "89cf1f1e2f4e756ab84f7066c3df346e9c56ee237faed481c71faab7b22a9e97",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--beacon-armor--5cb9f98bea00",
       "relationships": {},
       "category": "Crafting Mods",
@@ -281,9 +281,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--beacon-armor--5cb9f98bea00",
         "stableId": "mods--item-specific--beacon-armor--5cb9f98bea00",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1940579921",
-        "sourceHash": "c84fd99ebe06cf7c5a960b02eb9b5fa49ab67f115516e4a17a278226ad45dcd6",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/armor--heavy-",
+        "sourceHash": "89cf1f1e2f4e756ab84f7066c3df346e9c56ee237faed481c71faab7b22a9e97",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -927,11 +927,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>First basic heavy attack per turn dazes targets on damage.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "9a6d57d921d97e6c5606df09b87114b303882ff38a74fe5794f739a06d5b8456",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>First basic heavy attack per round dazes targets on damage.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Bow (Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/bow--two-handed-",
+      "sourceHash": "6c27971caec446dc03dc5a361c6ac6c790e8fb3e7b7324063f25a56cb1e1010e",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--blunthead-arrows--2b096baa10f5",
       "relationships": {},
       "category": "Crafting Mods",
@@ -962,9 +962,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--blunthead-arrows--2b096baa10f5",
         "stableId": "mods--item-specific--blunthead-arrows--2b096baa10f5",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "9a6d57d921d97e6c5606df09b87114b303882ff38a74fe5794f739a06d5b8456",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/bow--two-handed-",
+        "sourceHash": "6c27971caec446dc03dc5a361c6ac6c790e8fb3e7b7324063f25a56cb1e1010e",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -1171,11 +1171,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>Your first light attack each turn with this weapon gains Trick Attack, but it can no longer make Heavy attacks.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "ff30b1428db09f47d9a0cd2d87e312455b34b28508b051a796d3ad9749d82d10",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Your first light attack each round with this weapon gains Trick Attack, but it can no longer make Heavy attacks.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Hori",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/hori",
+      "sourceHash": "244fe0cadabd3810ff0b4fef413d4cbe39494e1ebf4ccc1d1c51e4bc9e24c59a",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--butterfly-knife--17cbe19c311a",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1208,9 +1208,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--butterfly-knife--17cbe19c311a",
         "stableId": "mods--item-specific--butterfly-knife--17cbe19c311a",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "ff30b1428db09f47d9a0cd2d87e312455b34b28508b051a796d3ad9749d82d10",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/hori",
+        "sourceHash": "244fe0cadabd3810ff0b4fef413d4cbe39494e1ebf4ccc1d1c51e4bc9e24c59a",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -1318,11 +1318,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>When using the Longsword with one hand, once per turn you can extend the range of your attack by 5ft.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "6cc08676e6d26a07d5d78fb022c02207a82b98fa19ab1c15f769ed24e279f70e",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>When using the Longsword with one hand, once per round you can extend the range of your attack by 5ft.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Longsword (One-Handed/Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/longsword--one-handed-two-handed-",
+      "sourceHash": "2328a26455bad6b6200c98315e0d0c88b8dc39715498497e47ccfdc16fe668fa",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--catch-pommel--a387dbf4f15f",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1353,9 +1353,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--catch-pommel--a387dbf4f15f",
         "stableId": "mods--item-specific--catch-pommel--a387dbf4f15f",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "6cc08676e6d26a07d5d78fb022c02207a82b98fa19ab1c15f769ed24e279f70e",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/longsword--one-handed-two-handed-",
+        "sourceHash": "2328a26455bad6b6200c98315e0d0c88b8dc39715498497e47ccfdc16fe668fa",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -1660,11 +1660,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>The first basic attack per turn made immediately after moving 50ft or more, dismounts mounted targets on damage.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "d18d3b14d1aa8c847037f4294635fc057834a1eb74e2566f6e1d196704c1edab",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>The first basic attack per round made immediately after moving 50ft or more, dismounts mounted targets on damage.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Lance (One-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/lance--one-handed-",
+      "sourceHash": "44a873f1981f616f877c6a787aa41f045a41c86698cf7cbc4262016d69f20c11",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--crown-tip--19edcfb12315",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1695,9 +1695,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--crown-tip--19edcfb12315",
         "stableId": "mods--item-specific--crown-tip--19edcfb12315",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "d18d3b14d1aa8c847037f4294635fc057834a1eb74e2566f6e1d196704c1edab",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/lance--one-handed-",
+        "sourceHash": "44a873f1981f616f877c6a787aa41f045a41c86698cf7cbc4262016d69f20c11",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -2286,11 +2286,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>The first heavy attack you make with this weapon per turn also light attacks the same target afterwards.</p></section>",
-      "source": "Flo's Madness · Weapons + Artifices item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "82f767b03ef67ddc7785a152ddda445ad583dbe0772048019e7b04e637851b76",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Two-handed only. The first single target heavy attack you make with this weapon per round also light attacks the same target afterwards. This counts as your dual wield attack.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Shotgun (Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shotgun--two-handed-",
+      "sourceHash": "0b05c25fe3fc24130869eb6deaede7abd4c5ae81828716eaa786301744c65b29",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--double-barrel--af5cd00fa0ab",
       "relationships": {},
       "category": "Crafting Mods",
@@ -2322,9 +2322,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--double-barrel--af5cd00fa0ab",
         "stableId": "mods--item-specific--double-barrel--af5cd00fa0ab",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "82f767b03ef67ddc7785a152ddda445ad583dbe0772048019e7b04e637851b76",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shotgun--two-handed-",
+        "sourceHash": "0b05c25fe3fc24130869eb6deaede7abd4c5ae81828716eaa786301744c65b29",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -2335,11 +2335,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>The first basic attack you make with this weapon in a turn inflicts burning 5 regardless of it hits or not. (If used with Open Choke mod, this can affect that attack).</p></section>",
-      "source": "Flo's Madness · Weapons + Artifices item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "9c270a055b703a27feed1bf0cbda94435f9e8c5c696e037936502da955767274",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>The first basic attack you make with this weapon in a round inflicts burning 5 regardless of it hits or not. (If used with Open Choke mod, this can affect that attack).</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Shotgun (One-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shotgun--one-handed-",
+      "sourceHash": "acfde6b0d78766aed5ca6d425de5643ec3af54fd66ec3c6f068c2eb4759d1b3c",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--dragon-s-breath--4095a370a159",
       "relationships": {},
       "category": "Crafting Mods",
@@ -2371,9 +2371,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--dragon-s-breath--4095a370a159",
         "stableId": "mods--item-specific--dragon-s-breath--4095a370a159",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "9c270a055b703a27feed1bf0cbda94435f9e8c5c696e037936502da955767274",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shotgun--one-handed-",
+        "sourceHash": "acfde6b0d78766aed5ca6d425de5643ec3af54fd66ec3c6f068c2eb4759d1b3c",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -2384,11 +2384,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>The first attack you make with this weapon in a turn inflicts burning 5 regardless of it hits or not.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "8bb010f0a79247674ee5763b3386cc567e77856f34ed8a8327ab268f49a7ab84",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>The first basic attack you make with this weapon in a round inflicts burning 5 regardless of it hits or not.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Shotgun (Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shotgun--two-handed-",
+      "sourceHash": "c4b7a7ee1a0f88862fcf842ff187aa9097513ccdc225c52c34f9f1e16f2c2007",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--dragon-s-breath--8a57dc7d9c1a",
       "relationships": {},
       "category": "Crafting Mods",
@@ -2419,9 +2419,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--dragon-s-breath--8a57dc7d9c1a",
         "stableId": "mods--item-specific--dragon-s-breath--8a57dc7d9c1a",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "8bb010f0a79247674ee5763b3386cc567e77856f34ed8a8327ab268f49a7ab84",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shotgun--two-handed-",
+        "sourceHash": "c4b7a7ee1a0f88862fcf842ff187aa9097513ccdc225c52c34f9f1e16f2c2007",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -2577,11 +2577,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>The first basic attack you make each turn may trigger the knockback effect without spending mana.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "8799302aa4438953c6ccd08131119a660b341c5760d1d97aaa305486ba3c0070",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>The first basic attack you make each round may trigger the knockback effect without spending mana.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Staff (One-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/staff--one-handed-",
+      "sourceHash": "2c11cf12d6aeba409bfbb7278bb3c3b9232da82688bcf1688d5bacd390792017",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--efficiency--26094df01e64",
       "relationships": {},
       "category": "Crafting Mods",
@@ -2613,9 +2613,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--efficiency--26094df01e64",
         "stableId": "mods--item-specific--efficiency--26094df01e64",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "8799302aa4438953c6ccd08131119a660b341c5760d1d97aaa305486ba3c0070",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/staff--one-handed-",
+        "sourceHash": "2c11cf12d6aeba409bfbb7278bb3c3b9232da82688bcf1688d5bacd390792017",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }

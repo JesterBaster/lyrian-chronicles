@@ -3,7 +3,7 @@ import { stampDocumentSourceSchema } from "../rules/schema-versioning.mjs";
 const SYSTEM_ID = "lyrian-chronicles";
 
 /** Bump when content JSON changes so worlds pick up additions. */
-export const CONTENT_VERSION = "0.6.51-rulebook-0.13.3-item-mods-flos-madness-local-artwork";
+export const CONTENT_VERSION = "0.6.52-rulebook-0.13.3-feed-resync-official-item-mods-local-artwork";
 
 /** Reviewed pack names, in mandatory rulebook review order. */
 const PACK_NAMES = [

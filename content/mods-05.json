@@ -1356,11 +1356,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>When you deal max damage with an attack against an enemy in an encounter, your next spell this turn costs 1 less mana (min 0)</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "140a6265272d243a30c34a45da990fb54bf8741a1935dcf4e2e70757d36f5250",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>When you deal max damage with an attack made with this weapon or with a spell cast through this weapon against an enemy in an encounter, your next spell this turn costs 1 less mana (min 0)</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Wand (One-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/wand--one-handed-",
+      "sourceHash": "05ec3ab08329cf57640b651208b18feb16a08d4f8daa2323286f1f54ce2177e8",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--mana-core--38a07bb08840",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1392,9 +1392,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--mana-core--38a07bb08840",
         "stableId": "mods--item-specific--mana-core--38a07bb08840",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "140a6265272d243a30c34a45da990fb54bf8741a1935dcf4e2e70757d36f5250",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/wand--one-handed-",
+        "sourceHash": "05ec3ab08329cf57640b651208b18feb16a08d4f8daa2323286f1f54ce2177e8",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -1453,11 +1453,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>Once per turn after you cast a spell, you may make a Light attack for 0 AP.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "75bc1fb31ed2b3fb665d7112fb238c6dd278bc5385f5fc5b1255799bb163939e",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Once per round after you cast a spell, you may make a Light attack for 0 AP. Two-Handed wand only. This counts as your dual wield attack.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Wand (Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/wand--two-handed-",
+      "sourceHash": "81e8b005ad1b198becf153cb2b6a582a27207c40fe3e9a02d577a6cda17d636a",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--mana-surge--353e10a87f63",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1488,9 +1488,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--mana-surge--353e10a87f63",
         "stableId": "mods--item-specific--mana-surge--353e10a87f63",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "75bc1fb31ed2b3fb665d7112fb238c6dd278bc5385f5fc5b1255799bb163939e",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/wand--two-handed-",
+        "sourceHash": "81e8b005ad1b198becf153cb2b6a582a27207c40fe3e9a02d577a6cda17d636a",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -1501,11 +1501,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>You may have your attacks deal Elemental damage instead of physical based on your mastered classes. Bajiquan for Fire, Monk for Water, Sky Talon for Wind and Still Stone for Earth, Transcendant Lightning for Lightning, Five Harmonies for Holy, Black Oath for Dark.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "3f61dbf1221b292b4da1edd57553748bdc9619cacbda18f247d95aa2e8471fa2",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>You may have your attacks deal Elemental damage instead of physical based on your mastered classes. Bajiquan for Fire, Monk for Water, Sky Talon for Wind and Still Stone for Earth, Transcendent Lightning for Lightning, Five Harmonies for Holy, Black Oath for Dark.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Gauntlets (One-handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/gauntlets--one-handed-",
+      "sourceHash": "a22ec43f0509b01b82adb7f50208d3e5942ace8421c98aab2e94dab7e8d27d78",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--martial-mastery--d4ae38f7b0bd",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1536,9 +1536,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--martial-mastery--d4ae38f7b0bd",
         "stableId": "mods--item-specific--martial-mastery--d4ae38f7b0bd",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "3f61dbf1221b292b4da1edd57553748bdc9619cacbda18f247d95aa2e8471fa2",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/gauntlets--one-handed-",
+        "sourceHash": "a22ec43f0509b01b82adb7f50208d3e5942ace8421c98aab2e94dab7e8d27d78",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -2080,11 +2080,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>The first basic light attack you make with this weapon in a turn makes a Light attack against all enemies in a 45 degree cone up to range.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "e15ad201f278f94826493400e93966bac70c69c702633e0cc5ce19aff0a316d3",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>The first basic light attack you make with this weapon in a round makes a Light attack against all enemies in a 45 degree cone up to range.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Shotgun (One-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shotgun--one-handed-",
+      "sourceHash": "c302a8829bf9326018eaa1472811b8ac683dadb4615efa66930914b7b74d81f4",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--open-choke--0d678039a581",
       "relationships": {},
       "category": "Crafting Mods",
@@ -2115,9 +2115,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--open-choke--0d678039a581",
         "stableId": "mods--item-specific--open-choke--0d678039a581",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "e15ad201f278f94826493400e93966bac70c69c702633e0cc5ce19aff0a316d3",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shotgun--one-handed-",
+        "sourceHash": "c302a8829bf9326018eaa1472811b8ac683dadb4615efa66930914b7b74d81f4",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -2128,11 +2128,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>The first light attack you make with this weapon in a turn makes a Light attack against all enemies in a 45 degree cone up to range.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "afa20cd24f237c53d703e01d88faf785750ce63da99ca56084650c03c0d98f98",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>The first basic light attack you make with this weapon in a round makes a Light attack against all enemies in a 45 degree cone up to range.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Shotgun (Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shotgun--two-handed-",
+      "sourceHash": "b741e7e1feb7cd343251c675c4a283a084560fb75410844f2de033a3bfe85ab1",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--open-choke--0f7696310026",
       "relationships": {},
       "category": "Crafting Mods",
@@ -2163,9 +2163,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--open-choke--0f7696310026",
         "stableId": "mods--item-specific--open-choke--0f7696310026",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "afa20cd24f237c53d703e01d88faf785750ce63da99ca56084650c03c0d98f98",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shotgun--two-handed-",
+        "sourceHash": "b741e7e1feb7cd343251c675c4a283a084560fb75410844f2de033a3bfe85ab1",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -2176,11 +2176,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>The first light attack you make with this weapon in a turn makes a Light attack against all enemies in a 45 degree cone up to range.</p></section>",
-      "source": "Flo's Madness · Artifices item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=226802439",
-      "sourceHash": "516627d6b95c59d4fe11e1e440cf46e4aae5269596264cdbdca5c35fef9c9db9",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>The first basic light attack you make with this weapon in a round makes a Light attack against all enemies in a 45 degree cone up to range.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Shotgun (Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shotgun--two-handed-",
+      "sourceHash": "20f011b947d5431733affe7bb6b86c5d60e8eb52975b45efdb99e5bfdd616eb0",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--open-choke-2h-shotgun--82d8f33ed799",
       "relationships": {},
       "category": "Crafting Mods",
@@ -2211,9 +2211,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--open-choke-2h-shotgun--82d8f33ed799",
         "stableId": "mods--item-specific--open-choke-2h-shotgun--82d8f33ed799",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=226802439",
-        "sourceHash": "516627d6b95c59d4fe11e1e440cf46e4aae5269596264cdbdca5c35fef9c9db9",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shotgun--two-handed-",
+        "sourceHash": "20f011b947d5431733affe7bb6b86c5d60e8eb52975b45efdb99e5bfdd616eb0",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }

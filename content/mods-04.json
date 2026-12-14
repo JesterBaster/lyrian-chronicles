@@ -343,11 +343,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>You do not roll damage on this weapon, but deal slightly higher than average damage. Instead it deals 6 damage on light attacks or 15 damage on heavy attacks. Critical strikes apply maximum damage as normal.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "7224124ae88d510ac4ab83b54aedc8878424ab4d6b86cdfd817458143c460262",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>You do not roll damage on this weapon, but deal slightly higher than average damage. Instead it deals 6 damage on light attacks or 15 damage (1h) or 19 damage (2h). Critical strikes apply maximum damage as normal.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Katana (One-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/katana--one-handed-",
+      "sourceHash": "84b059d63c83e3f1a3252afb8e42b0a48e66e30a4a3f0a6ac33d5aeb800d3d49",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--equilibrium-forging--e43e5939f578",
       "relationships": {},
       "category": "Crafting Mods",
@@ -378,9 +378,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--equilibrium-forging--e43e5939f578",
         "stableId": "mods--item-specific--equilibrium-forging--e43e5939f578",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "7224124ae88d510ac4ab83b54aedc8878424ab4d6b86cdfd817458143c460262",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/katana--one-handed-",
+        "sourceHash": "84b059d63c83e3f1a3252afb8e42b0a48e66e30a4a3f0a6ac33d5aeb800d3d49",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -391,11 +391,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>You do not roll damage on this weapon, but deal slightly higher than average damage. Instead it deals 6 damage on light attacks or 19 damage on heavy attacks. Critical strikes apply maximum damage as normal.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "e3c7046ae4504e6c00705a4d304dacfe59727e9dc0678e17c58502f9a0c1568d",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>You do not roll damage on this weapon, but deal slightly higher than average damage. Instead it deals 6 damage on light attacks or 15 damage (1h) or 19 damage (2h). Critical strikes apply maximum damage as normal.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Katana (Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/katana--two-handed-",
+      "sourceHash": "07f1c11e45b496b98cdefc362ad316eb6a94436466d8d6b6751e2906eb957fc3",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--equilibrium-forging--6613d393ee73",
       "relationships": {},
       "category": "Crafting Mods",
@@ -426,9 +426,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--equilibrium-forging--6613d393ee73",
         "stableId": "mods--item-specific--equilibrium-forging--6613d393ee73",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "e3c7046ae4504e6c00705a4d304dacfe59727e9dc0678e17c58502f9a0c1568d",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/katana--two-handed-",
+        "sourceHash": "07f1c11e45b496b98cdefc362ad316eb6a94436466d8d6b6751e2906eb957fc3",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -439,11 +439,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>Heavy basic attacks strike an adjacent target in range with a light attack. Once per turn</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "9281a80273e8207682ca708f00631be8e6544bf53bed422ebf13f2c7d6a5b716",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Heavy basic attacks strike an adjacent target in range with a light attack. Once per round.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Heavy Blade (Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/heavy-blade--two-handed-",
+      "sourceHash": "2e7e2414f792dabc767e44f606ef677c11329c7a90f688a686197049c3b42bf0",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--executioner-s-blade--695e9cae201b",
       "relationships": {},
       "category": "Crafting Mods",
@@ -475,9 +475,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--executioner-s-blade--695e9cae201b",
         "stableId": "mods--item-specific--executioner-s-blade--695e9cae201b",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "9281a80273e8207682ca708f00631be8e6544bf53bed422ebf13f2c7d6a5b716",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/heavy-blade--two-handed-",
+        "sourceHash": "2e7e2414f792dabc767e44f606ef677c11329c7a90f688a686197049c3b42bf0",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -536,11 +536,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>When making the Overcharge attack, you may deal the extra light damage to all creatures within 5ft of the original target.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "ca1bfa7729cd4fe82dd7f816ac588008c8897fd959b545d8c7bb4fbefbf53737",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>When making the Overcharge attack, you may deal the extra damage to all creatures within 5ft of the original target. In addition, this extra damage becomes a Light damage roll for all creatures except the original target instead of the flat 9 damage.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Shepherd's Sling (One-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shepherd-s-sling--one-handed-",
+      "sourceHash": "9883a6a9693e9d2f9839aa766353ff11efba2557006a921cd20efc2b41676699",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--explosive-rock--d45e32f366ef",
       "relationships": {},
       "category": "Crafting Mods",
@@ -571,9 +571,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--explosive-rock--d45e32f366ef",
         "stableId": "mods--item-specific--explosive-rock--d45e32f366ef",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "ca1bfa7729cd4fe82dd7f816ac588008c8897fd959b545d8c7bb4fbefbf53737",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shepherd-s-sling--one-handed-",
+        "sourceHash": "9883a6a9693e9d2f9839aa766353ff11efba2557006a921cd20efc2b41676699",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -632,11 +632,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>Your armor piercing effect range is increased to 60ft.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "7821d358cdaf958d8571ad35591f39f516b0005387eb6661a971ed52bc7c00ce",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Your armor piercing (and arbalest full pierce) effect range is increased to 60ft.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Crossbow (Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/crossbow--two-handed-",
+      "sourceHash": "1873c7841b6fc32a17b9a1c71d1a380ebf23e2510a68321fce99174cb3767677",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--extended-draw--b65b8e4ee9b9",
       "relationships": {},
       "category": "Crafting Mods",
@@ -667,9 +667,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--extended-draw--b65b8e4ee9b9",
         "stableId": "mods--item-specific--extended-draw--b65b8e4ee9b9",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "7821d358cdaf958d8571ad35591f39f516b0005387eb6661a971ed52bc7c00ce",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/crossbow--two-handed-",
+        "sourceHash": "1873c7841b6fc32a17b9a1c71d1a380ebf23e2510a68321fce99174cb3767677",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -921,11 +921,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>Dueling weapon passive changes to Aggressive Dueling: When attacking a single enemy 3 times with this weapon, your next basic attack has its cost reduced by 1 AP.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "904509a4f66cb7e493a9ecfdb4240ce3cd946dee702e8593fd55176063b74865",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Dueling weapon passive changes to Aggressive Dueling: When attacking a single enemy 3 times with this weapon in 1 turn, your next basic attack with this weapon this turn has its cost reduced by 1 AP. Once per round.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Dueling Weapon (One-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/dueling-weapon--one-handed-",
+      "sourceHash": "0e60536ef92d3d1f7f2df53e204a53adf116d94c490ab5baabf56a601644091a",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--ferrobri-grip--72f938bb64e2",
       "relationships": {},
       "category": "Crafting Mods",
@@ -956,9 +956,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--ferrobri-grip--72f938bb64e2",
         "stableId": "mods--item-specific--ferrobri-grip--72f938bb64e2",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "904509a4f66cb7e493a9ecfdb4240ce3cd946dee702e8593fd55176063b74865",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/dueling-weapon--one-handed-",
+        "sourceHash": "0e60536ef92d3d1f7f2df53e204a53adf116d94c490ab5baabf56a601644091a",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -1602,11 +1602,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>Your sweeping arc can now target all creatures within 5ft of you.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "9f5b28fb37e660473cbb462e0e4650bd533cbac1856c126b940f4d56b004f017",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Your sweeping arc can now target all creatures within weapon range of you.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Scythe (Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/scythe--two-handed-",
+      "sourceHash": "d595d5c9da17662c4db9821e190a6090524ee34f1c8dffee0ff35b48107265cb",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--full-spin--bc9ea8df15c3",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1637,9 +1637,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--full-spin--bc9ea8df15c3",
         "stableId": "mods--item-specific--full-spin--bc9ea8df15c3",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "9f5b28fb37e660473cbb462e0e4650bd533cbac1856c126b940f4d56b004f017",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/scythe--two-handed-",
+        "sourceHash": "d595d5c9da17662c4db9821e190a6090524ee34f1c8dffee0ff35b48107265cb",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -2035,11 +2035,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>Attacks with this weapon have -1 Power, but you can make 2 offhand attacks per turn instead of one.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "e0b6d01e140f7c6309c780e4b5dfed85e25c02773c2a94e6df182952c8f615c4",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Attacks with this weapon have -1 Power, but you can make 2 offhand attacks per turn instead of one with this weapon.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Twinblade (Two-handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/twinblade--two-handed-",
+      "sourceHash": "8a1fef2a2db225fd62b390e67d175dddd97165ab2297e64eba2410c4966483ee",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--haladie-blade--31f3ec283d20",
       "relationships": {},
       "category": "Crafting Mods",
@@ -2070,9 +2070,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--haladie-blade--31f3ec283d20",
         "stableId": "mods--item-specific--haladie-blade--31f3ec283d20",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "e0b6d01e140f7c6309c780e4b5dfed85e25c02773c2a94e6df182952c8f615c4",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/twinblade--two-handed-",
+        "sourceHash": "8a1fef2a2db225fd62b390e67d175dddd97165ab2297e64eba2410c4966483ee",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -2278,11 +2278,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>You retain the guard bonus even while using the weapon with two hands, the block value increases by +4 when wielding with one hand and no other weapon or shield in your other hand.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "794ea7537f3164323b81543112e402a404217aeb85780d0a85394b4035e69cc8",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>You retain the Block bonus even while using the weapon with two hands, the block value increases by +4 when wielding with one hand and no other weapon or shield in your other hand.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Longsword (One-Handed/Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/longsword--one-handed-two-handed-",
+      "sourceHash": "3c6f1b20b8c2acab151da1f8b12885c6d10adeef00a21b06311ac21d0f776c32",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--heavy-crossguard--c0df7dd5a24f",
       "relationships": {},
       "category": "Crafting Mods",
@@ -2313,9 +2313,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--heavy-crossguard--c0df7dd5a24f",
         "stableId": "mods--item-specific--heavy-crossguard--c0df7dd5a24f",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "794ea7537f3164323b81543112e402a404217aeb85780d0a85394b4035e69cc8",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/longsword--one-handed-two-handed-",
+        "sourceHash": "3c6f1b20b8c2acab151da1f8b12885c6d10adeef00a21b06311ac21d0f776c32",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }

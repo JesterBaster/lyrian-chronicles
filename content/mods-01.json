@@ -189,11 +189,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>This armor provides no passive guard bonus, but reduces the Initiative penalty by 2 and the Evasion/Dodge penalty by 4. When taking the Block action, you still receive the normal bonus the armor would provide.This armor provides no passive guard bonus, but reduces the Initiative penalty by 2 and the Evasion/Dodge penalty by 4. When taking the Block action, you still receive the normal bonus the armor would provide.</p></section>",
-      "source": "Flo's Madness · Universal Armor Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=36846504",
-      "sourceHash": "8701c4274af6f5bf2e511621f2d915bde95cc908743ed247eedc0c69f5e44e5e",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>This armor provides no passive guard bonus, but reduces the Initiative penalty by 2 and the Evasion/Dodge penalty by 4. When taking the Block action, you still receive the normal bonus the armor would provide.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Armor Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-armor-mods",
+      "sourceHash": "eec09d1ca6cf0e9449694bacb54a4787062e04e7fabcc1c51292494f689246e4",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-armor-mods--barrier",
       "relationships": {},
       "category": "Crafting Mods",
@@ -222,9 +222,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-armor-mods--barrier",
         "stableId": "mods--universal-armor-mods--barrier",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=36846504",
-        "sourceHash": "8701c4274af6f5bf2e511621f2d915bde95cc908743ed247eedc0c69f5e44e5e",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-armor-mods",
+        "sourceHash": "eec09d1ca6cf0e9449694bacb54a4787062e04e7fabcc1c51292494f689246e4",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -327,11 +327,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>Requires Manaweave Frame mod. While putting on this armor, your mana is set to 0. For each max mana you lose thanks to this effect, you gain 7 temporary HP. When you would regain mana or HP from resting, this temporary HP regenerates (up to a max of what you started with at the start of the arc)</p></section>",
-      "source": "Flo's Madness · Universal Armor Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=36846504",
-      "sourceHash": "d3cb9f50fcc555e177f615aa0b43606cbb291e51b03917330089260427faed6c",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Requires Manaweave Frame mod. While putting on this armor, your mana and max mana is set to 0. For each mana you lose thanks to this effect, you gain 7 temporary HP. When you would regain mana or HP from resting, this temporary HP regenerates (up to a max of what you started with at the start of the arc)</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Armor Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-armor-mods",
+      "sourceHash": "62b9fb218030605c569d1fb5900c3457ded7736c2e31ce01b92ffb47668f3647",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-armor-mods--mana-barrier",
       "relationships": {},
       "category": "Crafting Mods",
@@ -360,9 +360,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-armor-mods--mana-barrier",
         "stableId": "mods--universal-armor-mods--mana-barrier",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=36846504",
-        "sourceHash": "d3cb9f50fcc555e177f615aa0b43606cbb291e51b03917330089260427faed6c",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-armor-mods",
+        "sourceHash": "62b9fb218030605c569d1fb5900c3457ded7736c2e31ce01b92ffb47668f3647",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -879,11 +879,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>he first time each round you take damage from a Heavy attack in melee, you may make a Light attack against the attacker.</p></section>",
-      "source": "Flo's Madness · Universal Armor Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=36846504",
-      "sourceHash": "5261a8f26543a555088d4f731d7d9e8f9ffbf182ce1a3b6be1f337db3c2dfbf8",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>The first time each round you take damage from a Heavy attack in melee, you may make a Light attack against the attacker.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Armor Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-armor-mods",
+      "sourceHash": "2b99a33f319126ed1c14af47e83a86685d11807b922d94d6a4b1f290f7b58af4",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-armor-mods--lightning-reprisal",
       "relationships": {},
       "category": "Crafting Mods",
@@ -912,9 +912,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-armor-mods--lightning-reprisal",
         "stableId": "mods--universal-armor-mods--lightning-reprisal",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=36846504",
-        "sourceHash": "5261a8f26543a555088d4f731d7d9e8f9ffbf182ce1a3b6be1f337db3c2dfbf8",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-armor-mods",
+        "sourceHash": "2b99a33f319126ed1c14af47e83a86685d11807b922d94d6a4b1f290f7b58af4",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -1477,11 +1477,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>Your movement speed increases by 5ft while flying.</p></section>",
-      "source": "Flo's Madness · Universal Armor Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=36846504",
-      "sourceHash": "c3b95d0b94f879228ea144dae85d7a10e7348c5063ad017c6345f1483853bd6f",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Your movement speed increases by 5ft while hovering or flying.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Armor Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-armor-mods",
+      "sourceHash": "8de13a79445b20a2b7e01c0bf5e380d5640a0c5c13529d0af921efb25a3c17c9",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-armor-mods--tengu-armor",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1510,9 +1510,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-armor-mods--tengu-armor",
         "stableId": "mods--universal-armor-mods--tengu-armor",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=36846504",
-        "sourceHash": "c3b95d0b94f879228ea144dae85d7a10e7348c5063ad017c6345f1483853bd6f",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-armor-mods",
+        "sourceHash": "8de13a79445b20a2b7e01c0bf5e380d5640a0c5c13529d0af921efb25a3c17c9",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -1569,11 +1569,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>When you drop to 0 or lower HP, you may immediately revive at 1 HP. You still gain an injury.</p></section>",
-      "source": "Flo's Madness · Universal Armor Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=36846504",
-      "sourceHash": "84f14efa0b892aa443ea6caec0ceec8d9e559258281890ef66a278291ebf53a7",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Once per round, when you drop to 0 or lower HP while above 0 HP, you may immediately revive at 1 HP. You still gain an injury.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Armor Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-armor-mods",
+      "sourceHash": "0c4dfc14e1aec87379393736ff06ea35a657b77498d554483299c967cd00b5cb",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-armor-mods--trauma-heat",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1602,9 +1602,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-armor-mods--trauma-heat",
         "stableId": "mods--universal-armor-mods--trauma-heat",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=36846504",
-        "sourceHash": "84f14efa0b892aa443ea6caec0ceec8d9e559258281890ef66a278291ebf53a7",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-armor-mods",
+        "sourceHash": "0c4dfc14e1aec87379393736ff06ea35a657b77498d554483299c967cd00b5cb",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -1800,10 +1800,10 @@
     "img": "icons/svg/upgrade.svg",
     "system": {
       "description": "<section><h3>Effect</h3><p>Your astra corruption resistance is increased by 1.</p></section>",
-      "source": "Flo's Madness · Universal Armor Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=36846504",
-      "sourceHash": "70e5e985de02fd1d3570c1cd315d98b42eefa63dc73cfd073b156d6499cb0e5e",
-      "rulebookVersion": "Flo's Madness",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Armor Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-armor-mods",
+      "sourceHash": "c9e1cba25fe32aa4cf8e9694bb0a369ce2e544f6537d387bbafcc32eba4ef67e",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-armor-mods--ionic-field",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1813,14 +1813,14 @@
       "activationCost": "",
       "shellSize": "",
       "fuelUsage": "",
-      "craftingPoints": 50,
+      "craftingPoints": 25,
       "craftingType": "Universal Armor",
       "quantity": 1,
       "equipped": false,
       "unitCost": "",
       "modSlot": "B",
       "polarityType": "Silver",
-      "polarityUnits": 2500,
+      "polarityUnits": 1250,
       "targetType": "Armor",
       "compatibleTargets": [],
       "rarity": "",
@@ -1832,9 +1832,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-armor-mods--ionic-field",
         "stableId": "mods--universal-armor-mods--ionic-field",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=36846504",
-        "sourceHash": "70e5e985de02fd1d3570c1cd315d98b42eefa63dc73cfd073b156d6499cb0e5e",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-armor-mods",
+        "sourceHash": "c9e1cba25fe32aa4cf8e9694bb0a369ce2e544f6537d387bbafcc32eba4ef67e",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -2443,11 +2443,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>When using the weapon in dual wielding, you can perform a dual wield attack with your other weapon, even when making a heavy attack with this weapon.</p></section>",
-      "source": "Flo's Madness · Universal Weapon Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-      "sourceHash": "7acb71a904c93b3608c183df3a1ef61d15a57ef0c8a26df6df9d0bba81efefa6",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>When using the weapon in dual wielding, you can perform a dual wield attack with your other weapon, even when making a heavy or precise attack with this weapon.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Weapon Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+      "sourceHash": "72123589807289955d805349ff97faa4cdce72c50a6173fa9ed04d190f9e9fcc",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-weapon-mods--perfect-balance",
       "relationships": {},
       "category": "Crafting Mods",
@@ -2476,9 +2476,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-weapon-mods--perfect-balance",
         "stableId": "mods--universal-weapon-mods--perfect-balance",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-        "sourceHash": "7acb71a904c93b3608c183df3a1ef61d15a57ef0c8a26df6df9d0bba81efefa6",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+        "sourceHash": "72123589807289955d805349ff97faa4cdce72c50a6173fa9ed04d190f9e9fcc",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -2535,11 +2535,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>Can be added to a One-Handed weapon from a group that also has an option to be a Two-Handed weapon (ie Axe, but not small weapons). Increases the burden of the weapon by 1, but the weapon can be used as either a one-handed or two-handed weapon. Must declare which version you are using at the start of your turn, before you making any attacks with this weapon.</p></section>",
-      "source": "Flo's Madness · Universal Weapon Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-      "sourceHash": "3d70ac586bd5e4e491302455289c004af49f527069dd6c91524d353113f37b34",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Can be added to a 1h weapon from a group that also has an option to be a 2h weapon (ie Axe, but not small weapons). Increases the burden of the weapon by 1, but the weapon can be used as either a one-handed or two-handed weapon. Must declare which version you are using at the start of your turn, before you making any attacks with this weapon.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Weapon Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+      "sourceHash": "b64a1d349c333b37be4be6e500dc6cfb4113fb2a992a689c6fd5d8da62eec042",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-weapon-mods--versatile",
       "relationships": {},
       "category": "Crafting Mods",
@@ -2568,9 +2568,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-weapon-mods--versatile",
         "stableId": "mods--universal-weapon-mods--versatile",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-        "sourceHash": "3d70ac586bd5e4e491302455289c004af49f527069dd6c91524d353113f37b34",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+        "sourceHash": "b64a1d349c333b37be4be6e500dc6cfb4113fb2a992a689c6fd5d8da62eec042",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }

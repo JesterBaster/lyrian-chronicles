@@ -64,7 +64,7 @@ export const MOD_EFFECTS = Object.freeze({
   "fortress": { armor: { ...FRAME }, actor: { speed: -5 } },
   "chain-links": { actor: { block: 4 } },
   "mage-robes": { actor: { mana: 1, guard: -1, block: -2 } },
-  "beacon-armor": { actor: { guard: -1 }, partial: true },
+  "quick-channel-layer": { actor: { mana: 1 } },
   "reinforced-clothing": { carried: { burden: 1 }, partial: true },
 
   // Weapons: defences while wielded.

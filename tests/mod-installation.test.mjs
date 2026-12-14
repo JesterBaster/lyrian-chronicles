@@ -80,6 +80,14 @@ test("approved alternate target labels resolve without broadening handed restric
   assert.equal(isCompatibleModTarget(mod("Item-specific", ["Shepard's Sling (One-Handed)"]), sling), true);
 });
 
+test("the official Hori and Sickle items take their one-handed Mods", () => {
+  const hori = item("hori", "Hori", "weapon");
+  const sickle = item("sickle", "Sickle", "weapon");
+  assert.equal(isCompatibleModTarget(mod("Item-specific", ["Hori (One-Handed)"]), hori), true);
+  assert.equal(isCompatibleModTarget(mod("Item-specific", ["Sickle (One-Handed)"]), sickle), true);
+  assert.equal(isCompatibleModTarget(mod("Item-specific", ["Hori (One-Handed)"]), sickle), false);
+});
+
 test("Single Edge remains restricted to a one-handed Light Sword", () => {
   const singleEdge = mod("Item-specific", ["Light Sword (One-Handed)"]);
   const lightSword = item("light", "Light Sword (One-Handed)", "weapon");
@@ -102,7 +110,7 @@ test("installed Mod flags preserve target, slot, and source identity", () => {
   });
 });
 
-test("all 300 approved item-specific Mods resolve to a reviewed equipment target", () => {
+test("all 307 approved item-specific Mods resolve to a reviewed equipment target", () => {
   const references = [
     "weapons-01.json", "armor-shields-01.json", "consumables-01.json",
     "gear-kits-01.json", "artifices-01.json"
@@ -123,9 +131,13 @@ test("all 300 approved item-specific Mods resolve to a reviewed equipment target
     "mods-01.json", "mods-02.json", "mods-03.json", "mods-04.json",
     "mods-05.json", "mods-06.json", "mods-07.json", "mods-08.json"
   ].flatMap(content).filter((entry) => entry.system.craftingType === "Item-specific");
+  // The bags have the "Materials" feed subtype, which the build leaves out of
+  // the equipment packs, so this Mod only fits a bag a GM adds by hand.
+  const NOT_IN_PACKS = new Set(["One item container"]);
   const unresolved = mods
+    .filter((entry) => !NOT_IN_PACKS.has(entry.name))
     .filter((entry) => compatibleModTargets(entry, targets).length === 0)
     .map((entry) => `${entry.name}: ${entry.system.compatibleTargets.join(", ")}`);
-  assert.equal(mods.length, 300);
+  assert.equal(mods.length, 307);
   assert.deepEqual(unresolved, []);
 });

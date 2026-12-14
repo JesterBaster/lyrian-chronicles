@@ -72,8 +72,8 @@
       "tier": "3",
       "ultimateAbility": "PETRIFY",
       "imageSmUrl": "https://cdn.angelssword.com/ttrpg/assets/9b6167e8-3114-40e0-987a-35d3cfa1a287-petrificationeyes.sm.webp",
-      "imageLgUrl": "https://cdn.angelssword.com/ttrpg/assets/9b6167e8-3114-40e0-987a-35d3cfa1a287-petrificationeyes.lg.webp",
-      "imageAlignment": ""
+      "imageLgUrl": "https://cdn.angelssword.com/ttrpg/assets/86bc6971-c30f-4ec7-afa3-a282343bb8d3-petrificationeyes.lg.webp",
+      "imageAlignment": "middle"
     },
     "relationships": {
       "key_ability": "key-ability--petrification-eye",
@@ -84,7 +84,7 @@
       ],
       "ultimate_ability": "ability--petrify"
     },
-    "source_hash": "63045ed250dbf38598b8ede3cd266fb75fff0744c536c15192fd4569a435c7ce"
+    "source_hash": "da03a6df4d99fda028ada07acc6fc9f4c2e11cc83872906c4a33dd737b6b0980"
   },
   {
     "stable_id": "class--naturalist",
@@ -1831,8 +1831,8 @@
       "tier": "3",
       "ultimateAbility": "UNMOVING MOUNTAIN",
       "imageSmUrl": "https://cdn.angelssword.com/ttrpg/assets/9db63a20-4983-414f-b931-b5237711e86b-stillstonet3.sm.webp",
-      "imageLgUrl": "https://cdn.angelssword.com/ttrpg/assets/9db63a20-4983-414f-b931-b5237711e86b-stillstonet3.lg.webp",
-      "imageAlignment": ""
+      "imageLgUrl": "https://cdn.angelssword.com/ttrpg/assets/1356f05c-92d6-4aa6-b768-77c5fdece806-stillstonet3.lg.webp",
+      "imageAlignment": "top"
     },
     "relationships": {
       "key_ability": "key-ability--enduring-earth",
@@ -1843,7 +1843,7 @@
       ],
       "ultimate_ability": "ability--unmoving-mountain"
     },
-    "source_hash": "915fac6a491397254bc7cadb02074d52d1da83c873f539afb67921055105529d"
+    "source_hash": "f37a7cdef18e1671b73488b34097fca52ed66b05aa2cbcd31c772e470384214d"
   },
   {
     "stable_id": "class--strategist",

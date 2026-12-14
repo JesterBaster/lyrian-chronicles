@@ -3284,8 +3284,8 @@
       "tier": "2",
       "ultimateAbility": "SUPPRESSIVE FIRE",
       "imageSmUrl": "https://cdn.angelssword.com/ttrpg/assets/2e8f5376-47b1-49f6-92f5-790b964b775c-fusilier.sm.webp",
-      "imageLgUrl": "https://cdn.angelssword.com/ttrpg/assets/2e8f5376-47b1-49f6-92f5-790b964b775c-fusilier.lg.webp",
-      "imageAlignment": ""
+      "imageLgUrl": "https://cdn.angelssword.com/ttrpg/assets/6332e131-6a31-4fc6-b389-0eb28e22a22b-fusilier.lg.webp",
+      "imageAlignment": "top"
     },
     "relationships": {
       "key_ability": "key-ability--recoil-control",
@@ -3296,7 +3296,7 @@
       ],
       "ultimate_ability": "ability--suppressive-fire"
     },
-    "source_hash": "fcf69f8a1842ecfacaf9f7629c2dcf991e13d871b04506d6b2c566f3958b34ce"
+    "source_hash": "cf67799d1e382e0b8225aad3e7bffebcf1e8df92b2c0fead2aac9401a5eae9fc"
   },
   {
     "stable_id": "class--geomancer",
@@ -4559,8 +4559,8 @@
       "tier": "1",
       "ultimateAbility": "CONVERGING BLOW",
       "imageSmUrl": "https://cdn.angelssword.com/ttrpg/assets/20897b6c-73ed-41cf-9948-7e8ce6ba0726-manifestor.sm.webp",
-      "imageLgUrl": "https://cdn.angelssword.com/ttrpg/assets/20897b6c-73ed-41cf-9948-7e8ce6ba0726-manifestor.lg.webp",
-      "imageAlignment": ""
+      "imageLgUrl": "https://cdn.angelssword.com/ttrpg/assets/3074d64a-2993-4f43-9a64-86206fff4ae0-manifestor.lg.webp",
+      "imageAlignment": "top"
     },
     "relationships": {
       "key_ability": "key-ability--manifestor-s-journey",
@@ -4571,7 +4571,7 @@
       ],
       "ultimate_ability": "ability--converging-blow"
     },
-    "source_hash": "31afae346d465271aea0fa2a5ec16b7fcad64e2ba782a64c5b99389253faffc6"
+    "source_hash": "41a65a7785748028f3d4c35d5616236f74742a4d902d0749ea6df5fecb72611e"
   },
   {
     "stable_id": "class--marksman",

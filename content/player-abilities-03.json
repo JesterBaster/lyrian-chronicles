@@ -1166,10 +1166,11 @@
       "description": "<section><h3>Benefit 1</h3><p>You gain proficiency in 1 common melee weapon, light armor and shields.</p></section><section><h3>Benefit 2</h3><p>You gain +5 skill points to spend in Athletics, Perception, History, Magic, Intimidation or Common Knowledge. You can exchange any skill point for 2 expertise points, but must spend them in these skills.</p></section><section><h3>Benefit 3</h3><p>You may use Secret Art: Manifest</p></section>",
       "source": "The Lyrian Chronicles v0.13.3",
       "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
-      "sourceHash": "1ac8ea91635c6ccb707df97f4fa1eca7d566c2c40534521548f93800877f993a",
+      "sourceHash": "754059b8e726d9b5958586208edcd9b6242f8045ffcd1531134bee53de8b650b",
       "rulebookVersion": "0.13.3",
       "stableId": "key-ability--manifestor-s-journey",
       "relationships": {
+        "associated_ability": "ability--secret-art-manifest",
         "classes": [
           {
             "class": "class--manifestor",
@@ -1177,6 +1178,13 @@
           }
         ],
         "_links": [
+          {
+            "stableId": "ability--secret-art-manifest",
+            "name": "Secret Art: Manifest",
+            "pack": "player-abilities",
+            "documentId": "6639b1347696ffa2",
+            "uuid": "Compendium.lyrian-chronicles.player-abilities.Item.6639b1347696ffa2"
+          },
           {
             "stableId": "class--manifestor",
             "name": "Manifestor",
@@ -1214,7 +1222,7 @@
         "seedKey": "official:key-ability--manifestor-s-journey",
         "stableId": "key-ability--manifestor-s-journey",
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
-        "sourceHash": "1ac8ea91635c6ccb707df97f4fa1eca7d566c2c40534521548f93800877f993a",
+        "sourceHash": "754059b8e726d9b5958586208edcd9b6242f8045ffcd1531134bee53de8b650b",
         "rulebookVersion": "0.13.3",
         "contentBuild": "0.5.0"
       }
@@ -6411,10 +6419,11 @@
       "description": "<section><h3>Benefit 1</h3><p>One of your eyes becomes a Petrification Eye. It may be used to make Mystic Eye type abilities of the appropriate type. An eye can only be a single mystic eye type.</p></section><section><h3>Benefit 2</h3><p>You may use Unpetrify.</p></section>",
       "source": "The Lyrian Chronicles v0.13.3",
       "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
-      "sourceHash": "105930d0ee3b06d6f41f2a31a13a9eddbea92725a4a56a7060b8c00b264fa076",
+      "sourceHash": "82183024fb371a397d751e0868d4a6ae15ea5d97830aa3a9c144df4e596ebdfe",
       "rulebookVersion": "0.13.3",
       "stableId": "key-ability--petrification-eye",
       "relationships": {
+        "associated_ability": "ability--unpetrify",
         "classes": [
           {
             "class": "class--mystic-eyes-of-petrification",
@@ -6422,6 +6431,13 @@
           }
         ],
         "_links": [
+          {
+            "stableId": "ability--unpetrify",
+            "name": "Unpetrify",
+            "pack": "player-abilities",
+            "documentId": "28e2a5ed76191046",
+            "uuid": "Compendium.lyrian-chronicles.player-abilities.Item.28e2a5ed76191046"
+          },
           {
             "stableId": "class--mystic-eyes-of-petrification",
             "name": "Mystic Eyes of Petrification",
@@ -6459,7 +6475,7 @@
         "seedKey": "official:key-ability--petrification-eye",
         "stableId": "key-ability--petrification-eye",
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
-        "sourceHash": "105930d0ee3b06d6f41f2a31a13a9eddbea92725a4a56a7060b8c00b264fa076",
+        "sourceHash": "82183024fb371a397d751e0868d4a6ae15ea5d97830aa3a9c144df4e596ebdfe",
         "rulebookVersion": "0.13.3",
         "contentBuild": "0.5.0"
       }
