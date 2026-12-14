@@ -224,6 +224,11 @@ export class LyrianArmor extends LyrianItemBase {
 /*  Abilities                                    */
 /* -------------------------------------------- */
 
+/** "X AP" / "-1 AP" style cost lines, built once rather than per prepare. */
+const VARIABLE_COST = Object.freeze(Object.fromEntries(
+  ["AP", "RP", "Mana"].map((pool) => [pool, new RegExp(`(^|[\\s,])(?:X|-1) ${pool}\\b`)])
+));
+
 export class LyrianAbility extends LyrianItemBase {
   static defineSchema() {
     const schema = super.defineSchema();
@@ -303,7 +308,7 @@ export class LyrianAbility extends LyrianItemBase {
     // player knows the X, and the original cost line keeps the X. Read from
     // that, a variable pool reads "X AP" rather than vanishing as if free.
     // Copies taken from compendiums built before 0.6.50 still read "-1 AP".
-    const variable = (pool) => new RegExp(`(^|[\\s,])(?:X|-1) ${pool}\\b`).test(this.rawCost ?? "");
+    const variable = (pool) => VARIABLE_COST[pool].test(this.rawCost ?? "");
     const label = (amount, pool) => {
       if (amount) return `${amount} ${pool}`;
       return variable(pool) ? `X ${pool}` : null;
