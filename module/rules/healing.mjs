@@ -20,3 +20,14 @@ export function buildHealingPayload({ actorUuid, itemUuid, itemName, roll }) {
     formula: String(roll?.formula ?? "")
   };
 }
+
+/**
+ * HP after healing. Healing tops HP up to its maximum but never lowers it: a
+ * character already above maximum (overhealed, a GM boost) keeps that HP
+ * rather than losing the excess to a heal.
+ */
+export function healedHp({ value = 0, max = 0, amount = 0 } = {}) {
+  const heal = normalizeHealingAmount(amount);
+  if (!heal) return value;
+  return Math.max(value, Math.min(max, value + heal));
+}
