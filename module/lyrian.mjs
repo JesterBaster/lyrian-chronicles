@@ -30,6 +30,7 @@ import { resolvedAttackFlagUpdate } from "./rules/resolved-attacks.mjs";
 import { boundedDamage, legitimateAttackProfile } from "./rules/attack-verification.mjs";
 import { actorHeaderNeedsRefresh } from "./rules/sheet-refresh.mjs";
 import { normalizeHealingAmount } from "./rules/healing.mjs";
+import { againstDowned, coverGuardBonus } from "./rules/damage.mjs";
 import { isCollapsed } from "./rules/collapsible.mjs";
 import { modEffectSummary } from "./rules/mod-effects.mjs";
 import {
@@ -387,7 +388,10 @@ async function onChatAction(event, message) {
   if (indexedTarget) {
     const document = await fromUuid(indexedTarget.tokenUuid ?? indexedTarget.actorUuid);
     const actor = document?.actor ?? document;
-    if (actor) defenders = [{ actor, target: indexedTarget }];
+    // Cover is read off the token now, as the card's hit was: the card only
+    // recorded the total Guard, not how much of it the cover gave.
+    const cover = document?.actor ? (document.getFlag?.(SYSTEM_ID, "cover") ?? "none") : "none";
+    if (actor) defenders = [{ actor, target: indexedTarget, cover }];
   } else {
     const attackerDocument = attack.actorUuid ? await fromUuid(attack.actorUuid) : null;
     const attacker = attackerDocument?.actor ?? attackerDocument;
@@ -398,12 +402,14 @@ async function onChatAction(event, message) {
         const values = token.actor.getDefencesAgainst({ cover, attacker });
         return {
           actor: token.actor,
+          cover,
           target: {
             actorUuid: token.actor.uuid,
             tokenUuid: token.document.uuid,
             dodgeEvasion: values.dodgeEvasion,
             untargetable: values.untargetable,
-            hit: !values.untargetable && (attack.sureHit || attack.accuracy?.total >= values.evasion)
+            hit: !values.untargetable &&
+              (attack.sureHit || values.downed || attack.accuracy?.total >= values.evasion)
           }
         };
       });
@@ -413,7 +419,7 @@ async function onChatAction(event, message) {
     return ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.NoTargetSelected"));
   }
 
-  for (const { actor, target } of defenders) {
+  for (const { actor, target, cover } of defenders) {
     if (!game.user.isGM && !actor.isOwner) {
       ui.notifications.warn(game.i18n.format("LYRIAN.Warn.NotOwner", { name: actor.name }));
       continue;
@@ -425,11 +431,18 @@ async function onChatAction(event, message) {
       const resolved = actor.getFlag(SYSTEM_ID, "resolvedAttacks") ?? {};
       if (resolved[message.id]) return { duplicate: true };
 
+      // Checked now, not when the card was rolled: the target may have gone
+      // down since. Full cover still wins; a downed target behind it is unseen.
+      const downed = againstDowned({
+        downed: Boolean(actor.statuses?.has?.("downed")),
+        sureHit: attack.sureHit,
+        hit: target.hit
+      });
       const outcome = resolveDefence({
         defence,
         attackTotal: attack.accuracy?.total,
-        sureHit: attack.sureHit,
-        originalHit: target.hit,
+        sureHit: downed.sureHit,
+        originalHit: downed.hit,
         untargetable: target.untargetable,
         dodgeEvasion: target.dodgeEvasion
       });
@@ -502,9 +515,12 @@ async function onChatAction(event, message) {
         damage = blockRoll.total;
       }
 
+      if (downed.fullPierce) pierce = { ...pierce, fullPierce: true };
+
       const result = await actor.applyDamage(damage, {
         defence,
-        ...pierce
+        ...pierce,
+        coverGuard: coverGuardBonus(LYRIAN.cover, cover)
       });
 
       // Blocking a crit rolls fresh damage, and that roll decided how much the

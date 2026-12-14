@@ -116,9 +116,10 @@ export async function renderAttackCard({
     const target = token.actor;
     const cover = token.document?.getFlag(SYSTEM_ID, "cover") ?? "none";
     const defence = target.getDefencesAgainst({ cover, attacker: actor });
+    // A downed target is hit automatically (Sure Hit).
     const hit = defence.untargetable
       ? false
-      : sureHit || (attackRoll?.total ?? 0) >= defence.evasion;
+      : sureHit || Boolean(defence.downed) || (attackRoll?.total ?? 0) >= defence.evasion;
     return {
       uuid: target.uuid,
       tokenUuid: token.document?.uuid ?? null,

@@ -27,7 +27,8 @@ import { skyboundTrialBlocksSpend, skyboundTrialViolation } from "../rules/skybo
 import { schemaVersionForCreation } from "../rules/schema-versioning.mjs";
 import { requireActorActionPermission } from "../rules/action-permissions.mjs";
 import { isUnarmedProficient } from "../rules/proficiencies.mjs";
-import { guardForDamage } from "../rules/damage.mjs";
+import { downedTransition, guardForDamage } from "../rules/damage.mjs";
+import { healedHp } from "../rules/healing.mjs";
 import { buildCheckPayload, namedCheckTitle } from "../rules/check-card.mjs";
 import { initiativeTargets } from "../rules/initiative.mjs";
 import {
@@ -1269,6 +1270,7 @@ export class LyrianActor extends Actor {
    * @param {boolean} [options.fullPierce]   Ignores Guard but not temp HP.
    * @param {boolean} [options.halfPierce]   Ignores Guard unless the target Dodges or Blocks.
    * @param {number}  [options.pinpoint]     Ignore this many points of Guard.
+   * @param {number}  [options.coverGuard]   Guard the target's cover adds (High Cover: 1).
    */
   async applyDamage(amount, options = {}) {
     // Serialized for the same reason spendResources is: this reads hp and temp,
@@ -1284,7 +1286,8 @@ export class LyrianActor extends Actor {
       trueDamage = false,
       fullPierce = false,
       halfPierce = false,
-      pinpoint = 0
+      pinpoint = 0,
+      coverGuard = 0
     } = options;
     const s = this.system;
     const normalizedAmount = positiveInteger(amount);
@@ -1292,6 +1295,7 @@ export class LyrianActor extends Actor {
       return { applied: 0, guardUsed: 0, hp: s.hp.value };
     }
     const normalizedPinpoint = nonNegativeInteger(pinpoint) ?? 0;
+    const cover = nonNegativeInteger(coverGuard) ?? 0;
 
     let final = normalizedAmount;
     let guardUsed = 0;
@@ -1304,8 +1308,8 @@ export class LyrianActor extends Actor {
     if (!trueDamage && subtractGuard) {
       guardUsed = guardForDamage({
         defence,
-        guard: s.guard,
-        blockGuard: s.blockGuard,
+        guard: s.guard + cover,
+        blockGuard: s.blockGuard + cover,
         fullPierce,
         halfPierce,
         pinpoint: normalizedPinpoint
@@ -1328,8 +1332,9 @@ export class LyrianActor extends Actor {
     const newHp = s.hp.value - final;
     const update = { "system.hp.value": newHp, "system.hp.temp": temp };
 
+    const previousHp = s.hp.value;
     await this.update(update);
-    await this._checkDowned(newHp);
+    await this._checkDowned(newHp, previousHp);
 
     const result = { applied: final, guardUsed, hp: newHp };
     Hooks.callAll("lyrianDamage", this, result, options);
@@ -1341,7 +1346,11 @@ export class LyrianActor extends Actor {
     return queueActorTransaction(this, async () => {
       const normalizedAmount = positiveInteger(amount);
       if (!normalizedAmount) return this.system.hp.value;
-      const newHp = Math.min(this.system.hp.max, this.system.hp.value + normalizedAmount);
+      const newHp = healedHp({
+        value: this.system.hp.value,
+        max: this.system.hp.max,
+        amount: normalizedAmount
+      });
       await this.update({ "system.hp.value": newHp });
       if (newHp > 0) await this.toggleStatusEffect("downed", { active: false });
       Hooks.callAll("lyrianHealing", this, normalizedAmount);
@@ -1351,26 +1360,25 @@ export class LyrianActor extends Actor {
 
   /* -------------------------------------------- */
 
-  /** Flag Downed at 0 HP and Mortal Wound at negative max HP. */
-  async _checkDowned(hp) {
+  /**
+   * Flag Downed on dropping to 0 HP and Mortal Wound on dropping to negative
+   * max HP. Only a drop across the line counts: hitting someone who is already
+   * down neither downs them again nor adds to the injuries they will roll.
+   * @param {number} hp        HP after the damage.
+   * @param {number} [previous] HP before it. Omitted, any HP at or below 0 counts.
+   */
+  async _checkDowned(hp, previous = Infinity) {
     const max = this.system.hp.max;
+    const { mortal, downed } = downedTransition({ previous, hp, max });
+    if (!mortal && !downed) return;
 
-    if (hp <= -max) {
-      await this.toggleStatusEffect("downed", { active: true });
-      await this.toggleStatusEffect("mortalWound", { active: true });
-      await ChatMessage.create({
-        speaker: ChatMessage.getSpeaker({ actor: this }),
-        content: `<p><strong>${this.name}</strong> ${game.i18n.localize("LYRIAN.Msg.MortallyWounded")}</p>`
-      });
+    // Grunts die outright; everyone else goes down.
+    if (downed && (this.type === "npc" || this.type === "monster") && this.system.diesWhenDropped) {
+      await this.toggleStatusEffect("dead", { active: true, overlay: true });
       return;
     }
 
-    if (hp <= 0) {
-      // Grunts die outright; everyone else goes down.
-      if ((this.type === "npc" || this.type === "monster") && this.system.diesWhenDropped) {
-        await this.toggleStatusEffect("dead", { active: true, overlay: true });
-        return;
-      }
+    if (downed) {
       await this.toggleStatusEffect("downed", { active: true });
       await this.toggleStatusEffect("prone", { active: true });
       if (this.type === "character") {
@@ -1379,11 +1387,19 @@ export class LyrianActor extends Actor {
         });
       }
       Hooks.callAll("lyrianDowned", this);
-      await ChatMessage.create({
-        speaker: ChatMessage.getSpeaker({ actor: this }),
-        content: `<p><strong>${this.name}</strong> ${game.i18n.localize("LYRIAN.Msg.Downed")}</p>`
-      });
     }
+
+    if (mortal) {
+      await this.toggleStatusEffect("downed", { active: true });
+      await this.toggleStatusEffect("mortalWound", { active: true });
+    }
+
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: this }),
+      content: `<p><strong>${this.name}</strong> ${game.i18n.localize(
+        mortal ? "LYRIAN.Msg.MortallyWounded" : "LYRIAN.Msg.Downed"
+      )}</p>`
+    });
   }
 
   /* -------------------------------------------- */
@@ -1442,9 +1458,14 @@ export class LyrianActor extends Actor {
       }
     }
 
+    // Attacks against a downed character are Sure Hit and Full Pierce.
+    const downed = Boolean(this.statuses?.has?.("downed"));
+    if (downed) notes.push(game.i18n.localize("LYRIAN.Status.Downed"));
+
     return {
       evasion,
       dodgeEvasion: evasion + LYRIAN.dodgeBonus + (this.system.dodgeModifier ?? 0),
+      downed,
       guard,
       blockGuard: this.system.blockGuard + c.guard,
       untargetable: !!c.untargetable,
@@ -1587,10 +1608,11 @@ export class LyrianActor extends Actor {
     const tempHp = Math.floor(this.system.hp.max * 0.2);
     const tempMana = Math.floor(this.system.mana.max * 0.2);
 
+    // Resting fills HP and mana; it never takes away an overheal or overcharge.
     await this.update({
-      "system.hp.value": this.system.hp.max,
+      "system.hp.value": Math.max(this.system.hp.value, this.system.hp.max),
       "system.hp.temp": tempHp,
-      "system.mana.value": this.system.mana.max,
+      "system.mana.value": Math.max(this.system.mana.value, this.system.mana.max),
       "system.mana.temp": tempMana
     });
 

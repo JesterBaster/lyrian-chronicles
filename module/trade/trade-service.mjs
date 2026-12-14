@@ -225,8 +225,11 @@ function describeSide(actor, side) {
 /*  Wiring                                       */
 /* -------------------------------------------- */
 
-async function onMessage(message) {
+async function onMessage(message, senderId) {
   if (message?.channel !== CHANNEL) return;
+  // Foundry passes the id of the user who emitted the message. Prefer it to
+  // the id written in the payload, which the sender chose.
+  if (senderId) message = { ...message, userId: senderId };
 
   if (message.type === "offer") return receiveOffer(message);
 
@@ -235,7 +238,8 @@ async function onMessage(message) {
     // sender chose the address as well as the contents.
     if (message.authorityId !== game.user.id) return;
     if (selectTradeAuthority(game.users)?.id !== game.user.id) return;
-    await settleTrade(message.offer);
+    const offer = await verifiedSettlement(message);
+    if (offer) await settleTrade(offer);
     return;
   }
 
@@ -244,6 +248,36 @@ async function onMessage(message) {
       name: message.offer?.toName ?? ""
     }));
   }
+}
+
+/**
+ * The offer a settle request may put through, or null.
+ *
+ * The GM settles the offer it received when it was made, never the contents of
+ * the settle request: otherwise anyone could send "settle" with someone else's
+ * actor on the giving side and have the GM move their goods. The proposer must
+ * still be allowed to offer from the giving actor, and the user asking to
+ * settle must be allowed to answer for the receiving one.
+ */
+async function verifiedSettlement(message) {
+  const original = openOffers.get(message.offer?.id);
+  if (!original) {
+    ui.notifications.warn(game.i18n.localize("LYRIAN.Trade.Refused"));
+    return null;
+  }
+  const offer = normalizeTradeOffer(original.offer);
+  const [from, to] = await Promise.all([fromUuid(offer.fromUuid), fromUuid(offer.toUuid)]);
+  const proposer = game.users.get(original.userId);
+  const responder = game.users.get(message.userId);
+  if (!canOfferFrom({ user: proposer, actor: from }) ||
+      !canRespond({ user: responder, target: to, initiatorUserId: original.userId })) {
+    console.warn("Lyrian Chronicles | Refused a trade settlement that did not match its offer", {
+      offerId: offer.id, requestedBy: message.userId
+    });
+    ui.notifications.warn(game.i18n.localize("LYRIAN.Trade.Refused"));
+    return null;
+  }
+  return offer;
 }
 
 /** Listen for trade traffic. Safe to call more than once. */
