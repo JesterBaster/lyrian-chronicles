@@ -547,7 +547,12 @@ Hooks.on("hotbarDrop", (bar, data, slot) => {
 });
 
 for (const hook of ["createItem", "updateItem", "deleteItem"]) {
-  Hooks.on(hook, async (item) => {
+  // The user id is the last argument of all three hooks. Every connected
+  // client receives them, so without this check the GM and the owning player
+  // both reconciled the same change, created the same features twice, and an
+  // observer's client tried writes it had no permission for.
+  Hooks.on(hook, async (item, ...args) => {
+    if (args.at(-1) !== game.user.id) return;
     if (!item.actor || !["race", "class"].includes(item.type)) return;
     try {
       await item.actor.syncProgressionFeatures();
