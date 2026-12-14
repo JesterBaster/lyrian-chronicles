@@ -7,7 +7,9 @@ import { isCompatibleModTarget } from "../module/rules/mod-installation.mjs";
 /**
  * The mods pack is read from the Flo's Madness spreadsheet, but rulebook 0.13.3
  * changed four mods and added two (patch notes: Items). Those six follow the
- * rulebook's item pages and say so in their source.
+ * rulebook's item pages and say so in their source, as do the mods whose text,
+ * cost or name differed from the official 0.13.3 item pages, and the mods
+ * those pages list that the spreadsheet lacked.
  */
 const mods = readdirSync(new URL("../content/", import.meta.url))
   .filter((f) => /^mods-\d{2}\.json$/.test(f))
@@ -49,8 +51,11 @@ test("the Shepherd's Sling has its two new A mods, and they fit the sling", () =
 
 test("rulebook-sourced mods are stamped so worlds pick the change up", () => {
   const changed = mods.filter((m) => m.system.rulebookVersion === "0.13.3");
-  assert.deepEqual(changed.map((m) => m.name).sort(),
-    ["Bubble Flow Armor", "Emergency Escape Reel", "Heavy Rock", "Rock on Rope", "Spiked Shield"]);
+  const names = changed.map((m) => m.name);
+  for (const name of ["Bubble Flow Armor", "Emergency Escape Reel", "Heavy Rock", "Rock on Rope", "Spiked Shield"]) {
+    assert.ok(names.includes(name), name);
+  }
+  assert.equal(changed.length, 71);
   for (const m of changed) {
     const flags = m.flags["lyrian-chronicles"];
     assert.equal(flags.sourceHash, m.system.sourceHash, m.name);
@@ -58,4 +63,15 @@ test("rulebook-sourced mods are stamped so worlds pick the change up", () => {
     assert.match(m.system.source, /^The Lyrian Chronicles v0\.13\.3 · /, m.name);
   }
   assert.equal(new Set(mods.map((m) => m._id)).size, mods.length);
+});
+
+test("costs and names follow the official 0.13.3 item pages", () => {
+  assert.equal(mod("Ionic Field").system.craftingPoints, 25);
+  assert.equal(mod("Point Blank").system.craftingPoints, 20);
+  const poison = mod("Poison Weapon (Poison Flamellon)");
+  assert.equal(poison.system.polarityType, "Poison");
+  // Renamed, not replaced: the stable id is kept so installed copies still match.
+  assert.match(poison.system.stableId, /poisoned-weapon/);
+  assert.ok(!mods.some((m) => m.name === "Poisoned Weapon (Poison Flamellon)"));
+  assert.equal(effect("Quick Channel Layer"), "Effect Your maximum mana is increased by 1 while wearing this armor.");
 });

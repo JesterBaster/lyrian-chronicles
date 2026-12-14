@@ -150,10 +150,10 @@
     "img": "icons/svg/upgrade.svg",
     "system": {
       "description": "<section><h3>Effect</h3><p>You may make AoO’s as if this was a melee weapon with a 5ft threaten range.</p></section>",
-      "source": "Flo's Madness · Weapons + Artifices item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "090ddfe07a0bdfb2dbb6d873be88b42af90fdc353af2184c376f50105db637e0",
-      "rulebookVersion": "Flo's Madness",
+      "source": "The Lyrian Chronicles v0.13.3 · Shotgun (One-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shotgun--one-handed-",
+      "sourceHash": "f1bda8fb626f7b16b87a62f2744c57053c140e8595710f10c8dbfc195215d152",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--point-blank--b72239a0827c",
       "relationships": {},
       "category": "Crafting Mods",
@@ -163,7 +163,7 @@
       "activationCost": "",
       "shellSize": "",
       "fuelUsage": "",
-      "craftingPoints": 35,
+      "craftingPoints": 20,
       "craftingType": "Item-specific",
       "quantity": 1,
       "equipped": false,
@@ -186,9 +186,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--point-blank--b72239a0827c",
         "stableId": "mods--item-specific--point-blank--b72239a0827c",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "090ddfe07a0bdfb2dbb6d873be88b42af90fdc353af2184c376f50105db637e0",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shotgun--one-handed-",
+        "sourceHash": "f1bda8fb626f7b16b87a62f2744c57053c140e8595710f10c8dbfc195215d152",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -1408,11 +1408,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>After you deal damage with a thrown attack with this weapon, you may move up to 30ft towards the target. Can only be done once per turn.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "35427af624936c4279dc3c26c7eca1350736e0539b80fe31a8f6a48bd1ce05e1",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>After you deal damage with a thrown attack with this weapon, you may move up to 30ft towards the target. Can only be done once per round.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Saboteur Thread Daggers (One-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/saboteur-thread-daggers--one-handed-",
+      "sourceHash": "a936165e2de5bd4bed3f5af67822be36fd0cadc7714b6938d31b956fc78c7e13",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--rappel--952a7a586b2a",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1443,9 +1443,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--rappel--952a7a586b2a",
         "stableId": "mods--item-specific--rappel--952a7a586b2a",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "35427af624936c4279dc3c26c7eca1350736e0539b80fe31a8f6a48bd1ce05e1",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/saboteur-thread-daggers--one-handed-",
+        "sourceHash": "a936165e2de5bd4bed3f5af67822be36fd0cadc7714b6938d31b956fc78c7e13",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -2284,11 +2284,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>The first time you miss with a basic Heavy atack in a round you can follow up with a light attack against the same target.</p></section>",
-      "source": "Flo's Madness · Weapons + Artifices item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "9e95f76012892aa2b5dde37059d256b0594a8726f8c5a79383658007dffb7a28",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>The first time you miss with a basic Heavy attack in a round you can follow up with a light attack against the same target. This counts as your dual wield attack.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Sniper Rifle (Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/sniper-rifle--two-handed-",
+      "sourceHash": "60ba56eeeb3588d745ee670c19e84e35b987834bc70235a9e4f556f500f04046",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--semi-automatic--9cf944b6bb7b",
       "relationships": {},
       "category": "Crafting Mods",
@@ -2321,9 +2321,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--semi-automatic--9cf944b6bb7b",
         "stableId": "mods--item-specific--semi-automatic--9cf944b6bb7b",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "9e95f76012892aa2b5dde37059d256b0594a8726f8c5a79383658007dffb7a28",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/sniper-rifle--two-handed-",
+        "sourceHash": "60ba56eeeb3588d745ee670c19e84e35b987834bc70235a9e4f556f500f04046",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -2528,11 +2528,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>When spending at least 3 AP to move in one turn, your next basic defense costs 1 less RP.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "498870312e4263f401337da8f2e9e177cc75d1887baaca22386a789e6a36f4bc",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>When spending at least 3 AP to move in one turn, your next basic defense before the start of your next turn costs 1 less RP.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Lance (One-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/lance--one-handed-",
+      "sourceHash": "f34984ecaaef3cf86dc4d29b1af7ce242905d15eb7cda08a6cd9f59bc4072959",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--shield-lance--e3542b3eab33",
       "relationships": {},
       "category": "Crafting Mods",
@@ -2563,9 +2563,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--shield-lance--e3542b3eab33",
         "stableId": "mods--item-specific--shield-lance--e3542b3eab33",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "498870312e4263f401337da8f2e9e177cc75d1887baaca22386a789e6a36f4bc",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/lance--one-handed-",
+        "sourceHash": "f34984ecaaef3cf86dc4d29b1af7ce242905d15eb7cda08a6cd9f59bc4072959",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }

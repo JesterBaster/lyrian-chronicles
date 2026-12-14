@@ -189,11 +189,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>The first basic attack made with this weapon each turn inflicts Burning 18 to the target on damage until the start of your next turn.</p></section>",
-      "source": "Flo's Madness · Universal Weapon Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-      "sourceHash": "92af2e64c0e54c15527063b72b2c0c529efa244e946ce96c30098a6e2520984c",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>The first basic attack made with this weapon each round inflicts Burning 18 to the target on damage until the start of your next turn.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Weapon Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+      "sourceHash": "48f8dbf74b3d4e2bdb33afa6b33f3dd522411e2ecb77e3196f57842789e8f3fc",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-weapon-mods--burning-weapon-salachar-",
       "relationships": {},
       "category": "Crafting Mods",
@@ -222,9 +222,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-weapon-mods--burning-weapon-salachar-",
         "stableId": "mods--universal-weapon-mods--burning-weapon-salachar-",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-        "sourceHash": "92af2e64c0e54c15527063b72b2c0c529efa244e946ce96c30098a6e2520984c",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+        "sourceHash": "48f8dbf74b3d4e2bdb33afa6b33f3dd522411e2ecb77e3196f57842789e8f3fc",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -235,11 +235,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>The first basic attack made with this weapon each turn slows the target on damage until the start of your next turn.</p></section>",
-      "source": "Flo's Madness · Universal Weapon Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-      "sourceHash": "08c7e8a8c170105801c50119486f051fa8d5617a6ff055c5b4b9608f7f17f742",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>The first basic attack made with this weapon each round slows the target on damage until the start of your next turn.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Weapon Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+      "sourceHash": "a78ca5b59ec0b304d3b67a1af81dac2d5edc2a024ad6f6bd2cbc038a5de2ac9e",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-weapon-mods--slowing-weapon-ghimslag-",
       "relationships": {},
       "category": "Crafting Mods",
@@ -268,9 +268,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-weapon-mods--slowing-weapon-ghimslag-",
         "stableId": "mods--universal-weapon-mods--slowing-weapon-ghimslag-",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-        "sourceHash": "08c7e8a8c170105801c50119486f051fa8d5617a6ff055c5b4b9608f7f17f742",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+        "sourceHash": "a78ca5b59ec0b304d3b67a1af81dac2d5edc2a024ad6f6bd2cbc038a5de2ac9e",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -327,11 +327,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>The first basic attack made with this weapon each turn inflicts Static 18 to the target on damage.</p></section>",
-      "source": "Flo's Madness · Universal Weapon Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-      "sourceHash": "79811e8e943c5ffa1955a2d0356cbd22719d4bad5bbce6a1e69533b25a98242b",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>The first basic attack made with this weapon each round inflicts Static 18 to the target on damage.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Weapon Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+      "sourceHash": "860a2795a6c54dcfed9d2775367cce7dc1b241d07faa68e525bc2d0f1ece3f7e",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-weapon-mods--thundering-weapon-fulgorite-",
       "relationships": {},
       "category": "Crafting Mods",
@@ -360,9 +360,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-weapon-mods--thundering-weapon-fulgorite-",
         "stableId": "mods--universal-weapon-mods--thundering-weapon-fulgorite-",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-        "sourceHash": "79811e8e943c5ffa1955a2d0356cbd22719d4bad5bbce6a1e69533b25a98242b",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+        "sourceHash": "860a2795a6c54dcfed9d2775367cce7dc1b241d07faa68e525bc2d0f1ece3f7e",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -419,11 +419,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>Your weapon emits a bright light in a 60ft radius. (Temu Holy Weapon, Can be toggled now smh.)</p></section>",
-      "source": "Flo's Madness · Universal Weapon Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-      "sourceHash": "391da3ec978f31e4040d586ae23ccfb81ae89035a4fbb71f0a630a700556cc9e",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Your weapon emits a bright light in a 60ft radius. Can be enabled or disabled for 1 AP.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Weapon Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+      "sourceHash": "83ed75c01428194b33e6d668c3e2dfa9bdcb6dd99283d82e2c00e7100a04e157",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-weapon-mods--shining-weapon-luxaeterna-",
       "relationships": {},
       "category": "Crafting Mods",
@@ -452,9 +452,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-weapon-mods--shining-weapon-luxaeterna-",
         "stableId": "mods--universal-weapon-mods--shining-weapon-luxaeterna-",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-        "sourceHash": "391da3ec978f31e4040d586ae23ccfb81ae89035a4fbb71f0a630a700556cc9e",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+        "sourceHash": "83ed75c01428194b33e6d668c3e2dfa9bdcb6dd99283d82e2c00e7100a04e157",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -649,11 +649,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>The first basic attack made with this weapon each turn pushes the target back 10ft on damage.</p></section>",
-      "source": "Flo's Madness · Universal Weapon Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-      "sourceHash": "f30f79e8116e3c9c310defe74059e9dc252b216ccab93ab857eca02e7ab596fe",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>The first basic attack made with this weapon each round pushes the target back 10ft on damage.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Weapon Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+      "sourceHash": "b46f60aaf4bc31ff9e31de23f877d035ac68d4033e0dec0a29de1ebf3c75f362",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-weapon-mods--pushing-weapon-sylphsteel-",
       "relationships": {},
       "category": "Crafting Mods",
@@ -682,9 +682,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-weapon-mods--pushing-weapon-sylphsteel-",
         "stableId": "mods--universal-weapon-mods--pushing-weapon-sylphsteel-",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-        "sourceHash": "f30f79e8116e3c9c310defe74059e9dc252b216ccab93ab857eca02e7ab596fe",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+        "sourceHash": "b46f60aaf4bc31ff9e31de23f877d035ac68d4033e0dec0a29de1ebf3c75f362",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -695,11 +695,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>You deal 1 Full Pierce Earth(Poison) damage on hit. (This extra damage does not trigger effects that normally trigger on damage).</p></section>",
-      "source": "Flo's Madness · Universal Weapon Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-      "sourceHash": "1b11b41a9238592488aa419c9f65127dbce9411b5b69317fb7e33a2abed91586",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>You deal 1 Full Pierce Poison damage on hit. (This extra damage does not trigger effects that normally trigger on damage).</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Weapon Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+      "sourceHash": "c0a887587550d16932742d544a5c7bf5582f68149d489960f5675cea9b7c411d",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-weapon-mods--venom-drip-poison-flamellon-",
       "relationships": {},
       "category": "Crafting Mods",
@@ -728,9 +728,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-weapon-mods--venom-drip-poison-flamellon-",
         "stableId": "mods--universal-weapon-mods--venom-drip-poison-flamellon-",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-        "sourceHash": "1b11b41a9238592488aa419c9f65127dbce9411b5b69317fb7e33a2abed91586",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+        "sourceHash": "c0a887587550d16932742d544a5c7bf5582f68149d489960f5675cea9b7c411d",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -783,15 +783,15 @@
   },
   {
     "_id": "cb84793c409e21a4",
-    "name": "Poisoned Weapon (Poison Flamellon)",
+    "name": "Poison Weapon (Poison Flamellon)",
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
       "description": "<section><h3>Effect</h3><p>You deal Poison damage with this weapon.</p></section>",
-      "source": "Flo's Madness · Universal Weapon Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-      "sourceHash": "3a23d925b12e98163b677802f46127106606eae6a481531c6b760ce32f67d649",
-      "rulebookVersion": "Flo's Madness",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Weapon Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+      "sourceHash": "02e88c72a750451dd4fe9ae31cc0ddc1fee04da1873a1a849b4d9e07a4819af7",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-weapon-mods--poisoned-weapon-poison-flamellon-",
       "relationships": {},
       "category": "Crafting Mods",
@@ -807,7 +807,7 @@
       "equipped": false,
       "unitCost": "",
       "modSlot": "A",
-      "polarityType": "",
+      "polarityType": "Poison",
       "polarityUnits": 2000,
       "targetType": "Weapon",
       "compatibleTargets": [],
@@ -820,9 +820,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-weapon-mods--poisoned-weapon-poison-flamellon-",
         "stableId": "mods--universal-weapon-mods--poisoned-weapon-poison-flamellon-",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-        "sourceHash": "3a23d925b12e98163b677802f46127106606eae6a481531c6b760ce32f67d649",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+        "sourceHash": "02e88c72a750451dd4fe9ae31cc0ddc1fee04da1873a1a849b4d9e07a4819af7",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -879,11 +879,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>If the first basic attack on a turn made with this weapon deals damage, you may immediately hide from the target (but not other enemies) even if you’re not in cover.</p></section>",
-      "source": "Flo's Madness · Universal Weapon Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-      "sourceHash": "5edd8bf94411203a2ac8b6ab0dd60f9b3dfd0082f8cc0edfe1c4d8015afdf0f6",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>If the first basic attack on your turn made with this weapon deals damage, you may immediately hide from the target (but not other enemies) even if you’re not in cover.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Weapon Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+      "sourceHash": "ca25f185a25d8ca2a530026b159a691f828a07c66d5150e3bf90e660ff2ae7c8",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-weapon-mods--darkness-weapon-corvuskite-",
       "relationships": {},
       "category": "Crafting Mods",
@@ -912,9 +912,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-weapon-mods--darkness-weapon-corvuskite-",
         "stableId": "mods--universal-weapon-mods--darkness-weapon-corvuskite-",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-        "sourceHash": "5edd8bf94411203a2ac8b6ab0dd60f9b3dfd0082f8cc0edfe1c4d8015afdf0f6",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+        "sourceHash": "ca25f185a25d8ca2a530026b159a691f828a07c66d5150e3bf90e660ff2ae7c8",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -1017,11 +1017,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>If your first basic attack of a round deals damage to an enemy that&#39;s slowed, that target becomes rooted.</p></section>",
-      "source": "Flo's Madness · Universal Weapon Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-      "sourceHash": "b3eef0a6dd8e0d90b601ec57c3ba0b527c0bd8711ab5dec56417763ba8910074",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>If your first basic attack of a round deals damage to an enemy that's slowed, that target becomes rooted until the start of your next turn.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Weapon Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+      "sourceHash": "9f7eee2438d04c33ecd6776d13c1ba4977edc236807a3fc0992bac60ab5d82f4",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-weapon-mods--vine-grab-plant-materials-",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1050,9 +1050,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-weapon-mods--vine-grab-plant-materials-",
         "stableId": "mods--universal-weapon-mods--vine-grab-plant-materials-",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=97476896",
-        "sourceHash": "b3eef0a6dd8e0d90b601ec57c3ba0b527c0bd8711ab5dec56417763ba8910074",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+        "sourceHash": "9f7eee2438d04c33ecd6776d13c1ba4977edc236807a3fc0992bac60ab5d82f4",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -1293,11 +1293,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>You may reroll any one dice when crafting.</p></section>",
-      "source": "Flo's Madness · Universal Crafting Mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=698222983",
-      "sourceHash": "792f38f938326a1275cae3b4510c0b3ae2a5eaaa5ba9a208f8afe23a222193e4",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>You may reroll any one dice when crafting immediately after determining the result.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Crafting Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-crafting-mods",
+      "sourceHash": "794774cdac2d866481d3b47684895fd4ee1b1efd861ba6e17ca98d2467cb187b",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--universal-crafting-mods--kiraran-style-tool",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1326,9 +1326,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--universal-crafting-mods--kiraran-style-tool",
         "stableId": "mods--universal-crafting-mods--kiraran-style-tool",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=698222983",
-        "sourceHash": "792f38f938326a1275cae3b4510c0b3ae2a5eaaa5ba9a208f8afe23a222193e4",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-crafting-mods",
+        "sourceHash": "794774cdac2d866481d3b47684895fd4ee1b1efd861ba6e17ca98d2467cb187b",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -1707,11 +1707,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>You gain +5 bonus to athletics and acrobatics while wearing this armor.</p></section>",
-      "source": "Flo's Madness · Armors item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1940579921",
-      "sourceHash": "36562c7eb91fd7ab9b25ed9934c4ddbc9f35d1217d38a9ce15162c5350cafaf8",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>You gain +10 bonus to athletics while wearing this armor.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Armor (Light)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/armor--light-",
+      "sourceHash": "39dddfcd90a205ac116a5878269f803ae2220a8b57973f1f04c9f254e4ab4555",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--acrobat-s-harness--0f190805faa8",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1742,9 +1742,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--acrobat-s-harness--0f190805faa8",
         "stableId": "mods--item-specific--acrobat-s-harness--0f190805faa8",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1940579921",
-        "sourceHash": "36562c7eb91fd7ab9b25ed9934c4ddbc9f35d1217d38a9ce15162c5350cafaf8",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/armor--light-",
+        "sourceHash": "39dddfcd90a205ac116a5878269f803ae2220a8b57973f1f04c9f254e4ab4555",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -1852,11 +1852,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>No armor penalty, but no guard/block bonus. You gain +1 evasion (but no additional dodge).</p></section>",
-      "source": "Flo's Madness · Armors item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1940579921",
-      "sourceHash": "f643a43cb0d1bce25c50d40655fd4ab5b414e55cd439e25d75c2dc1f4170c14a",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>No armor penalty, but no guard/block bonus. You gain +1 evasion (but no additional dodge). This also takes up your Frame mod slot.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Armor (Light)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/armor--light-",
+      "sourceHash": "965bc6a3c818405d289064c266b18746cafe4f920ac6fcee6e2e5caef4414fd1",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--agile-weave--7069aad6db29",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1887,9 +1887,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--agile-weave--7069aad6db29",
         "stableId": "mods--item-specific--agile-weave--7069aad6db29",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1940579921",
-        "sourceHash": "f643a43cb0d1bce25c50d40655fd4ab5b414e55cd439e25d75c2dc1f4170c14a",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/armor--light-",
+        "sourceHash": "965bc6a3c818405d289064c266b18746cafe4f920ac6fcee6e2e5caef4414fd1",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }

@@ -1070,9 +1070,10 @@
       "benefit2": "You gain +5 skill points to spend in Athletics, Perception, History, Magic, Intimidation or Common Knowledge. You can exchange any skill point for 2 expertise points, but must spend them in these skills.",
       "benefit3": "You may use Secret Art: Manifest",
       "benefit4": "",
-      "associatedAbility": ""
+      "associatedAbility": "4a914c8b-388d-45f1-850c-d9279cbd3616"
     },
     "relationships": {
+      "associated_ability": "ability--secret-art-manifest",
       "classes": [
         {
           "class": "class--manifestor",
@@ -1080,7 +1081,7 @@
         }
       ]
     },
-    "source_hash": "1ac8ea91635c6ccb707df97f4fa1eca7d566c2c40534521548f93800877f993a"
+    "source_hash": "754059b8e726d9b5958586208edcd9b6242f8045ffcd1531134bee53de8b650b"
   },
   {
     "stable_id": "key-ability--martial-artist-s-journey",
@@ -1657,9 +1658,10 @@
       "benefit2": "You may use Unpetrify.",
       "benefit3": "",
       "benefit4": "",
-      "associatedAbility": ""
+      "associatedAbility": "4d24a7ac-cea9-47fd-8230-1e207a34839b"
     },
     "relationships": {
+      "associated_ability": "ability--unpetrify",
       "classes": [
         {
           "class": "class--mystic-eyes-of-petrification",
@@ -1667,7 +1669,7 @@
         }
       ]
     },
-    "source_hash": "105930d0ee3b06d6f41f2a31a13a9eddbea92725a4a56a7060b8c00b264fa076"
+    "source_hash": "82183024fb371a397d751e0868d4a6ae15ea5d97830aa3a9c144df4e596ebdfe"
   },
   {
     "stable_id": "key-ability--phantom-thief",

@@ -1082,7 +1082,7 @@
   {
     "stable_id": "breakthrough--large-specimen-nio-bullfolk-or-bearfolk",
     "category": "breakthroughs",
-    "name": "Large Specimen (Nio, Bullfolk or Bearfolk)",
+    "name": "Large Specimen (Nio, Bullfolk, Bearfolk or Male Oni)",
     "source_url": "https://rpg.angelssword.com/game/0.13.3/breakthroughs",
     "rulebook_version": "0.13.3",
     "retrieved_at": "2026-11-10T13:43:38Z",
@@ -1091,7 +1091,7 @@
       "index_id": "712791f4-6cbb-4681-80b4-4666b34b1c66"
     },
     "data": {
-      "breakthroughId": "large-specimen--nio--bullfolk-or-bearfolk-",
+      "breakthroughId": "large-specimen--nio--bullfolk--bearfolk-or-male-oni-",
       "name": "Large Specimen (Nio, Bullfolk, Bearfolk or Male Oni)",
       "cost": "100",
       "requirements": "Must be a Nio, Bullfolk, Bearfolk or Male Oni",
@@ -1101,7 +1101,7 @@
     "relationships": {
       "granted_ability": null
     },
-    "source_hash": "af70f87b80c9a444878ffa76fe1a5022adb39f944619a9337b6bd271d59ecee7"
+    "source_hash": "99ab773aa3b6ff86e8bbf6797230757ad9b3c8f9e302e131f7f57a72b6f9f7bd"
   },
   {
     "stable_id": "breakthrough--light-armor-training",

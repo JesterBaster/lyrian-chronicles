@@ -1494,14 +1494,14 @@
   },
   {
     "_id": "3f8fd2b0ccc4d7c0",
-    "name": "Large Specimen (Nio, Bullfolk or Bearfolk)",
+    "name": "Large Specimen (Nio, Bullfolk, Bearfolk or Male Oni)",
     "type": "breakthrough",
     "img": "icons/svg/upgrade.svg",
     "system": {
       "description": "<p>Your size becomes Large.</p>",
       "source": "The Lyrian Chronicles v0.13.3",
       "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/breakthroughs",
-      "sourceHash": "af70f87b80c9a444878ffa76fe1a5022adb39f944619a9337b6bd271d59ecee7",
+      "sourceHash": "99ab773aa3b6ff86e8bbf6797230757ad9b3c8f9e302e131f7f57a72b6f9f7bd",
       "rulebookVersion": "0.13.3",
       "stableId": "breakthrough--large-specimen-nio-bullfolk-or-bearfolk",
       "relationships": {
@@ -1519,7 +1519,7 @@
         "seedKey": "official:breakthrough--large-specimen-nio-bullfolk-or-bearfolk",
         "stableId": "breakthrough--large-specimen-nio-bullfolk-or-bearfolk",
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/breakthroughs",
-        "sourceHash": "af70f87b80c9a444878ffa76fe1a5022adb39f944619a9337b6bd271d59ecee7",
+        "sourceHash": "99ab773aa3b6ff86e8bbf6797230757ad9b3c8f9e302e131f7f57a72b6f9f7bd",
         "rulebookVersion": "0.13.3",
         "contentBuild": "0.5.0"
       }

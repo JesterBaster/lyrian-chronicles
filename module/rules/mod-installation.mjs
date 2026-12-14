@@ -32,6 +32,14 @@ function targetAliases(item) {
   if (/^chainsaw artifice \(two-handed weapon\)$/i.test(item?.name ?? "")) {
     aliases.add(normalizeModTargetName("Chainsaw"));
   }
+  // The official items are plain "Hori" and "Sickle"; the Mod lists name
+  // their one-handed forms, so without these neither could take its Mods.
+  if (/^hori$/i.test(item?.name ?? "")) {
+    aliases.add(normalizeModTargetName("Hori (One-Handed)"));
+  }
+  if (/^sickle$/i.test(item?.name ?? "")) {
+    aliases.add(normalizeModTargetName("Sickle (One-Handed)"));
+  }
   if (/^longsword \(one-handed\/two-handed\)$/i.test(item?.name ?? "")) {
     aliases.add(normalizeModTargetName("Longsword (Versatile)"));
   }

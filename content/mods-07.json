@@ -5,11 +5,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>Range reduced to 120ft but when making a basic light attack, you can make a second light attack for 0 AP.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "ec154458b6687c4238186d7eb852e6aa64614d41ed0138cb696a0019b8409e05",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Range reduced to 120ft but when making a basic light attack, you can make a second light attack for 0 AP once per turn. This counts as your dual wield attack.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Bow (Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/bow--two-handed-",
+      "sourceHash": "de809f6e7f27b3a79b0acc95bec3ddba870e1b188d875403e994aa60a92195ce",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--shortbow--38956aea9c53",
       "relationships": {},
       "category": "Crafting Mods",
@@ -40,9 +40,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--shortbow--38956aea9c53",
         "stableId": "mods--item-specific--shortbow--38956aea9c53",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "ec154458b6687c4238186d7eb852e6aa64614d41ed0138cb696a0019b8409e05",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/bow--two-handed-",
+        "sourceHash": "de809f6e7f27b3a79b0acc95bec3ddba870e1b188d875403e994aa60a92195ce",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -245,11 +245,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>Nimble instead becomes Nimble Rotation. After attacking you can no longer move away from the enemy, but you can sidestep to anywhere adjacent to the enemy when making a melee attack. This cannot be used if the target is reduced to 0 HP from the attack.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "b3dda10e3fb65cd6b7f7196115bc06d89cb6530b6c44ca0e5853d491cb1da225",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Nimble instead becomes Nimble Rotation. After attacking you can no longer move away from the enemy, but you can sidestep to anywhere adjacent to the enemy taking the most direct path possible when making a melee attack. This cannot be used if the target is reduced to 0 HP from the attack.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Light Sword (One-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/light-sword--one-handed-",
+      "sourceHash": "5b55b2fb6e260d4b4f6310a2f3d3442220cd770dc3060cf59238590c273f4a6b",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--single-edge--e9a7277e0943",
       "relationships": {},
       "category": "Crafting Mods",
@@ -280,9 +280,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--single-edge--e9a7277e0943",
         "stableId": "mods--item-specific--single-edge--e9a7277e0943",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "b3dda10e3fb65cd6b7f7196115bc06d89cb6530b6c44ca0e5853d491cb1da225",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/light-sword--one-handed-",
+        "sourceHash": "5b55b2fb6e260d4b4f6310a2f3d3442220cd770dc3060cf59238590c273f4a6b",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -390,11 +390,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>If you spend RP dodging an attack of opportunity, you may dodge any other attacks of opportunity made in reaction to the same action as the first for free.</p></section>",
-      "source": "Flo's Madness · Armors item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1940579921",
-      "sourceHash": "96680e2331178598f183567969d0e0f9e68e95e47cd9933264177b1f05027716",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>If you spend RP dodging an attack of opportunity, you may dodge any other attacks of opportunity made in reaction to the same action at the first for free.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Armor (Light)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/armor--light-",
+      "sourceHash": "91cd72b83d59e72161fa9e01b2e0e73639a1394d7bba5e1a451f4f7fe780d5aa",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--sleek--2b5f1ef8609f",
       "relationships": {},
       "category": "Crafting Mods",
@@ -425,9 +425,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--sleek--2b5f1ef8609f",
         "stableId": "mods--item-specific--sleek--2b5f1ef8609f",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1940579921",
-        "sourceHash": "96680e2331178598f183567969d0e0f9e68e95e47cd9933264177b1f05027716",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/armor--light-",
+        "sourceHash": "91cd72b83d59e72161fa9e01b2e0e73639a1394d7bba5e1a451f4f7fe780d5aa",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -1601,11 +1601,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>You are treated as Large size (no effect if already large). If you are tiny or small size, it instead increases your size by 1 category.</p></section>",
-      "source": "Flo's Madness · Armors item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1940579921",
-      "sourceHash": "5b06a5cf5f388668fb070c89b07163661c71c5b648e8c1450d19581fdf5ee70a",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>You are treated as having a size category 1 step higher (maximum Large).</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Armor (Heavy)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/armor--heavy-",
+      "sourceHash": "1c5e71991609b23278835e8870a0389f2a66ddddb0dc7c7e266f632bb621ad64",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--titan-armor--5dde318a9e84",
       "relationships": {},
       "category": "Crafting Mods",
@@ -1636,9 +1636,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--titan-armor--5dde318a9e84",
         "stableId": "mods--item-specific--titan-armor--5dde318a9e84",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1940579921",
-        "sourceHash": "5b06a5cf5f388668fb070c89b07163661c71c5b648e8c1450d19581fdf5ee70a",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/armor--heavy-",
+        "sourceHash": "1c5e71991609b23278835e8870a0389f2a66ddddb0dc7c7e266f632bb621ad64",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -2226,11 +2226,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>Your first basic attack made with this weapon after moving at least 20ft maximizes one dice of your choice instead of rolling.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "3f08181ee3bbd31bb646333ffd9664b28ffd4a47ccebf5466ae170b1ce5e6532",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Your first basic attack made with this weapon after moving at least 20ft maximizes one damage dice of your choice instead of rolling.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Longsword (One-Handed/Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/longsword--one-handed-two-handed-",
+      "sourceHash": "07d4b620478099259cad5be263579da40f2ac523a2e55ab884645600686e4a8b",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--war-sword--bf88250b9c7b",
       "relationships": {},
       "category": "Crafting Mods",
@@ -2261,9 +2261,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--war-sword--bf88250b9c7b",
         "stableId": "mods--item-specific--war-sword--bf88250b9c7b",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "3f08181ee3bbd31bb646333ffd9664b28ffd4a47ccebf5466ae170b1ce5e6532",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/longsword--one-handed-two-handed-",
+        "sourceHash": "07d4b620478099259cad5be263579da40f2ac523a2e55ab884645600686e4a8b",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }

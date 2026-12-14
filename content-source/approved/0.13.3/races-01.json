@@ -1156,16 +1156,21 @@
       "name": "Pigfolk",
       "description": "<p>Pigfolk are a sub-race of Chimera and can be found in all corners of Northi. They are a hardy people that can thrive in any environment, although this nature has brought them to be intermingled amongst the other races of Lyr and thus lack a distinct “homeland” of their own. They don’t lack a sense of community but are more apt at forming that community with everyone around them rather than focusing on any fellow pigfolk.</p><p>They are mostly known for their mercantile acumen and while not all pigfolk are merchants and own stores, many either do or have family that does. While plenty of negative stereotypes exist, most pigfolk pride themselves on being fair and honest merchants. This is…soured, historically, as pigfolk were known to be at the forefront of the slave trade in Northi before its abolition. Some even believe they never stopped, simply changed the image or went underground with it and it’s difficult to push that aside as conspiracy when places like Sabbleton makes no attempt to disguise their ongoing slave trade and Clafoutis is rumored to be a “discrete” city to indulge in any vices.</p><p>Pigfolk adventurers are rare and often motivated by family pressure to expand a business or to find an escape from the family business. Having a pigfolk along is a surefire way to have someone shrewd in the way of business, bartering, and haggling. A pigfolk companion is no more likely to cheat or swindle you than anyone else…but you can probably look forward to some discounts at the local shops on your adventures.</p><p>And the rumors that they can eat just about anything are often discovered to be…unfortunately true.</p><p>Size: M</p>",
       "primaryRace": "Chimera",
-      "trait1": "",
-      "trait2": "",
-      "trait3": "",
+      "trait1": "ed4301c7-e18f-4db0-964d-5989cc136587",
+      "trait2": "112e3b7e-27f3-43df-be82-58e42bb11f9b",
+      "trait3": "61a0e3a0-8071-4fdd-b8f5-39577cebd090",
       "imageSmUrl": "https://cdn.angelssword.com/ttrpg/assets/2c1df4af-e6ac-4b4c-adbc-56c94d59b632-piggie.sm.webp",
-      "imageLgUrl": "https://cdn.angelssword.com/ttrpg/assets/2c1df4af-e6ac-4b4c-adbc-56c94d59b632-piggie.lg.webp"
+      "imageLgUrl": "https://cdn.angelssword.com/ttrpg/assets/9637ed58-b3a7-4ccd-aca2-2a32a248a8f7-piggie.lg.webp"
     },
     "relationships": {
-      "primary_race": "primary-race--chimera"
+      "primary_race": "primary-race--chimera",
+      "traits": [
+        "ability--mercantile",
+        "ability--eat-anything",
+        "ability--break-piggy-bank"
+      ]
     },
-    "source_hash": "3f82d9f1275722505768c9f33a5e483948513b8e9ca2ee4fd513012c0a70cd45"
+    "source_hash": "3a7dfe38f09c39f27a91f9b0870bba74c3777721fed80a1d5aacd39a7082e3d8"
   },
   {
     "stable_id": "ancestry--pixie",

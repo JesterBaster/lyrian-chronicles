@@ -5,11 +5,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>When you are wielding this in two hands and don’t make an attack with this weapon on your turn you can grant yourself or an adjacent ally low cover against ranged attacks for 0 RP until the start of your next turn. Can only use this once per turn.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "1ac8d5e8428b298f5d52f1b957a6d1889f24071a901592fcceea73a2dcfda1aa",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>When you are wielding this in two hands and don’t make an attack with this weapon on your turn you can grant yourself or an adjacent ally low cover against ranged attacks for 0 RP until the start of your next turn. Can only use this once per round.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Heavy Blade (Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/heavy-blade--two-handed-",
+      "sourceHash": "8063b57273e033a2b74463529833bcf2cd9bedf6b0a6d9be051f689f356c8247",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--wide-blade--7330d1c2c140",
       "relationships": {},
       "category": "Crafting Mods",
@@ -40,9 +40,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--wide-blade--7330d1c2c140",
         "stableId": "mods--item-specific--wide-blade--7330d1c2c140",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "1ac8d5e8428b298f5d52f1b957a6d1889f24071a901592fcceea73a2dcfda1aa",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/heavy-blade--two-handed-",
+        "sourceHash": "8063b57273e033a2b74463529833bcf2cd9bedf6b0a6d9be051f689f356c8247",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -53,11 +53,11 @@
     "type": "equipment",
     "img": "icons/svg/upgrade.svg",
     "system": {
-      "description": "<section><h3>Effect</h3><p>Basic attacks with this weapon gain full pierce within 30 ft. However must be reloaded for 2 AP or 1 RP before it can be used again.</p></section>",
-      "source": "Flo's Madness · Weapons item mods",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-      "sourceHash": "b16f19006cbdef6b907ba1bbb080ff352122616d75d8b9ab028f3efad593247e",
-      "rulebookVersion": "Flo's Madness",
+      "description": "<section><h3>Effect</h3><p>Two handed crossbow only. Basic attacks with this weapon gain full pierce within 30 ft. However after every attack (even without the benefit), it must be reloaded for 2 AP or 1 RP before it can be used again. This attack has the augment keyword when it gains full pierce.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Crossbow (Two-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/crossbow--two-handed-",
+      "sourceHash": "417467e1b2fe66ea2711740a805f5656aaa03d1a2b60b51414fb0ec640006107",
+      "rulebookVersion": "0.13.3",
       "stableId": "mods--item-specific--windlass-arbalest--94bdce8510c8",
       "relationships": {},
       "category": "Crafting Mods",
@@ -88,9 +88,9 @@
       "lyrian-chronicles": {
         "seedKey": "flos-madness:mods--item-specific--windlass-arbalest--94bdce8510c8",
         "stableId": "mods--item-specific--windlass-arbalest--94bdce8510c8",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
-        "sourceHash": "b16f19006cbdef6b907ba1bbb080ff352122616d75d8b9ab028f3efad593247e",
-        "rulebookVersion": "Flo's Madness",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/crossbow--two-handed-",
+        "sourceHash": "417467e1b2fe66ea2711740a805f5656aaa03d1a2b60b51414fb0ec640006107",
+        "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }
     }
@@ -524,6 +524,482 @@
         "stableId": "mods--item-specific--rock-on-rope--e7b75bbddbdd",
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/shepherd-s-sling--one-handed-",
         "sourceHash": "4ae0a4124dde4a032e1701307d52df20988bd78700864aa29f8e5f43c70acc51",
+        "rulebookVersion": "0.13.3",
+        "contentBuild": "0.6.0"
+      }
+    }
+  },
+  {
+    "_id": "c4dd03e56baf0985",
+    "name": "Soaking Weapon (Vivanthal)",
+    "type": "equipment",
+    "img": "icons/svg/upgrade.svg",
+    "system": {
+      "description": "<section><h3>Effect</h3><p>The first basic attack made with this weapon each round applies Soaked 6 on damage. This lasts until the target takes Lightning damage.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Weapon Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+      "sourceHash": "e589c60d65185ba4a864eaa938e8645f4d8a100a8a0e5ce7493826e791fd5c81",
+      "rulebookVersion": "0.13.3",
+      "stableId": "mods--universal-weapon-mods--soaking-weapon-vivanthal-",
+      "relationships": {},
+      "category": "Crafting Mods",
+      "subType": "Mod",
+      "cost": "",
+      "burden": "",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 50,
+      "craftingType": "Universal Weapon",
+      "quantity": 1,
+      "equipped": false,
+      "unitCost": "",
+      "modSlot": "B",
+      "polarityType": "",
+      "polarityUnits": 0,
+      "targetType": "Weapon",
+      "compatibleTargets": [],
+      "rarity": "",
+      "multiplier": "",
+      "growingTime": 0,
+      "difficulty": 0
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "rulebook-0.13.3:mods--universal-weapon-mods--soaking-weapon-vivanthal-",
+        "stableId": "mods--universal-weapon-mods--soaking-weapon-vivanthal-",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+        "sourceHash": "e589c60d65185ba4a864eaa938e8645f4d8a100a8a0e5ce7493826e791fd5c81",
+        "rulebookVersion": "0.13.3",
+        "contentBuild": "0.6.0"
+      }
+    }
+  },
+  {
+    "_id": "15c2990882380f48",
+    "name": "Slowing Weapon (Glacite)",
+    "type": "equipment",
+    "img": "icons/svg/upgrade.svg",
+    "system": {
+      "description": "<section><h3>Effect</h3><p>The first basic attack made with this weapon each round slows the target on damage until the start of your next turn.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Weapon Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+      "sourceHash": "a64cc19d2e447e71ae1cdaf777840f1dfc6e6f7db5a5de303924f66799ac1e9d",
+      "rulebookVersion": "0.13.3",
+      "stableId": "mods--universal-weapon-mods--slowing-weapon-glacite-",
+      "relationships": {},
+      "category": "Crafting Mods",
+      "subType": "Mod",
+      "cost": "",
+      "burden": "",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 50,
+      "craftingType": "Universal Weapon",
+      "quantity": 1,
+      "equipped": false,
+      "unitCost": "",
+      "modSlot": "B",
+      "polarityType": "",
+      "polarityUnits": 0,
+      "targetType": "Weapon",
+      "compatibleTargets": [],
+      "rarity": "",
+      "multiplier": "",
+      "growingTime": 0,
+      "difficulty": 0
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "rulebook-0.13.3:mods--universal-weapon-mods--slowing-weapon-glacite-",
+        "stableId": "mods--universal-weapon-mods--slowing-weapon-glacite-",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-weapon-mods",
+        "sourceHash": "a64cc19d2e447e71ae1cdaf777840f1dfc6e6f7db5a5de303924f66799ac1e9d",
+        "rulebookVersion": "0.13.3",
+        "contentBuild": "0.6.0"
+      }
+    }
+  },
+  {
+    "_id": "dd3b6823f8a00b00",
+    "name": "Quick Channel Layer",
+    "type": "equipment",
+    "img": "icons/svg/upgrade.svg",
+    "system": {
+      "description": "<section><h3>Effect</h3><p>Your maximum mana is increased by 1 while wearing this armor.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Universal Armor Mods",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-armor-mods",
+      "sourceHash": "0f73f452e334b8ae672f6c5a7d584ab8e1c9c4e23eaf361b5ab7208242b20cc3",
+      "rulebookVersion": "0.13.3",
+      "stableId": "mods--universal-armor-mods--quick-channel-layer",
+      "relationships": {},
+      "category": "Crafting Mods",
+      "subType": "Mod",
+      "cost": "",
+      "burden": "",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 40,
+      "craftingType": "Universal Armor",
+      "quantity": 1,
+      "equipped": false,
+      "unitCost": "",
+      "modSlot": "B",
+      "polarityType": "Arcanium",
+      "polarityUnits": 2000,
+      "targetType": "Armor",
+      "compatibleTargets": [],
+      "rarity": "",
+      "multiplier": "",
+      "growingTime": 0,
+      "difficulty": 0
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "rulebook-0.13.3:mods--universal-armor-mods--quick-channel-layer",
+        "stableId": "mods--universal-armor-mods--quick-channel-layer",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/universal-armor-mods",
+        "sourceHash": "0f73f452e334b8ae672f6c5a7d584ab8e1c9c4e23eaf361b5ab7208242b20cc3",
+        "rulebookVersion": "0.13.3",
+        "contentBuild": "0.6.0"
+      }
+    }
+  },
+  {
+    "_id": "68ad92d068f33483",
+    "name": "Holographic Optic",
+    "type": "equipment",
+    "img": "icons/svg/upgrade.svg",
+    "system": {
+      "description": "<section><h3>Effect</h3><p>Increases the accuracy against flying targets by +1</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Anti-Air Weapon Sight",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/anti-air-weapon-sight",
+      "sourceHash": "7325492a7606438a2a32c95d30427d8df398cbf927c3dded8e00f23a02e9c7f2",
+      "rulebookVersion": "0.13.3",
+      "stableId": "mods--item-specific--holographic-optic--9c4a43444c85",
+      "relationships": {},
+      "category": "Crafting Mods",
+      "subType": "Mod",
+      "cost": "",
+      "burden": "",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 10,
+      "craftingType": "Item-specific",
+      "quantity": 1,
+      "equipped": false,
+      "unitCost": "",
+      "modSlot": "A",
+      "polarityType": "",
+      "polarityUnits": 0,
+      "targetType": "Artifice",
+      "compatibleTargets": [
+        "Anti-Air Weapon Sight"
+      ],
+      "rarity": "",
+      "multiplier": "",
+      "growingTime": 0,
+      "difficulty": 0
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "rulebook-0.13.3:mods--item-specific--holographic-optic--9c4a43444c85",
+        "stableId": "mods--item-specific--holographic-optic--9c4a43444c85",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/anti-air-weapon-sight",
+        "sourceHash": "7325492a7606438a2a32c95d30427d8df398cbf927c3dded8e00f23a02e9c7f2",
+        "rulebookVersion": "0.13.3",
+        "contentBuild": "0.6.0"
+      }
+    }
+  },
+  {
+    "_id": "dbaab0fad6cdca63",
+    "name": "Wide Targeting",
+    "type": "equipment",
+    "img": "icons/svg/upgrade.svg",
+    "system": {
+      "description": "<section><h3>Effect</h3><p>The accuracy bonus is reduced by 2, but it now works on all targets.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Anti-Air Weapon Sight",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/anti-air-weapon-sight",
+      "sourceHash": "438eb74279bdd5872fbe22abf823f39edf809ef1a82d2d8b7af0200365271543",
+      "rulebookVersion": "0.13.3",
+      "stableId": "mods--item-specific--wide-targeting--5ddcbe1e6ecb",
+      "relationships": {},
+      "category": "Crafting Mods",
+      "subType": "Mod",
+      "cost": "",
+      "burden": "",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 25,
+      "craftingType": "Item-specific",
+      "quantity": 1,
+      "equipped": false,
+      "unitCost": "",
+      "modSlot": "B",
+      "polarityType": "",
+      "polarityUnits": 0,
+      "targetType": "Artifice",
+      "compatibleTargets": [
+        "Anti-Air Weapon Sight"
+      ],
+      "rarity": "",
+      "multiplier": "",
+      "growingTime": 0,
+      "difficulty": 0
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "rulebook-0.13.3:mods--item-specific--wide-targeting--5ddcbe1e6ecb",
+        "stableId": "mods--item-specific--wide-targeting--5ddcbe1e6ecb",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/anti-air-weapon-sight",
+        "sourceHash": "438eb74279bdd5872fbe22abf823f39edf809ef1a82d2d8b7af0200365271543",
+        "rulebookVersion": "0.13.3",
+        "contentBuild": "0.6.0"
+      }
+    }
+  },
+  {
+    "_id": "03fdec7e169ddf12",
+    "name": "Wing Outlining",
+    "type": "equipment",
+    "img": "icons/svg/upgrade.svg",
+    "system": {
+      "description": "<section><h3>Effect</h3><p>The first attack made after activation applies the downburst effect (See: Downburst ability)</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Anti-Air Weapon Sight",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/anti-air-weapon-sight",
+      "sourceHash": "08d1f8cfb8339d4b3ac64b6593564a3fd149d0ec6839a4400c2921ec88353594",
+      "rulebookVersion": "0.13.3",
+      "stableId": "mods--item-specific--wing-outlining--fd196228ea0a",
+      "relationships": {},
+      "category": "Crafting Mods",
+      "subType": "Mod",
+      "cost": "",
+      "burden": "",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 80,
+      "craftingType": "Item-specific",
+      "quantity": 1,
+      "equipped": false,
+      "unitCost": "",
+      "modSlot": "B",
+      "polarityType": "",
+      "polarityUnits": 0,
+      "targetType": "Artifice",
+      "compatibleTargets": [
+        "Anti-Air Weapon Sight"
+      ],
+      "rarity": "",
+      "multiplier": "",
+      "growingTime": 0,
+      "difficulty": 0
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "rulebook-0.13.3:mods--item-specific--wing-outlining--fd196228ea0a",
+        "stableId": "mods--item-specific--wing-outlining--fd196228ea0a",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/anti-air-weapon-sight",
+        "sourceHash": "08d1f8cfb8339d4b3ac64b6593564a3fd149d0ec6839a4400c2921ec88353594",
+        "rulebookVersion": "0.13.3",
+        "contentBuild": "0.6.0"
+      }
+    }
+  },
+  {
+    "_id": "dc9f531edc694540",
+    "name": "Passato Sotto",
+    "type": "equipment",
+    "img": "icons/svg/upgrade.svg",
+    "system": {
+      "description": "<section><h3>Effect</h3><p>You may make 1 Heavy attack with this weapon and still gain the dueling effect.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Dueling Weapon (One-Handed)",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/dueling-weapon--one-handed-",
+      "sourceHash": "d34e1791d96124aec6f46660f716102859d0adced42fb060014acb3cde425c69",
+      "rulebookVersion": "0.13.3",
+      "stableId": "mods--item-specific--passato-sotto--613e6629f19e",
+      "relationships": {},
+      "category": "Crafting Mods",
+      "subType": "Mod",
+      "cost": "",
+      "burden": "",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 80,
+      "craftingType": "Item-specific",
+      "quantity": 1,
+      "equipped": false,
+      "unitCost": "",
+      "modSlot": "B",
+      "polarityType": "",
+      "polarityUnits": 0,
+      "targetType": "Weapon",
+      "compatibleTargets": [
+        "Dueling Weapon (One-Handed)"
+      ],
+      "rarity": "",
+      "multiplier": "",
+      "growingTime": 0,
+      "difficulty": 0
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "rulebook-0.13.3:mods--item-specific--passato-sotto--613e6629f19e",
+        "stableId": "mods--item-specific--passato-sotto--613e6629f19e",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/dueling-weapon--one-handed-",
+        "sourceHash": "d34e1791d96124aec6f46660f716102859d0adced42fb060014acb3cde425c69",
+        "rulebookVersion": "0.13.3",
+        "contentBuild": "0.6.0"
+      }
+    }
+  },
+  {
+    "_id": "37b8ee629dc24429",
+    "name": "One item container",
+    "type": "equipment",
+    "img": "icons/svg/upgrade.svg",
+    "system": {
+      "description": "<section><h3>Effect</h3><p>The additional units this bag can carry is doubled, but it only works for a single material type rather than all of them.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Botany Bag",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/botany-bag",
+      "sourceHash": "eb1c2d7c6f48656cb9c4b991a566e0253e6ba60a0cd1c6d40859aec8f7e8857a",
+      "rulebookVersion": "0.13.3",
+      "stableId": "mods--item-specific--one-item-container--b772131e9b4a",
+      "relationships": {},
+      "category": "Crafting Mods",
+      "subType": "Mod",
+      "cost": "",
+      "burden": "",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 50,
+      "craftingType": "Item-specific",
+      "quantity": 1,
+      "equipped": false,
+      "unitCost": "",
+      "modSlot": "B",
+      "polarityType": "",
+      "polarityUnits": 0,
+      "targetType": "Equipment",
+      "compatibleTargets": [
+        "Botany Bag",
+        "Food Bag",
+        "Mining Bag"
+      ],
+      "rarity": "",
+      "multiplier": "",
+      "growingTime": 0,
+      "difficulty": 0
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "rulebook-0.13.3:mods--item-specific--one-item-container--b772131e9b4a",
+        "stableId": "mods--item-specific--one-item-container--b772131e9b4a",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/botany-bag",
+        "sourceHash": "eb1c2d7c6f48656cb9c4b991a566e0253e6ba60a0cd1c6d40859aec8f7e8857a",
+        "rulebookVersion": "0.13.3",
+        "contentBuild": "0.6.0"
+      }
+    }
+  },
+  {
+    "_id": "2219117cabeb8865",
+    "name": "Powerful Fins",
+    "type": "equipment",
+    "img": "icons/svg/upgrade.svg",
+    "system": {
+      "description": "<section><h3>Effect</h3><p>When activated, the swim speed you gain is increased to 25ft.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Current Fins",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/current-fins",
+      "sourceHash": "9df185cd006f658107f29316a57df7cfae05e863e36d41d275dabcef6e024282",
+      "rulebookVersion": "0.13.3",
+      "stableId": "mods--item-specific--powerful-fins--520a06d2f1bf",
+      "relationships": {},
+      "category": "Crafting Mods",
+      "subType": "Mod",
+      "cost": "",
+      "burden": "",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 20,
+      "craftingType": "Item-specific",
+      "quantity": 1,
+      "equipped": false,
+      "unitCost": "",
+      "modSlot": "A",
+      "polarityType": "",
+      "polarityUnits": 0,
+      "targetType": "Artifice",
+      "compatibleTargets": [
+        "Current Fins"
+      ],
+      "rarity": "",
+      "multiplier": "",
+      "growingTime": 0,
+      "difficulty": 0
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "rulebook-0.13.3:mods--item-specific--powerful-fins--520a06d2f1bf",
+        "stableId": "mods--item-specific--powerful-fins--520a06d2f1bf",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/current-fins",
+        "sourceHash": "9df185cd006f658107f29316a57df7cfae05e863e36d41d275dabcef6e024282",
+        "rulebookVersion": "0.13.3",
+        "contentBuild": "0.6.0"
+      }
+    }
+  },
+  {
+    "_id": "b8bad52219edd388",
+    "name": "Horse Fins",
+    "type": "equipment",
+    "img": "icons/svg/upgrade.svg",
+    "system": {
+      "description": "<section><h3>Effect</h3><p>When activated, you gain a swim speed equal to your movement speed.</p></section>",
+      "source": "The Lyrian Chronicles v0.13.3 · Current Fins",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/current-fins",
+      "sourceHash": "92b78205c117d7b01e25937ce616289a7ad4828ca6c4c98273f65ff4b56ce73b",
+      "rulebookVersion": "0.13.3",
+      "stableId": "mods--item-specific--horse-fins--a772e4ae317f",
+      "relationships": {},
+      "category": "Crafting Mods",
+      "subType": "Mod",
+      "cost": "",
+      "burden": "",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 80,
+      "craftingType": "Item-specific",
+      "quantity": 1,
+      "equipped": false,
+      "unitCost": "",
+      "modSlot": "B",
+      "polarityType": "",
+      "polarityUnits": 0,
+      "targetType": "Artifice",
+      "compatibleTargets": [
+        "Current Fins"
+      ],
+      "rarity": "",
+      "multiplier": "",
+      "growingTime": 0,
+      "difficulty": 0
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "rulebook-0.13.3:mods--item-specific--horse-fins--a772e4ae317f",
+        "stableId": "mods--item-specific--horse-fins--a772e4ae317f",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/current-fins",
+        "sourceHash": "92b78205c117d7b01e25937ce616289a7ad4828ca6c4c98273f65ff4b56ce73b",
         "rulebookVersion": "0.13.3",
         "contentBuild": "0.6.0"
       }

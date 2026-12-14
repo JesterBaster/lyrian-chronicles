@@ -36,7 +36,7 @@ const PACKS = {
 };
 const CRAFTING_PACKS = {
   materials: 149,
-  mods: 393,
+  mods: 403,
   "crafting-guide": 11,
 };
 
@@ -128,9 +128,14 @@ test("focused equipment and Flo's Madness packs have reviewed counts", async () 
   const reinforcedLanget = mods.find((item) => item.system.stableId.startsWith("mods--item-specific--reinforced-langet--"));
   assert.ok(reinforcedLanget, "Reinforced Langet item-specific mod is missing");
   assert.ok(reinforcedLanget.system.compatibleTargets.includes("Pickaxe (Two-Handed)"));
-  assert.equal(mods.filter((item) => item.system.craftingType === "Item-specific").length, 300);
-  for (const missingCost of ["Holographic Optic", "Wide Targeting", "Wing Outlining"]) {
-    assert.ok(!mods.some((item) => item.name === missingCost), `${missingCost} should remain excluded until it has a cost`);
+  assert.equal(mods.filter((item) => item.system.craftingType === "Item-specific").length, 307);
+  // The 0.13.3 Anti-Air Weapon Sight page gives these the costs the old
+  // spreadsheet lacked, so they are now in the pack.
+  for (const [name, points] of [["Holographic Optic", 10], ["Wide Targeting", 25], ["Wing Outlining", 80]]) {
+    const mod = mods.find((item) => item.name === name);
+    assert.ok(mod, `${name} is missing`);
+    assert.equal(mod.system.craftingPoints, points, name);
+    assert.deepEqual(mod.system.compatibleTargets, ["Anti-Air Weapon Sight"], name);
   }
   // Everything comes from the spreadsheet except the mods the rulebook itself
   // changed or added since; those name the rulebook page they were read from.
