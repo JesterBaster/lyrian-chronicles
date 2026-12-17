@@ -467,9 +467,12 @@
 .lyrian .lyr-spirit__label { font-size: 0.56rem; font-variant: small-caps; letter-spacing: 0.14em; color: var(--lyr-ink-dim); }
 .lyrian .lyr-spirit__value { font-family: var(--lyr-font-num); font-size: 1.7rem; color: var(--lyr-gold-bright); line-height: 1.05; }
 .lyrian .lyr-spirit__core em { font-style: normal; font-size: 0.6rem; font-variant: small-caps; letter-spacing: 0.08em; color: var(--lyr-gold); }
-.lyrian .lyr-spirit__exp, .lyrian .lyr-spirit__interlude { display: flex; flex-direction: column; gap: 0.3rem; }
+.lyrian .lyr-spirit__exp, .lyrian .lyr-spirit__interlude { display: flex; flex-direction: column; gap: 0.3rem; max-width: 15rem; min-width: 0; }
 .lyrian .lyr-spirit label { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; font-size: 0.74rem; color: var(--lyr-ink-dim); }
-.lyrian .lyr-spirit input { width: 5.2rem; text-align: right; font-family: var(--lyr-font-num); }
+.lyrian .lyr-spirit input[type="number"] { width: 5.2rem; flex: 0 0 auto; text-align: right; font-family: var(--lyr-font-num); }
+/* The trial box reads as a plain checkbox line, not a stretched number field. */
+.lyrian .lyr-spirit label.lyr-spirit__trial { justify-content: flex-start; }
+.lyrian .lyr-spirit__trial input[type="checkbox"] { width: auto; flex: 0 0 auto; margin: 0; }
 
 .lyrian .lyr-purse { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-top: 0.6rem; }
 .lyrian .lyr-purse input { width: 7rem; text-align: right; font-family: var(--lyr-font-num); }
@@ -689,6 +692,8 @@
 /* What still stands between the player and a class. */
 .lyrian.lyr-creation .lyr-row__blocker { font-size: 0.66rem; color: var(--lyr-hp); }
 .lyrian.lyr-creation .lyr-row__blocker.is-soft { color: var(--lyr-gold); }
+.lyrian.lyr-creation .lyr-qty { display: flex; align-items: center; gap: 0.3rem; }
+.lyrian.lyr-creation .lyr-qty__value { font-family: var(--lyr-font-num); font-size: 0.78rem; min-width: 2rem; text-align: center; color: var(--lyr-gold-bright); }
 .lyrian.lyr-creation .lyr-chosen-chip.is-static { cursor: default; }
 .lyrian.lyr-creation .lyr-chosen-chip.is-warn { border-color: var(--lyr-hp); }
 

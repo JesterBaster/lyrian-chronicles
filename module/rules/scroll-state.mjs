@@ -71,16 +71,29 @@ function anchorNode(element, key) {
     .find((node) => node.dataset?.anchor === key) ?? null;
 }
 
-/** Distance of the anchored row below the top of its scroller, or null. */
+/**
+ * What the row's position is measured against: the application root when it
+ * can be measured (the window does not move between renders), otherwise the
+ * step. Measuring against the step alone missed the case where the step does
+ * not scroll at all and the whole window content scrolls instead, because the
+ * row never moves relative to a step that moves with it.
+ */
+function reference(element, scroller) {
+  return typeof element?.getBoundingClientRect === "function" ? element : scroller;
+}
+
+/** Distance of the anchored row below the top of the application, or null. */
 export function measureAnchor(element, key) {
   const node = anchorNode(element, key);
   const scroller = node?.closest?.(ANCHOR_SCROLLER);
   if (!node || !scroller) return null;
-  return node.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  return node.getBoundingClientRect().top - reference(element, scroller).getBoundingClientRect().top;
 }
 
 /**
- * Scroll so the anchored row sits `offset` below its scroller's top again.
+ * Scroll so the anchored row sits `offset` below the application top again.
+ * The step is tried first; whatever is left over goes to the boxes around it
+ * (the window content), so the row lands back in place whichever one scrolls.
  * Returns false when the row is gone (removed, or hidden by a filter), so the
  * caller keeps the plain restored offset instead.
  */
@@ -89,7 +102,15 @@ export function restoreAnchor(element, key, offset) {
   const node = anchorNode(element, key);
   const scroller = node?.closest?.(ANCHOR_SCROLLER);
   if (!node || !scroller || node.offsetParent === null) return false;
-  const now = node.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-  scroller.scrollTop += now - offset;
+  const base = reference(element, scroller);
+  const drift = () => node.getBoundingClientRect().top - base.getBoundingClientRect().top - offset;
+  let box = scroller;
+  let delta = drift();
+  while (box && Math.abs(delta) >= 1) {
+    box.scrollTop = (Number(box.scrollTop) || 0) + delta;
+    delta = drift();
+    if (box === element) break;
+    box = box.parentElement ?? null;
+  }
   return true;
 }

@@ -63,8 +63,12 @@ function mentioned(catalog, text) {
       }
     }
   }
+  // A name inside a longer one is part of it, not a second requirement:
+  // "a mastered Animal Summoner" does not also ask for Summoner, and
+  // "a High Fae" is not every Fae.
   const surviving = occurrences.filter((current) => !occurrences.some((other) =>
-    other !== current && other.start === current.start && other.end > current.end));
+    other !== current && other.start <= current.start && other.end >= current.end &&
+    other.end - other.start > current.end - current.start));
   return [...new Map(surviving.map(({ entry }) => [entry.key, entry])).values()];
 }
 

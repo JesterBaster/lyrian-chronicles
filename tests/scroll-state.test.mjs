@@ -132,3 +132,31 @@ test("a vanished, hidden or unknown anchor leaves the restored offset alone", ()
   assert.equal(measureAnchor(after.root, null), null);
   assert.equal(measureAnchor(null, "class-a"), null);
 });
+
+test("the row is pinned through the window content when the step itself does not scroll", () => {
+  // The step grows to fit its rows, so only the window content around it scrolls.
+  const build = ({ above, scrollTop }) => {
+    const content = { scrollTop, parentElement: null };
+    const root = { getBoundingClientRect: () => ({ top: 20 }) };
+    content.parentElement = root;
+    const step = {
+      get scrollTop() { return 0; },
+      set scrollTop(_value) { /* not scrollable: the browser ignores it */ },
+      parentElement: content
+    };
+    const row = {
+      dataset: { anchor: "class-x" },
+      offsetParent: step,
+      closest: (selector) => (selector === ".lyr-creation-step" ? step : null),
+      getBoundingClientRect: () => ({ top: 400 + above - content.scrollTop })
+    };
+    root.querySelectorAll = (selector) => (selector === "[data-anchor]" ? [row] : []);
+    return { root, content };
+  };
+  const before = build({ above: 0, scrollTop: 250 });
+  const offset = measureAnchor(before.root, "class-x");
+  const after = build({ above: 90, scrollTop: 250 });
+  assert.equal(restoreAnchor(after.root, "class-x", offset), true);
+  assert.equal(after.content.scrollTop, 340);
+  assert.equal(measureAnchor(after.root, "class-x"), offset);
+});
