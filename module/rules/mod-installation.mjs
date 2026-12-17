@@ -99,6 +99,7 @@ export function installedModFlag(mod, target) {
     slot: mod.system?.modSlot ?? "",
     craftingType: mod.system?.craftingType ?? "",
     compatibleTargets: Array.from(mod.system?.compatibleTargets ?? []),
+    craftingPoints: Math.max(0, Math.trunc(Number(mod.system?.craftingPoints) || 0)),
     stableId: mod.system?.stableId ?? "",
     sourceUuid: mod.uuid ?? ""
   };
@@ -163,9 +164,13 @@ export function stockModData(installed, source = null) {
   const data = typeof installed?.toObject === "function" ? installed.toObject() : (installed ?? {});
   const flag = installedFlagOf(installed) ?? {};
   const base = source ? structuredClone(source) : {};
+  // A Mod fitted by a crafting project was never converted, so its own
+  // system data is still whole and is the best source after the compendium.
   const system = source
     ? { ...(base.system ?? {}) }
-    : {
+    : data.type === "equipment"
+      ? { ...(data.system ?? {}) }
+      : {
       description: data.system?.description ?? "",
       source: data.system?.source ?? "",
       sourceUrl: data.system?.sourceUrl ?? "",
@@ -173,7 +178,8 @@ export function stockModData(installed, source = null) {
       rulebookVersion: data.system?.rulebookVersion ?? "",
       stableId: flag.stableId || data.system?.stableId || "",
       relationships: data.system?.relationships ?? {},
-      subType: "Mod"
+      subType: "Mod",
+      craftingPoints: Math.max(0, Math.trunc(Number(flag.craftingPoints) || 0))
     };
   system.category = "Crafting Mods";
   system.modSlot ||= flag.slot ?? "";

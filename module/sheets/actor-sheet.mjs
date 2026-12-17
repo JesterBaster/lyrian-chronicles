@@ -483,8 +483,11 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           break;
         case "equipment":
           // Mods keep the equipment type so their install data survives, but
-          // they are stock for crafting, not "other official gear".
-          if (isCraftingMod(item)) buckets.modStock.push(item);
+          // they are stock for crafting, not "other official gear". A Mod a
+          // crafting project fitted keeps that type too, and belongs under the
+          // item it was fitted to.
+          if (item.getFlag("lyrian-chronicles", "installedMod")) buckets.installedMods.push(item);
+          else if (isCraftingMod(item)) buckets.modStock.push(item);
           else buckets.equipment.push(item);
           break;
         case "injury":
@@ -1726,6 +1729,10 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         (mods.length ? `<p>${game.i18n.format("LYRIAN.Mod.ReturnOnDelete", { mods: names })}</p>` : "")
     });
     if (!confirmed) return;
+    // Read again after the dialog: a second click may already have deleted
+    // the item and stocked its Mods, and stocking them twice would duplicate.
+    if (!this.document.items.has(item.id)) return;
+    mods.splice(0, mods.length, ...modsInstalledOn(item.id, this.document.items));
     if (!mods.length) return item.delete();
 
     // Stock first, so a failure part-way never loses the Mods.

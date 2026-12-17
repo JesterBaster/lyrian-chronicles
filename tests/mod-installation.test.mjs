@@ -105,6 +105,7 @@ test("installed Mod flags preserve target, slot, and source identity", () => {
     slot: "B",
     craftingType: "Universal Weapon",
     compatibleTargets: [],
+    craftingPoints: 0,
     stableId: "test-mod",
     sourceUuid: "Compendium.lyrian-chronicles.mods.Item.test"
   });

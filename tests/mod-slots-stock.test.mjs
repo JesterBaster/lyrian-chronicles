@@ -112,3 +112,19 @@ test("stockModData keeps a renamed installed Mod's name and reads a Foundry docu
   assert.equal(data.system.quantity, 1);
   assert.ok(isCraftingMod(data));
 });
+
+test("a Mod keeps its crafting cost through install and return, with or without its entry", () => {
+  const source = {
+    name: "Homebrew Edge", type: "equipment", uuid: "Actor.x.Item.y",
+    system: { category: "Crafting Mods", craftingType: "Universal Weapon", modSlot: "B", craftingPoints: 35 }
+  };
+  const copy = convertOfficialEquipment(source);
+  copy.flags["lyrian-chronicles"].installedMod = installedModFlag(source, axe);
+  assert.equal(stockModData(copy).system.craftingPoints, 35);
+  // A crafting-fitted Mod stays type equipment and keeps its whole system.
+  const fitted = { ...structuredClone(source), flags: { "lyrian-chronicles": { installedMod: { targetItemId: "axe", slot: "B" } } } };
+  const back = stockModData(fitted);
+  assert.equal(back.system.craftingPoints, 35);
+  assert.equal(back.system.modSlot, "B");
+  assert.ok(isCraftingMod(back));
+});
