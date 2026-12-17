@@ -446,3 +446,33 @@ test("wizardEquipmentPlan: Clim never goes below zero", () => {
   assert.equal(plan.newCost, 9900);
   assert.equal(plan.clim, 0);
 });
+
+test("wizardEquipmentPlan: asking for more of an owned potion tops it up and charges only the extra", () => {
+  const potion = { ...owned("potion"), type: "gear", system: { quantity: 1 } };
+  const plan = wizardEquipmentPlan({
+    actorItems: [potion],
+    equipmentDocs: [{ id: "potion", system: { cost: "200 Clim" } }],
+    quantities: { potion: 3 },
+    currentClim: 1000,
+    previouslyApplied: true
+  });
+  assert.equal(plan.newDocs.length, 0);
+  assert.equal(plan.raised.length, 1);
+  assert.equal(plan.raised[0].item, potion);
+  assert.equal(plan.raised[0].quantity, 3);
+  assert.equal(plan.raisedCost, 400);
+  assert.equal(plan.clim, 600);
+});
+
+test("wizardEquipmentPlan: asking for the same or fewer of an owned potion changes nothing", () => {
+  const potion = { ...owned("potion"), type: "gear", system: { quantity: 4 } };
+  const plan = wizardEquipmentPlan({
+    actorItems: [potion],
+    equipmentDocs: [{ id: "potion", system: { cost: "200 Clim" } }],
+    quantities: { potion: 2 },
+    currentClim: 1000,
+    previouslyApplied: true
+  });
+  assert.deepEqual(plan.raised, []);
+  assert.equal(plan.clim, 1000);
+});

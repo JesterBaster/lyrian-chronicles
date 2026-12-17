@@ -107,10 +107,22 @@ export function restoreAnchor(element, key, offset) {
   let box = scroller;
   let delta = drift();
   while (box && Math.abs(delta) >= 1) {
-    box.scrollTop = (Number(box.scrollTop) || 0) + delta;
-    delta = drift();
+    if (box === scroller || canScroll(box)) {
+      box.scrollTop = (Number(box.scrollTop) || 0) + delta;
+      delta = drift();
+    }
     if (box === element) break;
     box = box.parentElement ?? null;
   }
   return true;
+}
+
+/**
+ * Only a box the player can scroll takes the leftover: setting scrollTop also
+ * moves a box with hidden overflow, which could push a window header away.
+ */
+function canScroll(box) {
+  if (!(Number(box.scrollHeight) > Number(box.clientHeight))) return false;
+  const style = globalThis.getComputedStyle?.(box);
+  return !style || /auto|scroll|overlay/.test(style.overflowY);
 }

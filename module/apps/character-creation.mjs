@@ -57,6 +57,9 @@ export function officialEquipmentSourceId(item = {}) {
 /**
  * Plan idempotent equipment creation and currency spending for a wizard finish.
  * Existing official selections are retained, not duplicated or charged again.
+ * A stacking item the character already owns is topped up when the wizard now
+ * asks for more of it (`raised`), and only the extra units are charged; asking
+ * for fewer leaves what they own alone.
  */
 export function wizardEquipmentPlan({
   actorItems = [],
@@ -73,14 +76,26 @@ export function wizardEquipmentPlan({
   const newDocs = equipmentDocs.filter((doc) => !existingSourceIds.has(doc.id));
   const newCost = newDocs.reduce((total, doc) =>
     total + numberFrom(doc.system?.cost) * Math.max(1, Number(quantities[doc.id]) || 1), 0);
+  const owned = itemList(actorItems);
+  const raised = selectedAlreadyOwned.flatMap((doc) => {
+    const wanted = Math.max(1, Math.trunc(Number(quantities[doc.id]) || 1));
+    const item = owned.find((candidate) =>
+      officialEquipmentSourceId(candidate) === doc.id && candidate.type === "gear");
+    const have = Math.max(0, Number(item?.system?.quantity) || 0);
+    if (!item || wanted <= have) return [];
+    return [{ item, quantity: wanted, cost: numberFrom(doc.system?.cost) * (wanted - have) }];
+  });
+  const raisedCost = raised.reduce((total, entry) => total + entry.cost, 0);
   const rerun = Boolean(previouslyApplied) || selectedAlreadyOwned.length > 0;
   const baseClim = rerun ? Number(currentClim) || 0 : Number(startingClim) || 0;
   return {
     newDocs,
     selectedAlreadyOwned,
+    raised,
     newCost,
+    raisedCost,
     rerun,
-    clim: Math.max(0, baseClim - newCost)
+    clim: Math.max(0, baseClim - newCost - raisedCost)
   };
 }
 
@@ -608,7 +623,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     // than a tick that would read as "done" before anything was looked at.
     const steps = CREATION_STEPS.map((id) => {
       const count = id === "breakthroughs" ? s.breakthroughIds.length
-        : id === "equipment" ? s.equipmentIds.length : 0;
+        : id === "equipment" ? equipmentCount : 0;
       const over = (id === "breakthroughs" && breakthroughExpLeft < 0) ||
         (id === "equipment" && equipmentClimLeft < 0);
       const complete = {
@@ -1264,8 +1279,15 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     for (const doc of equipmentPlan.newDocs) {
       const equipmentData = convertOfficialEquipment(doc.toObject());
       if (!equipmentData) continue;
-      if (equipmentData.type === "gear") equipmentData.system.quantity = equipmentQuantities[doc.id] ?? 1;
+      // A compendium entry that already comes as a bundle keeps its bundle size.
+      if (equipmentData.type === "gear") {
+        equipmentData.system.quantity =
+          (Number(equipmentData.system.quantity) || 1) * (equipmentQuantities[doc.id] ?? 1);
+      }
       toCreate.push(equipmentData);
+    }
+    for (const { item, quantity } of equipmentPlan.raised) {
+      await item.update({ "system.quantity": quantity });
     }
 
     const update = {};
