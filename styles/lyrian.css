@@ -1016,7 +1016,9 @@
 
 /* View-only readers: steppers and action buttons are not there to press. */
 .lyrian.sheet.is-readonly .lyr-step { visibility: hidden; }
-.lyrian.sheet.is-readonly [data-action]:not([data-action="tab"]):not([data-action="editItem"]):not([data-action="postItem"]) {
+/* Scoped to the content: the window's own close and menu buttons are
+   data-action controls too, and must keep working. */
+.lyrian.sheet.is-readonly .window-content [data-action]:not([data-action="tab"]):not([data-action="editItem"]) {
   pointer-events: none; cursor: default;
 }
 .lyrian.sheet.is-readonly button:disabled { opacity: 0.45; }

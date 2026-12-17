@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { installFoundryStub, makeActor } from "./fixtures/foundry-stub.mjs";
@@ -122,4 +123,35 @@ test("a player with only Limited access sees the name and picture, nothing else"
   const parts = Object.keys(full._configureRenderParts({}));
   assert.ok(parts.includes("main") && parts.includes("header"));
   assert.ok(!parts.includes("limited"));
+});
+
+test("a player who owns the actor through the default is never demoted", () => {
+  assert.deepEqual(sharingUpdate({ default: 3 }, { viewers: [] }, USERS, LEVELS), {});
+  assert.deepEqual(sharingUpdate({ default: 3 }, { everyone: true }, USERS, LEVELS), {});
+});
+
+test("a view-only reader keeps tabs and item reading, and loses everything else", () => {
+  const css = readFileSync(new URL("../styles/lyrian.css", import.meta.url), "utf8");
+  const rule = css.match(/\.is-readonly[^{]*\[data-action\][^{]*\{/)?.[0] ?? "";
+  assert.match(rule, /\.window-content/, "the window's own close and menu buttons stay clickable");
+  assert.doesNotMatch(rule, /postItem/, "posting to chat needs an owner");
+  const sheet = readFileSync(new URL("../module/sheets/actor-sheet.mjs", import.meta.url), "utf8");
+  assert.match(sheet, /const READONLY_ALLOWED = '\[data-action="tab"\], \[data-action="editItem"\]';/);
+});
+
+test("a sheet the GM hides from a player closes instead of re-rendering", () => {
+  let closed = false;
+  const sheet = new LyrianActorSheet({
+    document: { type: "monster", testUserPermission: () => false }
+  });
+  Object.defineProperty(sheet, "rendered", { get: () => true });
+  sheet.close = () => { closed = true; };
+  const savedUser = game.user;
+  game.user = { ...savedUser, isGM: false };
+  try {
+    assert.equal(sheet._canRender({}), false);
+    assert.equal(closed, true);
+  } finally {
+    game.user = savedUser;
+  }
 });

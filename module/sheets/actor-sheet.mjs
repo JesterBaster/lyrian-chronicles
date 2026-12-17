@@ -37,10 +37,10 @@ import {
 
 /**
  * On a sheet the reader may only view, these controls still work: switching
- * tab, opening an item to read it, and posting it to chat. Everything else
- * that would act for the actor is switched off.
+ * tab and opening an item to read it. Everything else that would act for the
+ * actor is switched off; posting to chat is too, since it needs an owner.
  */
-const READONLY_ALLOWED = '[data-action="tab"], [data-action="editItem"], [data-action="postItem"]';
+const READONLY_ALLOWED = '[data-action="tab"], [data-action="editItem"]';
 import { withCollapsed } from "../rules/collapsible.mjs";
 import { weaponsDisplacedBy } from "../rules/weapon-slots.mjs";
 import { pendingDualWieldWeaponId } from "../rules/dual-wield.mjs";
@@ -673,15 +673,18 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   _onRender(context, options) {
     super._onRender?.(context, options);
 
+    // Access can change while the sheet is open (shared, unshared, Limited).
+    // A render only replaces the parts it draws, so drop any part from the
+    // other view: the limited block, or the full sheet's tabs.
+    const wanted = new Set(Object.keys(this._configureRenderParts({})));
+    for (const part of this.element.querySelectorAll("[data-application-part]")) {
+      if (!wanted.has(part.dataset.applicationPart)) part.remove();
+    }
+
     // A reader with view-only access (a monster the GM shared, another
     // player's character) can read every tab but act on nothing.
     this.element.classList.toggle("is-readonly", !this.isEditable);
-    if (!this.isEditable) {
-      for (const control of this.element.querySelectorAll("input, select, textarea, button")) {
-        if (control.closest(".window-header") || control.matches(READONLY_ALLOWED)) continue;
-        control.disabled = true;
-      }
-    }
+    if (!this.isEditable) this.#disableForReader();
 
     // Remember which sections the reader folded away. Stored on the User, so
     // two players viewing one sheet do not overwrite each other's view.
@@ -1579,6 +1582,39 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /** Offer a trade from this actor to another. */
+  /** Switch off every content control a view-only reader must not use. */
+  #disableForReader() {
+    for (const control of this.element.querySelectorAll("input, select, textarea, button")) {
+      if (control.closest(".window-header")) continue;
+      control.disabled = !control.matches(READONLY_ALLOWED);
+    }
+  }
+
+  /**
+   * @override
+   * Core disables every form control on a sheet the user cannot edit, after
+   * this sheet's own render work; re-apply the reader rules so the controls
+   * that are meant to work (opening an item) are not left switched off.
+   */
+  _toggleDisabled(disabled) {
+    super._toggleDisabled?.(disabled);
+    if (disabled) this.#disableForReader();
+  }
+
+  /**
+   * @override
+   * Close, rather than keep showing, a sheet the GM has just hidden from
+   * this player.
+   */
+  _canRender(options) {
+    if (this.rendered && !game.user.isGM &&
+        this.document.testUserPermission?.(game.user, "LIMITED") === false) {
+      this.close();
+      return false;
+    }
+    return super._canRender?.(options);
+  }
+
   /**
    * Let the GM choose which players may view this monster or NPC. Viewing is
    * Foundry's Observer level: the sheet opens read-only for them.
@@ -1624,7 +1660,10 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!choice) return;
     const patch = sharingUpdate(actor.ownership, choice, users, levels);
     if (!Object.keys(patch).length) return;
-    await actor.update({ ownership: patch });
+    // The whole map, not just the changes: on an unlinked token the write
+    // lands on the token's own copy, which would otherwise hold only the patch
+    // and lose the default and any owners.
+    await actor.update({ ownership: { ...actor.ownership, ...patch } });
     const names = viewerNames(actor.ownership, users, levels);
     ui.notifications.info(sharedWithEveryone(actor.ownership, levels)
       ? game.i18n.format("LYRIAN.Share.DoneEveryone", { name: actor.name })

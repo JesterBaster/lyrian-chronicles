@@ -57,8 +57,9 @@ export function sharingUpdate(ownership = {}, { viewers = [], everyone = false }
 
   for (const user of users) {
     if (user.isGM) continue;
+    // An owner stays an owner, whether by their own entry or by the default.
+    if (effectiveLevel(ownership, user.id, levels) >= levels.OWNER) continue;
     const own = ownership?.[user.id];
-    if (Number.isFinite(own) && own >= levels.OWNER) continue;
     const want = everyone || chosen.has(user.id) ? levels.OBSERVER : levels.NONE;
     const has = Number.isFinite(own) && own !== levels.INHERIT ? own : nextDefault;
     if (has !== want) patch[user.id] = want;
