@@ -1095,5 +1095,20 @@
   "LYRIAN.Creation.NeedsLater": "Still needs: {requirement}",
   "LYRIAN.Creation.ClassLevelFor": "{name} level",
   "LYRIAN.Creation.Mastered": "Lv {level} · Mastered",
-  "LYRIAN.Creation.Check.ClassRequirements": "Class requirements met"
+  "LYRIAN.Creation.Check.ClassRequirements": "Class requirements met",
+  "LYRIAN.Share.Button": "Choose which players can see this sheet",
+  "LYRIAN.Share.Title": "Share {name}",
+  "LYRIAN.Share.Hint": "Ticked players can open {name}'s sheet and read it, but cannot change anything or roll from it. Players who are not ticked cannot see it at all.",
+  "LYRIAN.Share.Everyone": "All players, including any who join later",
+  "LYRIAN.Share.Players": "Players",
+  "LYRIAN.Share.Owner": "owns it",
+  "LYRIAN.Share.Save": "Save",
+  "LYRIAN.Share.NoPlayers": "There are no player accounts in this world to share with.",
+  "LYRIAN.Share.Done": "{name} can now be viewed by: {players}.",
+  "LYRIAN.Share.DoneEveryone": "{name} can now be viewed by every player.",
+  "LYRIAN.Share.DoneHidden": "{name} is now hidden from every player.",
+  "LYRIAN.Share.StatusEveryone": "Visible to all players",
+  "LYRIAN.Share.StatusSome": "Visible to {players}",
+  "LYRIAN.Share.StatusHidden": "Hidden from players",
+  "LYRIAN.Share.LimitedNote": "The GM has shared only this name and picture with you."
 }
