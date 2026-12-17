@@ -443,7 +443,11 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const skillsComplete = skillPointsLeft === 0 &&
       raceSkillPools.every((pool) => pool.remaining === 0);
     // Every class bought at creation, in the order chosen. A pick whose class
-    // has left the compendium is ignored rather than allowed to break the step.
+    // has left the compendium is dropped, or it could neither be unticked nor
+    // applied. An empty index is a pack still loading, not an empty pack.
+    if (classes.length) {
+      s.classPicks = s.classPicks.filter((pick) => classes.some((entry) => entry.id === pick.id));
+    }
     const pickedClasses = s.classPicks
       .map((pick) => ({ pick, entry: classes.find((entry) => entry.id === pick.id) }))
       .filter(({ entry }) => entry);
@@ -695,6 +699,13 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     super._onFirstRender?.(context, options);
     const note = (event) => {
       this.#anchorKey = event.target?.closest?.("[data-anchor]")?.dataset.anchor ?? null;
+      // A section opened by the template's default, not by a click, may never
+      // have been recorded; record it now so the re-render cannot fold it
+      // shut under the row being pressed.
+      const section = event.target?.closest?.("details[data-detail-key]");
+      if (section?.open && !event.target.closest("summary")) {
+        this.openDetails.set(section.dataset.detailKey, true);
+      }
     };
     // Capture phase, so it is noted before the action or change re-renders.
     this.element.addEventListener("pointerdown", note, true);
@@ -813,7 +824,8 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         catalog,
         // A class cannot be its own prerequisite.
         actor: { ...chosen, classes: chosen.classes.filter((pick) => pick.name !== entry.name) }
-      })
+      }),
+      entry.system.requirements
     )]));
     this.#requirementCache = { key, states };
     return states;

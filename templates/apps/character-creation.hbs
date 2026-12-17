@@ -26,13 +26,13 @@
       {{#if races.length}}
         <div class="lyr-pick-grid">
           <label class="lyr-pick {{#if hybridMode}}is-picked{{/if}}">
-            <input type="radio" name="raceMode" value="hybrid" {{#if hybridMode}}checked{{/if}} />
+            <input type="radio" id="lyr-cc-race-hybrid" name="raceMode" value="hybrid" {{#if hybridMode}}checked{{/if}} />
             <img src="icons/svg/mystery-man.svg" alt="" />
             <span>{{localize "LYRIAN.Hybrid.Name"}}</span>
           </label>
           {{#each races as |race|}}
             <label class="lyr-pick {{#unless ../hybridMode}}{{#if (eq ../state.raceId race.id)}}is-picked{{/if}}{{/unless}}">
-              <input type="radio" name="raceId" value="{{race.id}}" {{#unless ../hybridMode}}{{#if (eq ../state.raceId race.id)}}checked{{/if}}{{/unless}} />
+              <input type="radio" id="lyr-cc-race-{{race.id}}" name="raceId" value="{{race.id}}" {{#unless ../hybridMode}}{{#if (eq ../state.raceId race.id)}}checked{{/if}}{{/unless}} />
               <img src="{{race.img}}" alt="" />
               <span>{{race.name}}</span>
             </label>
@@ -45,7 +45,7 @@
           <div class="lyr-pick-grid">
             {{#each hybridChoices as |choice|}}
               <label class="lyr-pick {{#if (eq ../state.hybridType choice.key)}}is-picked{{/if}}">
-                <input type="radio" name="hybridType" value="{{choice.key}}"
+                <input type="radio" id="lyr-cc-hybrid-{{choice.key}}" name="hybridType" value="{{choice.key}}"
                        data-breakthrough-id="{{choice.breakthroughId}}"
                        data-fixed-primary-id="{{choice.fixedPrimaryId}}"
                        {{#if (eq ../state.hybridType choice.key)}}checked{{/if}}
@@ -63,7 +63,7 @@
             <div class="lyr-pick-grid">
               {{#each hybridPrimaryOptions as |race|}}
                 <label class="lyr-pick {{#if (eq ../state.raceId race.id)}}is-picked{{/if}}">
-                  <input type="radio" name="hybridPrimaryRaceId" value="{{race.id}}"
+                  <input type="radio" id="lyr-cc-primary-{{race.id}}" name="hybridPrimaryRaceId" value="{{race.id}}"
                          {{#if (eq ../state.raceId race.id)}}checked{{/if}} />
                   <img src="{{race.img}}" alt="" />
                   <span>{{race.name}} ({{localize "LYRIAN.UI.PrimaryRace"}})</span>
@@ -114,7 +114,7 @@
             <div class="lyr-pick-grid">
               {{#each ancestries as |race|}}
                 <label class="lyr-pick {{#if (eq ../state.ancestryId race.id)}}is-picked{{/if}}">
-                  <input type="radio" name="ancestryId" value="{{race.id}}" {{#if (eq ../state.ancestryId race.id)}}checked{{/if}} />
+                  <input type="radio" id="lyr-cc-ancestry-{{race.id}}" name="ancestryId" value="{{race.id}}" {{#if (eq ../state.ancestryId race.id)}}checked{{/if}} />
                   <img src="{{race.img}}" alt="" /><span>{{race.name}}</span>
                 </label>
               {{/each}}
@@ -178,7 +178,7 @@
                 {{#each group.classes as |cls|}}
                   <label class="lyr-row {{#if cls.selected}}is-picked{{/if}} {{#if cls.locked}}is-locked{{/if}}"
                          data-search-name="{{cls.name}}" data-tags="{{cls.tags}}" data-anchor="class-{{cls.id}}">
-                    <input type="checkbox" name="classPick" value="{{cls.id}}" {{#if cls.selected}}checked{{/if}} {{#if cls.locked}}disabled{{/if}} />
+                    <input type="checkbox" id="lyr-cc-class-{{cls.id}}" name="classPick" value="{{cls.id}}" {{#if cls.selected}}checked{{/if}} {{#if cls.locked}}disabled{{/if}} />
                     <img src="{{cls.img}}" alt="" />
                     <span class="lyr-row__main">
                       <span class="lyr-row__title">
@@ -201,7 +201,7 @@
                         <legend>{{localize "LYRIAN.Creation.ClassLevelFor" name=cls.name}}</legend>
                         {{#each cls.levels as |choice|}}
                           <label class="lyr-level-pill {{#if (eq cls.level choice.level)}}is-picked{{/if}} {{#unless choice.affordable}}is-locked{{/unless}}">
-                            <input type="radio" name="classLevel.{{cls.id}}" value="{{choice.level}}"
+                            <input type="radio" id="lyr-cc-level-{{cls.id}}-{{choice.level}}" name="classLevel.{{cls.id}}" value="{{choice.level}}"
                                    {{#if (eq cls.level choice.level)}}checked{{/if}} {{#unless choice.affordable}}disabled{{/unless}} />
                             <span>{{#if choice.mastered}}{{localize "LYRIAN.Creation.Mastered" level=choice.level}}{{else}}{{localize "LYRIAN.Creation.LevelShort" level=choice.level}}{{/if}}</span>
                             <small>{{localize "LYRIAN.UI.ExpAmount" exp=choice.cost}}</small>

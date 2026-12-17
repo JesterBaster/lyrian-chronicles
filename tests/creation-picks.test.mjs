@@ -742,3 +742,66 @@ test("class requirements are re-checked only when classes, breakthroughs or race
   await app._prepareContext();
   assert.equal(passes, 2);
 });
+
+test("a class with a route the checker cannot see is never locked", () => {
+  const failedClass = { status: "fail", checks: [check("class:any-mastered", "fail")] };
+  for (const text of [
+    "Any class mastered or Fire mastery.",
+    "Mage mastered or Wind mastered.",
+    "Any class mastered or have Lightning element mastered.",
+    "<p>Idol mastered. Alternatively, have at least 5 skill points in Art (Singing).</p>",
+    "Idol or Bard mastered or 10 points in Art (Flute) expertise and any class mastered."
+  ]) {
+    const state = classRequirementState(failedClass, text);
+    assert.equal(state.locked, false, text);
+    assert.equal(state.manual, true, text);
+  }
+  assert.equal(classRequirementState(failedClass, "Fighter mastered.").locked, true);
+  assert.equal(classRequirementState(failedClass, "Mage or Sorcerer mastered.").locked, true,
+    "an or between classes is still a class prerequisite");
+});
+
+test("clauses the checker skips are left to the GM even when the rest passes", () => {
+  const passed = { status: "pass", checks: [check("class:any-mastered", "pass")] };
+  for (const text of [
+    "Any class mastered. Proficiency in throwing weapons.",
+    "Any class mastered. Must have at least 1 mystic eye slot open.",
+    "Any class mastered, 5 skill points in the history skill."
+  ]) {
+    const state = classRequirementState(passed, text);
+    assert.equal(state.manual, true, text);
+    assert.equal(state.unlocked, true, text);
+  }
+  assert.equal(classRequirementState(passed, "Any class mastered.").manual, false);
+});
+
+test("shipped classes: element-mastery routes are open, Battlemaster waits for Fighter", async () => {
+  const { evaluateRequirement } = await import("../module/rules/requirements.mjs");
+  const read = (file) => JSON.parse(readFileSync(new URL(`../content/${file}`, import.meta.url), "utf8"));
+  const classes = [...read("classes-01.json"), ...read("classes-02.json")];
+  const catalog = { classes: classes.map((entry) => ({ name: entry.name, tier: entry.system.tier })) };
+  const state = (name, picks = []) => {
+    const entry = classes.find((candidate) => candidate.name.trim() === name);
+    assert.ok(entry, name);
+    return classRequirementState(
+      evaluateRequirement(entry.system.requirements, { atCharacterCreation: true, catalog, actor: { classes: picks } }),
+      entry.system.requirements
+    );
+  };
+  for (const name of ["Pyromancer", "Windbringer", "Shadow Thief", "Electromancer", "Phosphomancer", "Bard"]) {
+    assert.equal(state(name).locked, false, name);
+  }
+  assert.equal(state("Battlemaster").locked, true);
+  const fighter = [{ name: "Fighter", tier: 1, level: 8 }];
+  assert.equal(state("Battlemaster", fighter).locked, false);
+  assert.equal(state("Battlemaster", fighter).unlocked, true);
+  assert.equal(state("Lancer", fighter).manual, true, "polearm proficiency is the GM's call");
+});
+
+test("a pick whose class left the compendium is dropped, not stuck", async () => {
+  const app = pickWizard();
+  app.creationState.classPicks = [{ id: "class-gone", level: 3 }, { id: "class-fighter", level: 2 }];
+  const context = await app._prepareContext();
+  assert.deepEqual(app.creationState.classPicks, [{ id: "class-fighter", level: 2 }]);
+  assert.equal(context.classPicks.length, 1);
+});
