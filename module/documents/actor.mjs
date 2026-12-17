@@ -21,7 +21,8 @@ import {
 } from "../rules/progression.mjs";
 import {
   formatSkillCapViolation,
-  skillCapViolations
+  skillCapViolations,
+  importCapBaseline
 } from "../rules/skill-caps.mjs";
 import { skyboundTrialBlocksSpend, skyboundTrialViolation } from "../rules/skybound-trial.mjs";
 import { schemaVersionForCreation } from "../rules/schema-versioning.mjs";
@@ -87,9 +88,16 @@ export class LyrianActor extends Actor {
     const allowed = await super._preUpdate(changes, options, user);
     if (allowed === false || this.type !== "character") return allowed;
 
+    // An imported character replaces this one outright, so it is checked
+    // against itself: its own Spirit Core and race, not the caps of the
+    // character it replaces (which refused re-importing a lower-EXP backup).
+    // The Skybound hold is about spending EXP here, and an import spends none.
+    const imported = options?.lyrianCharacterImport;
+    const baseline = imported ? importCapBaseline(changes, imported) : this.system;
+
     // Covers every route EXP is spent by, including the class unlock that
     // writes system.exp.spent directly.
-    const held = skyboundTrialViolation(this.system, changes);
+    const held = imported ? null : skyboundTrialViolation(this.system, changes);
     if (held) {
       ui.notifications.warn(game.i18n.format("LYRIAN.Warn.SkyboundTrial", {
         name: this.name, limit: held.limit
@@ -97,7 +105,7 @@ export class LyrianActor extends Actor {
       return false;
     }
 
-    const violations = skillCapViolations(this.system, changes);
+    const violations = skillCapViolations(baseline, changes);
     if (!violations.length) return allowed;
 
     const gmOverride = Boolean(user?.isGM && options?.lyrianAllowSkillCapOverride);

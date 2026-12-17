@@ -19,7 +19,7 @@ import { pendingMigrationVersions } from "../module/rules/versioning.mjs";
 
 const SYSTEM_ID = "lyrian-chronicles";
 
-const VERSIONS = [
+export const VERSIONS = [
   "0.3.1",
   "0.3.4",
   "0.5.0",
