@@ -567,17 +567,17 @@ test("the wizard splits equipment into its pack categories", async () => {
   assert.equal(passesFilters(sword.tags, { category: "cat:weapons", show: "affordable" }), true);
 });
 
-test("the wizard has no class view until a class is chosen", async () => {
+test("the wizard has no class picks until a class is chosen", async () => {
   const app = pickWizard();
   let context = await app._prepareContext();
-  assert.equal(context.selectedClassView, null);
+  assert.deepEqual(context.classPicks, []);
 
   applyCreationInput(app.creationState, { name: "classId", value: "class-abjurer" });
   context = await app._prepareContext();
-  assert.equal(context.selectedClassView?.id, "class-abjurer");
-  assert.equal(context.selectedClassView.selected, true);
-  assert.equal(context.selectedClassView.tier, 2);
-  assert.equal(context.selectedClassView.requirements, "Fighter mastered");
+  assert.equal(context.classPicks[0]?.id, "class-abjurer");
+  assert.equal(context.classPicks[0].selected, true);
+  assert.equal(context.classPicks[0].tier, 2);
+  assert.equal(context.classPicks[0].requirements, "Fighter mastered");
   const tier2 = context.classGroups.find((group) => group.tier === 2);
   assert.equal(tier2.open, true, "the tier holding the pick opens");
   assert.equal(context.classGroups.find((group) => group.tier === 1).classes[0].requirements, "");
@@ -602,8 +602,143 @@ test("the wizard's pick context survives every compendium missing", async () => 
     const context = await app._prepareContext();
     assert.deepEqual(context.breakthroughGroups, []);
     assert.deepEqual(context.equipmentCategories, []);
-    assert.equal(context.selectedClassView, null);
+    assert.deepEqual(context.classPicks, []);
     assert.equal(context.steps.length, 6);
     assert.equal(context.budgets.length, 4);
   }
+});
+
+/* -------------------------------------------- */
+/*  Several classes and class prerequisites      */
+/* -------------------------------------------- */
+
+const { classRequirementState } = await import("../module/rules/creation-picks.mjs");
+
+const check = (id, status) => ({ id, status, labelKey: `k:${id}`, labelData: {} });
+
+test("a failed class prerequisite locks; a failed breakthrough one only warns", () => {
+  const classFail = classRequirementState({
+    status: "fail", checks: [check("class:named:fighter", "fail")]
+  });
+  assert.equal(classFail.locked, true);
+  assert.equal(classFail.blockers.length, 1);
+  assert.equal(classFail.unlocked, false);
+
+  const breakthroughFail = classRequirementState({
+    status: "fail", checks: [check("breakthrough:curse of vampirism", "fail")]
+  });
+  assert.equal(breakthroughFail.locked, false, "breakthroughs are picked on a later step");
+  assert.equal(breakthroughFail.warnings.length, 1);
+
+  const met = classRequirementState({ status: "pass", checks: [check("class:any-mastered", "pass")] });
+  assert.equal(met.locked, false);
+  assert.equal(met.unlocked, true);
+
+  // A race-or-class alternative comes back manual; it must never lock.
+  const manual = classRequirementState({
+    status: "manual", checks: [check("class:named:evil eye", "fail"), check("race:oni", "pass")]
+  });
+  assert.equal(manual.locked, false);
+  assert.equal(manual.manual, true);
+
+  assert.deepEqual(classRequirementState(), {
+    locked: false, blockers: [], warnings: [], manual: false, unlocked: false
+  });
+});
+
+const classView = (context, id) => context.classGroups.flatMap((group) => group.classes)
+  .find((entry) => entry.id === id);
+
+test("a tier 2 class stays locked until the class it needs is mastered", async () => {
+  const app = pickWizard();
+  const s = app.creationState;
+  let context = await app._prepareContext();
+  let abjurer = classView(context, "class-abjurer");
+  assert.equal(abjurer.locked, true);
+  assert.equal(abjurer.requirementLocked, true);
+  assert.ok(abjurer.blockers.length > 0);
+  assert.equal(passesFilters(abjurer.tags, { show: "affordable" }), false, "hidden from Can take now");
+
+  applyCreationInput(s, { name: "classPick", value: "class-fighter", checked: true });
+  applyCreationInput(s, { name: "classLevel.class-fighter", value: "7" });
+  context = await app._prepareContext();
+  assert.equal(classView(context, "class-abjurer").locked, true, "level 7 is not mastered");
+
+  applyCreationInput(s, { name: "classLevel.class-fighter", value: "8" });
+  context = await app._prepareContext();
+  abjurer = classView(context, "class-abjurer");
+  assert.equal(abjurer.locked, false);
+  assert.equal(abjurer.unlocked, true);
+  assert.equal(context.classGroups.find((group) => group.tier === 2).open, true,
+    "the tier opens once something in it is unlocked");
+});
+
+test("several classes can be bought while the class EXP lasts", async () => {
+  const app = pickWizard();
+  const s = app.creationState;
+  applyCreationInput(s, { name: "classPick", value: "class-fighter", checked: true });
+  applyCreationInput(s, { name: "classLevel.class-fighter", value: "8" });
+  applyCreationInput(s, { name: "classPick", value: "class-abjurer", checked: true });
+  assert.deepEqual(s.classPicks, [
+    { id: "class-fighter", level: 8 },
+    { id: "class-abjurer", level: 1 }
+  ]);
+  const context = await app._prepareContext();
+  // Fighter: 100 to unlock + 7 levels at 100. Abjurer: tier 2, 200 to unlock.
+  assert.equal(context.classCost, 1000);
+  assert.equal(context.classExpLeft, 0);
+  assert.deepEqual(context.classPicks.map((entry) => entry.id), ["class-fighter", "class-abjurer"]);
+  const abjurer = context.classPicks[1];
+  assert.equal(abjurer.levels[0].affordable, true);
+  assert.equal(abjurer.levels[1].affordable, false, "level 2 would overspend");
+  assert.equal(context.classPicks[0].levels.at(-1).mastered, true);
+  assert.equal(context.creationChecks.find((entry) => entry.key === "classRequirements").complete, true);
+  assert.equal(context.steps.find((step) => step.id === "classes").complete, true);
+});
+
+test("lowering a prerequisite flags the class that needed it instead of dropping it", async () => {
+  const app = pickWizard();
+  const s = app.creationState;
+  applyCreationInput(s, { name: "classPick", value: "class-fighter", checked: true });
+  applyCreationInput(s, { name: "classLevel.class-fighter", value: "8" });
+  applyCreationInput(s, { name: "classPick", value: "class-abjurer", checked: true });
+  applyCreationInput(s, { name: "classLevel.class-fighter", value: "5" });
+  const context = await app._prepareContext();
+  const abjurer = classView(context, "class-abjurer");
+  assert.equal(abjurer.selected, true);
+  assert.equal(abjurer.locked, false, "still un-tickable");
+  assert.equal(abjurer.requirementsMet, false);
+  assert.equal(context.creationChecks.find((entry) => entry.key === "classRequirements").complete, false);
+  assert.equal(context.steps.find((step) => step.id === "classes").complete, false);
+});
+
+test("unticking a class removes it, and a level for an unpicked class is ignored", () => {
+  const app = pickWizard();
+  const s = app.creationState;
+  applyCreationInput(s, { name: "classPick", value: "class-fighter", checked: true });
+  applyCreationInput(s, { name: "classPick", value: "class-fighter", checked: true });
+  assert.equal(s.classPicks.length, 1, "ticking twice does not duplicate");
+  assert.equal(applyCreationInput(s, { name: "classLevel.class-abjurer", value: "4" }), false);
+  applyCreationInput(s, { name: "classPick", value: "class-fighter", checked: false });
+  assert.deepEqual(s.classPicks, []);
+});
+
+test("class requirements are re-checked only when classes, breakthroughs or race change", async () => {
+  const app = pickWizard();
+  const s = app.creationState;
+  const original = app._classRequirementStates.bind(app);
+  let passes = 0;
+  const seen = new Set();
+  app._classRequirementStates = (...args) => {
+    const states = original(...args);
+    if (!seen.has(states)) { seen.add(states); passes += 1; }
+    return states;
+  };
+  await app._prepareContext();
+  s.skillSpend = { athletics: 1 };
+  await app._prepareContext();
+  assert.equal(passes, 1, "a skill change reuses the last check");
+  applyCreationInput(s, { name: "classPick", value: "class-fighter", checked: true });
+  await app._prepareContext();
+  assert.equal(passes, 2);
 });

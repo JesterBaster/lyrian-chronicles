@@ -130,3 +130,33 @@ export function passesFilters(tags = "", filters = {}) {
   const own = new Set(String(tags).split(/\s+/).filter(Boolean));
   return Object.values(filters).every((value) => !value || value === "all" || own.has(value));
 }
+
+/**
+ * Read an `evaluateRequirement` result for a class in the creation wizard.
+ *
+ * - A failed class prerequisite ("Fighter mastered", "any tier 2 class
+ *   mastered") locks the class until a chosen class meets it, since the
+ *   player can fix that on the same step.
+ * - A failed breakthrough or race prerequisite does not lock: breakthroughs
+ *   are picked on a later step. It is a warning until met.
+ * - Anything the checker cannot prove (abilities, proficiencies, a choice
+ *   between a race and a class) is left to the GM.
+ * - `unlocked` marks a class whose class prerequisites the current picks
+ *   already satisfy, so the player can see what their choices opened up.
+ */
+export function classRequirementState(result = {}) {
+  const checks = Array.isArray(result.checks) ? result.checks : [];
+  const failed = result.status === "fail"
+    ? checks.filter((check) => check.status === "fail")
+    : [];
+  const isClass = (check) => String(check.id ?? "").startsWith("class:");
+  const blockers = failed.filter(isClass);
+  const classChecks = checks.filter(isClass);
+  return {
+    locked: blockers.length > 0,
+    blockers,
+    warnings: failed.filter((check) => !isClass(check)),
+    manual: result.status === "manual",
+    unlocked: classChecks.length > 0 && classChecks.every((check) => check.status === "pass")
+  };
+}

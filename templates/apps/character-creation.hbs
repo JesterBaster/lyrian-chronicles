@@ -146,49 +146,68 @@
   {{#if (eq state.step "classes")}}
     <section class="lyr-creation-step">
       <h2 class="lyr-heading">{{localize "LYRIAN.Creation.StartingClass"}}</h2>
-      <p class="lyr-note">{{localize "LYRIAN.Creation.ClassIntro" classCost=config.progression.classCostPerTier abilityCost=config.progression.abilityCost}}</p>
-      {{#if selectedClassView}}
-        <p class="lyr-chosen-line">{{localize "LYRIAN.Creation.ChosenClass" name=selectedClassView.name level=classLevel cost=classCost}}</p>
+      <p class="lyr-note">{{localize "LYRIAN.Creation.ClassIntro" classCost=config.progression.classCostPerTier abilityCost=config.progression.abilityCost maxLevel=config.progression.maxClassLevel}}</p>
+      {{#if classPicks.length}}
+        <div class="lyr-chosen-strip">
+          {{#each classPicks as |cls|}}
+            <span class="lyr-chosen-chip is-static {{#unless cls.requirementsMet}}is-warn{{/unless}}">
+              {{cls.name}} · {{localize "LYRIAN.Creation.LevelShort" level=cls.level}} · {{localize "LYRIAN.UI.ExpAmount" exp=cls.cost}}
+            </span>
+          {{/each}}
+        </div>
       {{/if}}
       {{#if classes.length}}
         <input type="search" class="lyr-search" data-search-list="classes"
                placeholder="{{localize "LYRIAN.Creation.SearchClasses"}}"
                aria-label="{{localize "LYRIAN.Creation.SearchClasses"}}" />
+        <div class="lyr-chip-row" role="group">
+          <button type="button" class="lyr-chip" data-filter-list="classes" data-filter-key="show" data-filter-value="all">{{localize "LYRIAN.Creation.Filter.all"}}</button>
+          <button type="button" class="lyr-chip" data-filter-list="classes" data-filter-key="show" data-filter-value="affordable">{{localize "LYRIAN.Creation.Filter.available"}}</button>
+          <button type="button" class="lyr-chip" data-filter-list="classes" data-filter-key="show" data-filter-value="selected">{{localize "LYRIAN.Creation.Filter.selected"}}</button>
+        </div>
         <div data-search-scope="classes">
           {{#each classGroups as |group|}}
             <details class="lyr-pick-group" data-search-group data-detail-key="class-tier-{{group.tier}}" {{#if group.open}}open{{/if}}>
               <summary class="lyr-pick-group__summary">
                 {{localize "LYRIAN.Creation.ClassTier" tier=group.tier}}
                 <span class="lyr-count" data-search-count>{{group.classes.length}}</span>
+                {{#if group.unlockedCount}}<span class="lyr-tag is-ok">{{localize "LYRIAN.Creation.UnlockedCount" count=group.unlockedCount}}</span>{{/if}}
               </summary>
-              {{#if (lt 1 group.tier)}}<p class="lyr-note">{{localize "LYRIAN.Creation.HigherTierNote"}}</p>{{/if}}
+              {{#if (lt 1 group.tier)}}<p class="lyr-note">{{localize "LYRIAN.Creation.HigherTierNote" maxLevel=@root.config.progression.maxClassLevel}}</p>{{/if}}
               <div class="lyr-pick-list">
                 {{#each group.classes as |cls|}}
-                  <label class="lyr-row {{#if cls.selected}}is-picked{{/if}} {{#unless cls.affordable}}is-locked{{/unless}}"
-                         data-search-name="{{cls.name}}">
-                    <input type="radio" name="classId" value="{{cls.id}}" {{#if cls.selected}}checked{{/if}} {{#unless cls.affordable}}disabled{{/unless}} />
+                  <label class="lyr-row {{#if cls.selected}}is-picked{{/if}} {{#if cls.locked}}is-locked{{/if}}"
+                         data-search-name="{{cls.name}}" data-tags="{{cls.tags}}" data-anchor="class-{{cls.id}}">
+                    <input type="checkbox" name="classPick" value="{{cls.id}}" {{#if cls.selected}}checked{{/if}} {{#if cls.locked}}disabled{{/if}} />
                     <img src="{{cls.img}}" alt="" />
                     <span class="lyr-row__main">
-                      <span class="lyr-row__title">{{cls.name}}{{#if cls.selected}} <span class="lyr-tag is-gold">{{localize "LYRIAN.Creation.Chosen"}}</span>{{/if}}</span>
+                      <span class="lyr-row__title">
+                        {{cls.name}}
+                        {{#if cls.selected}}<span class="lyr-tag is-gold">{{localize "LYRIAN.Creation.Chosen"}}</span>{{/if}}
+                        {{#if cls.unlocked}}{{#unless cls.selected}}<span class="lyr-tag is-ok">{{localize "LYRIAN.Creation.Unlocked"}}</span>{{/unless}}{{/if}}
+                        {{#if cls.manual}}<span class="lyr-tag">{{localize "LYRIAN.Creation.CheckWithGm"}}</span>{{/if}}
+                      </span>
                       <span class="lyr-row__meta">{{cls.roles}}{{#if cls.difficulty}}{{#if cls.roles}} · {{/if}}{{localize "LYRIAN.Creation.Difficulty" value=cls.difficulty}}{{/if}}</span>
                       {{#if cls.requirements}}<span class="lyr-row__req">{{localize "LYRIAN.Creation.Requires"}}: {{cls.requirements}}</span>{{/if}}
+                      {{#each cls.blockers as |text|}}<span class="lyr-row__blocker">{{localize "LYRIAN.Creation.NeedsFirst" requirement=text}}</span>{{/each}}
+                      {{#each cls.warnings as |text|}}<span class="lyr-row__blocker is-soft">{{localize "LYRIAN.Creation.NeedsLater" requirement=text}}</span>{{/each}}
+                      {{#unless cls.affordable}}<span class="lyr-row__blocker is-soft">{{localize "LYRIAN.Creation.CannotAfford"}}</span>{{/unless}}
                     </span>
                     <span class="lyr-row__side"><span class="lyr-row__price">{{localize "LYRIAN.UI.ExpAmount" exp=cls.unlockCost}}</span></span>
                   </label>
                   {{#if cls.selected}}
-                    <div class="lyr-row-detail">
+                    <div class="lyr-row-detail" data-anchor="class-level-{{cls.id}}">
                       <fieldset class="lyr-level-picker">
-                        <legend>{{localize "LYRIAN.Creation.ClassLevel"}}</legend>
-                        {{#each @root.classLevels as |choice|}}
-                          <label class="lyr-level-pill {{#if (eq @root.classLevel choice.level)}}is-picked{{/if}} {{#unless choice.affordable}}is-locked{{/unless}}">
-                            <input type="radio" name="classLevel" value="{{choice.level}}"
-                                   {{#if (eq @root.classLevel choice.level)}}checked{{/if}} {{#unless choice.affordable}}disabled{{/unless}} />
-                            <span>{{localize "LYRIAN.Creation.LevelShort" level=choice.level}}</span>
+                        <legend>{{localize "LYRIAN.Creation.ClassLevelFor" name=cls.name}}</legend>
+                        {{#each cls.levels as |choice|}}
+                          <label class="lyr-level-pill {{#if (eq cls.level choice.level)}}is-picked{{/if}} {{#unless choice.affordable}}is-locked{{/unless}}">
+                            <input type="radio" name="classLevel.{{cls.id}}" value="{{choice.level}}"
+                                   {{#if (eq cls.level choice.level)}}checked{{/if}} {{#unless choice.affordable}}disabled{{/unless}} />
+                            <span>{{#if choice.mastered}}{{localize "LYRIAN.Creation.Mastered" level=choice.level}}{{else}}{{localize "LYRIAN.Creation.LevelShort" level=choice.level}}{{/if}}</span>
                             <small>{{localize "LYRIAN.UI.ExpAmount" exp=choice.cost}}</small>
                           </label>
                         {{/each}}
                       </fieldset>
-                      <p class="lyr-note">{{localize "LYRIAN.Creation.ClassBudget" spent=@root.classCost remaining=@root.classExpLeft total=@root.state.expBudget}}</p>
                       <dl class="lyr-facts">
                         {{#if cls.system.heart}}<dt>{{localize "LYRIAN.Creation.Heart"}}</dt><dd>{{cls.system.heart}}</dd>{{/if}}
                         {{#if cls.system.soul}}<dt>{{localize "LYRIAN.Creation.Soul"}}</dt><dd>{{cls.system.soul}}</dd>{{/if}}
@@ -253,7 +272,7 @@
               <div class="lyr-pick-list">
                 {{#each group.entries as |entry|}}
                   <article class="lyr-row {{#if entry.selected}}is-picked{{/if}} {{#if entry.locked}}is-locked{{/if}}"
-                           data-search-name="{{entry.name}}" data-tags="{{entry.tags}}">
+                           data-search-name="{{entry.name}}" data-tags="{{entry.tags}}" data-anchor="breakthrough-{{entry.id}}">
                     <img src="{{entry.img}}" alt="" />
                     <div class="lyr-row__main">
                       <div class="lyr-row__title">
@@ -331,7 +350,7 @@
       <p class="lyr-note">{{localize "LYRIAN.UI.Remaining"}}: <strong class="lyr-budget">{{skillPointsLeft}}</strong> {{localize "LYRIAN.UI.OfTotal" total=state.skillPoints}}</p>
       <div class="lyr-skill-buy">
         {{#each skills as |skill|}}
-          <div class="lyr-skill-buy__row {{#if skill.ranks}}is-picked{{/if}}">
+          <div class="lyr-skill-buy__row {{#if skill.ranks}}is-picked{{/if}}" data-anchor="skill-{{skill.key}}">
             <span class="lyr-skill-buy__name">{{skill.label}}</span>
             <span class="lyr-skill-buy__stat">{{skill.stat}}</span>
             <button type="button" class="lyr-step" data-action="adjustSkill" data-skill="{{skill.key}}" data-delta="-1"
@@ -348,7 +367,7 @@
         <p class="lyr-note">{{localize "LYRIAN.Creation.AllocateRaceSkills" points=pool.points}} {{localize "LYRIAN.UI.Remaining"}}: <strong class="lyr-budget">{{pool.remaining}}</strong></p>
         <div class="lyr-skill-buy">
           {{#each pool.skills as |skill|}}
-            <div class="lyr-skill-buy__row {{#if skill.ranks}}is-picked{{/if}}">
+            <div class="lyr-skill-buy__row {{#if skill.ranks}}is-picked{{/if}}" data-anchor="race-skill-{{pool.race.id}}-{{skill.key}}">
               <span class="lyr-skill-buy__name">{{skill.label}}</span>
               <span class="lyr-skill-buy__stat">{{localize "LYRIAN.Creation.RacialBonus"}}</span>
               <button type="button" class="lyr-step" data-action="adjustRaceSkill"
@@ -410,7 +429,7 @@
               <div class="lyr-pick-list">
                 {{#each category.entries as |entry|}}
                   <article class="lyr-row {{#if entry.selected}}is-picked{{/if}} {{#if entry.locked}}is-locked{{/if}}"
-                           data-search-name="{{entry.name}}" data-tags="{{entry.tags}}">
+                           data-search-name="{{entry.name}}" data-tags="{{entry.tags}}" data-anchor="equipment-{{entry.key}}">
                     <img src="{{entry.img}}" alt="" />
                     <div class="lyr-row__main">
                       <div class="lyr-row__title">{{entry.name}}{{#if entry.kind}} <span class="lyr-tag">{{entry.kind}}</span>{{/if}}</div>
@@ -453,7 +472,10 @@
         </div>
         <div class="lyr-review__row">
           <span class="lyr-review__label">{{localize "LYRIAN.UI.Classes"}}</span>
-          <span class="lyr-review__value">{{#if selectedClass}}{{selectedClass.name}} — {{localize "LYRIAN.Creation.LevelValue" level=classLevel}} · {{localize "LYRIAN.UI.ExpAmount" exp=classCost}}{{else}}—{{/if}}</span>
+          <span class="lyr-review__value">
+            {{#each classPicks as |cls|}}{{#if @index}}, {{/if}}{{cls.name}} ({{localize "LYRIAN.Creation.LevelValue" level=cls.level}}){{else}}—{{/each}}
+            · {{localize "LYRIAN.UI.ExpAmount" exp=classCost}}
+          </span>
           <button type="button" class="lyr-review__edit" data-action="goStep" data-step="classes">{{localize "LYRIAN.Creation.Edit"}}</button>
         </div>
         <div class="lyr-review__row">
