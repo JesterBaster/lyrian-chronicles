@@ -460,6 +460,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     context.items = buckets;
 
     // Manual bonuses, and what installed Mods already apply on their own.
+    const actor = this.document;
     context.bonusFields = bonusFieldRows(actor._source?.system ?? {});
     context.modEffects = (actor.system.equipment?.modEffects ?? []).map(({ mod }) => ({
       name: String(mod.name ?? "").split(/\s+[—–]\s+/)[0],
