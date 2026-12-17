@@ -92,6 +92,7 @@
   grid-area: portrait; width: 96px; height: 96px; object-fit: cover;
   border: 1px solid var(--lyr-gold-dim); border-radius: var(--lyr-radius); background: var(--lyr-void);
 }
+.lyrian .lyr-portrait[data-action="editImage"] { cursor: pointer; }
 .lyrian .lyr-identity { grid-area: identity; display: flex; flex-direction: column; gap: 0.35rem; }
 .lyrian .lyr-resources { grid-area: resources; display: flex; flex-direction: column; gap: 0.4rem; }
 .lyrian .lyr-defences { grid-area: defences; }
@@ -508,6 +509,7 @@
   border: 1px solid var(--lyr-rule); border-radius: var(--lyr-radius);
 }
 .lyrian .lyr-item-icon { width: 56px; height: 56px; object-fit: cover; border: 1px solid var(--lyr-gold-dim); border-radius: var(--lyr-radius); }
+.lyrian .lyr-item-icon[data-action="editImage"] { cursor: pointer; }
 .lyrian .lyr-item-identity { flex: 1; min-width: 0; }
 .lyrian .lyr-reference-name { margin: 0 0 0.12rem; padding: 0; border: 0; color: var(--lyr-gold-bright); font-size: 1.25rem; line-height: 1.15; }
 .lyrian .lyr-item-type { font-size: 0.66rem; font-variant: small-caps; letter-spacing: 0.12em; color: var(--lyr-ink-dim); }

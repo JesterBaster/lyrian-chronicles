@@ -10,7 +10,7 @@
   <p class="lyr-note">{{localize "LYRIAN.Hint.AbilityDrop"}}</p>
 
   {{#*inline "abilityRow"}}
-    <li class="lyr-row {{#if this.system.usedThisRound}}lyr-row--spent{{/if}}" data-item-id="{{this.id}}">
+    <li class="lyr-row {{#if this.system.usedThisRound}}lyr-row--spent{{/if}}" data-item-id="{{this.id}}" data-drag-item>
       <img class="lyr-row__icon" src="{{this.img}}" alt="" />
       <div class="lyr-row__body">
         <span class="lyr-row__name">{{this.name}}</span>
@@ -22,7 +22,7 @@
         </span>
       </div>
       <div class="lyr-row__actions">
-        <button type="button" data-action="useItem">{{localize "LYRIAN.Action.Use"}}</button>
+        {{#unless (eq this.system.timing "passive")}}<button type="button" data-action="useItem">{{localize "LYRIAN.Action.Use"}}</button>{{/unless}}
         <button type="button" class="lyr-icon" data-action="postItem" title="{{localize "LYRIAN.Action.ShowInChat"}}"><i class="fa-solid fa-comment"></i></button>
         <button type="button" class="lyr-icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
         <button type="button" class="lyr-icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>

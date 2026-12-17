@@ -21,6 +21,7 @@ import { itemChatKeywords, itemChatStats } from "../rules/item-summary.mjs";
 import { dualWieldFollowUp } from "../rules/dual-wield.mjs";
 import { resolveDamageType } from "../rules/damage-types.mjs";
 import { buildHealingPayload } from "../rules/healing.mjs";
+import { armorBurdenForCategoryChange } from "../rules/armor.mjs";
 
 /**
  * The Item document. Weapons and abilities know how to roll themselves.
@@ -47,6 +48,18 @@ export class LyrianItem extends Item {
       });
       if (!confirmed) return false;
       options.lyrianAllowHybridOverride = true;
+    }
+    return allowed;
+  }
+
+  /** @override Armour burden follows its category unless it was set by hand. */
+  async _preUpdate(changes, options, user) {
+    const allowed = await super._preUpdate(changes, options, user);
+    if (allowed === false) return false;
+    if (this.type === "armor") {
+      const system = foundry.utils.expandObject(changes).system ?? {};
+      const burden = armorBurdenForCategoryChange(this.system, system);
+      if (burden !== null) foundry.utils.setProperty(changes, "system.burden", burden);
     }
     return allowed;
   }

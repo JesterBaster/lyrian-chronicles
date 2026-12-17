@@ -114,14 +114,13 @@ export class LyrianActor extends Actor {
     const imported = options?.lyrianCharacterImport;
     const baseline = imported ? importCapBaseline(changes, imported) : this.system;
 
-    // Covers every route EXP is spent by, including the class unlock that
-    // writes system.exp.spent directly.
+    // Covers every route EXP is spent by, including a GM typing it in.
     const held = imported ? null : skyboundTrialViolation(this.system, changes);
     if (held) {
       ui.notifications.warn(game.i18n.format("LYRIAN.Warn.SkyboundTrial", {
         name: this.name, limit: held.limit
       }));
-      return false;
+      return this.#refuseUpdate();
     }
 
     const violations = skillCapViolations(baseline, changes);
@@ -154,16 +153,32 @@ export class LyrianActor extends Actor {
 
     if (!user?.isGM) {
       ui.notifications.warn(game.i18n.localize("LYRIAN.SkillCap.Blocked"));
-      return false;
+      return this.#refuseUpdate();
     }
 
     const confirmed = await foundry.applications.api.DialogV2.confirm({
       window: { title: game.i18n.localize("LYRIAN.SkillCap.OverrideTitle") },
       content: `<p>${game.i18n.localize("LYRIAN.SkillCap.OverridePrompt")}</p><ul>${rows}</ul>`
     });
-    if (!confirmed) return false;
+    if (!confirmed) return this.#refuseUpdate();
     options.lyrianAllowSkillCapOverride = true;
     return allowed;
+  }
+
+  /**
+   * Refuse an update and redraw the open sheets. A refused change is never
+   * saved, so nothing re-renders on its own: the field kept showing the value
+   * that was turned away (a rank of 16 over a cap of 15), and every later edit
+   * on the sheet sent it again and was refused with the same warning.
+   * @returns {false}
+   */
+  #refuseUpdate() {
+    setTimeout(() => {
+      for (const app of Object.values(this.apps ?? {})) {
+        if (app?.rendered) app.render();
+      }
+    }, 0);
+    return false;
   }
 
   /* -------------------------------------------- */

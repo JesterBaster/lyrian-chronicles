@@ -1126,5 +1126,13 @@
   "LYRIAN.Warn.CraftNotStarted": "Take at least one crafting action before ending the craft.",
   "LYRIAN.Hint.CraftLocked": "The craft is under way: its target, dice, tools, materials and output stay as they started. Restart to change them.",
   "LYRIAN.Hint.CraftOutOfDice": "Out of Crafting Dice. Fit any Mods you want, then end the craft.",
-  "LYRIAN.Warn.CraftOutputLocked": "That craft has started, so its output is locked. Finish or restart it to make something else."
+  "LYRIAN.Warn.CraftOutputLocked": "That craft has started, so its output is locked. Finish or restart it to make something else.",
+  "LYRIAN.Progression.BreakthroughCost": "{name} costs {exp} EXP, more than is available to spend.",
+  "LYRIAN.Progression.BreakthroughTitle": "Buy {name}?",
+  "LYRIAN.Progression.BreakthroughPrompt": "Spend {exp} EXP on this breakthrough?",
+  "LYRIAN.Injury.Change.ap": "{value} AP",
+  "LYRIAN.Injury.Change.rp": "{value} RP",
+  "LYRIAN.Injury.Change.speed": "{value} movement",
+  "LYRIAN.Injury.Change.evasion": "{value} Evasion",
+  "LYRIAN.Injury.Change.accuracy": "{value} hit rate"
 }

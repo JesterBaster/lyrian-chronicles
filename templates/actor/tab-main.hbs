@@ -155,7 +155,8 @@
       <ul class="lyr-list lyr-list--tight">
         {{#each items.injuries as |injury|}}
           <li class="lyr-row" data-item-id="{{injury.id}}">
-            <div class="lyr-row__body"><span class="lyr-row__name">{{injury.name}}</span></div>
+            <div class="lyr-row__body"><span class="lyr-row__name">{{injury.name}}</span>
+              {{#if injury.system.suppressed}}<span class="lyr-row__meta">{{localize "LYRIAN.UI.Suppressed"}}</span>{{else}}{{#with (lookup @root.injuryEffects injury.id) as |effect|}}<span class="lyr-row__meta">{{effect}}</span>{{/with}}{{/if}}</div>
             <div class="lyr-row__actions">
               <button type="button" class="lyr-icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
               <button type="button" class="lyr-icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
