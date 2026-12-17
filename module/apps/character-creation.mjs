@@ -352,7 +352,11 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const raceFamilies = Object.fromEntries(raceEntries
       .filter((entry) => entry.system.raceKind === "ancestry")
       .map((entry) => [entry.name, entry.system.primaryRace]));
-    const characterRaces = [selectedRace?.name, selectedAncestry?.name].filter(Boolean);
+    // A hybrid's ancestry belongs to a second family, and that family's
+    // breakthroughs are theirs too: a Faerie-Chimera is also a Fae.
+    const characterRaces = [...new Set([
+      selectedRace?.name, selectedAncestry?.name, selectedAncestry?.system.primaryRace
+    ].filter(Boolean))];
     const breakthroughs = breakthroughEntries
       .filter((entry) => !hybridStableIds.has(entry.system.stableId))
       .map((entry) => {
@@ -637,7 +641,13 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       // A section the player opened or closed stays that way when adding an
       // entry re-renders the step; otherwise the template's default applies.
       if (this.openDetails.has(key)) details.open = this.openDetails.get(key);
-      details.addEventListener("toggle", () => this.openDetails.set(key, details.open));
+      const list = details.closest("[data-search-scope]")?.dataset.searchScope;
+      details.addEventListener("toggle", () => {
+        // A search opens folded sections to show its matches; that is not the
+        // player choosing to keep them open once the search is cleared.
+        if (list && this.searchQueries[list]?.trim()) return;
+        this.openDetails.set(key, details.open);
+      });
     }
     for (const chip of this.element.querySelectorAll("[data-filter-list]")) {
       const { filterList: list, filterKey: key, filterValue: value } = chip.dataset;
@@ -727,22 +737,27 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
   /*  Actions                                      */
   /* -------------------------------------------- */
 
-  static async #onGoStep(event, target) {
-    if (!CREATION_STEPS.includes(target.dataset.step)) return;
-    this.creationState.step = target.dataset.step;
+  /** Show another step from its top, not at the last step's scroll offset. */
+  #showStep(step) {
+    if (!CREATION_STEPS.includes(step)) return;
+    this.creationState.step = step;
+    // An empty capture makes _preSyncPartState skip reading the old offset.
+    this.#scrollOffsets = {};
     this.render();
+  }
+
+  static async #onGoStep(event, target) {
+    this.#showStep(target.dataset.step);
   }
 
   static async #onNextStep() {
     const index = CREATION_STEPS.indexOf(this.creationState.step);
-    this.creationState.step = CREATION_STEPS[Math.min(CREATION_STEPS.length - 1, index + 1)];
-    this.render();
+    this.#showStep(CREATION_STEPS[Math.min(CREATION_STEPS.length - 1, index + 1)]);
   }
 
   static async #onPreviousStep() {
     const index = CREATION_STEPS.indexOf(this.creationState.step);
-    this.creationState.step = CREATION_STEPS[Math.max(0, index - 1)];
-    this.render();
+    this.#showStep(CREATION_STEPS[Math.max(0, index - 1)]);
   }
 
   static async #onAdjustSkill(event, target) {
@@ -829,8 +844,15 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     this.creationState.classLevel = 1;
     this.creationState.breakthroughIds = [];
     this.creationState.equipmentIds = [];
-    this.creationState.step = "race";
-    this.render();
+    // The view starts over as well: a "Chosen" filter left on would show an
+    // empty list straight after the reset.
+    this.searchQueries = { classes: "", breakthroughs: "", equipment: "" };
+    this.pickFilters = {
+      breakthroughs: { show: "all" },
+      equipment: { category: "all", show: "all" }
+    };
+    this.openDetails.clear();
+    this.#showStep("race");
   }
 
   /**

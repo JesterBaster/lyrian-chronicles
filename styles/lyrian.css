@@ -692,6 +692,8 @@
   margin: -0.2rem 0 0.2rem 1.2rem; padding: 0.5rem 0.6rem; display: flex; flex-direction: column; gap: 0.35rem;
   border: 1px solid var(--lyr-gold-dim); border-top: none; border-radius: 0 0 var(--lyr-radius) var(--lyr-radius); background: var(--lyr-void);
 }
+/* The panel is the filtered row's sibling, so it hides with it. */
+.lyrian.lyr-creation .lyr-row.is-filtered + .lyr-row-detail { display: none; }
 .lyrian.lyr-creation .lyr-level-picker { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; border: none; }
 .lyrian.lyr-creation .lyr-level-picker legend { width: 100%; margin-bottom: 0.2rem; font-size: 0.68rem; font-variant: small-caps; letter-spacing: 0.06em; color: var(--lyr-ink-dim); }
 .lyrian.lyr-creation .lyr-level-pill {
