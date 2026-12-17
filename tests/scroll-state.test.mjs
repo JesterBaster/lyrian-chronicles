@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { captureScroll, restoreScroll } from "../module/rules/scroll-state.mjs";
+import { captureScroll, measureAnchor, restoreAnchor, restoreScroll } from "../module/rules/scroll-state.mjs";
 
 /** Stand-in for an application root, given selector -> scrollTop values. */
 function application(map = {}) {
@@ -76,4 +76,59 @@ test("both re-rendering applications capture early and restore after render", ()
     assert.match(source, /restoreScroll\(this\.element, this\.#scrollOffsets\)/, path);
     assert.match(source, /this\.#scrollOffsets = null/, path);
   }
+});
+
+/* -------------------------------------------- */
+/*  Keeping the clicked row in place             */
+/* -------------------------------------------- */
+
+/**
+ * A scroller holding rows laid out top to bottom. `above` is extra content
+ * height before the first row, which is what changes between renders.
+ */
+function anchoredDom({ above = 0, scrollTop = 0, hidden = [] } = {}) {
+  const scroller = { scrollTop, getBoundingClientRect: () => ({ top: 100 }) };
+  const rows = ["class-a", "class-b", "class-c"].map((anchor, index) => ({
+    dataset: { anchor },
+    offsetParent: hidden.includes(anchor) ? null : scroller,
+    closest: (selector) => (selector === ".lyr-creation-step" ? scroller : null),
+    // Row position on screen: scroller top + content above + 40px per row - scroll.
+    getBoundingClientRect: () => ({ top: 100 + above + index * 40 - scroller.scrollTop })
+  }));
+  return { scroller, root: { querySelectorAll: () => rows } };
+}
+
+test("the clicked row stays put when content above it grows", () => {
+  const before = anchoredDom({ above: 0, scrollTop: 300 });
+  const offset = measureAnchor(before.root, "class-c");
+  assert.equal(offset, 80 - 300);
+
+  // The re-render adds a 60px chosen strip above the list, and the plain
+  // offset restore put the scroller back at 300.
+  const after = anchoredDom({ above: 60, scrollTop: 300 });
+  assert.equal(restoreAnchor(after.root, "class-c", offset), true);
+  assert.equal(after.scroller.scrollTop, 360, "scrolled by exactly the growth above");
+  assert.equal(measureAnchor(after.root, "class-c"), offset);
+});
+
+test("the clicked row stays put when content above it shrinks", () => {
+  const offset = measureAnchor(anchoredDom({ above: 90, scrollTop: 200 }).root, "class-b");
+  const after = anchoredDom({ above: 30, scrollTop: 200 });
+  restoreAnchor(after.root, "class-b", offset);
+  assert.equal(after.scroller.scrollTop, 140);
+});
+
+test("a vanished, hidden or unknown anchor leaves the restored offset alone", () => {
+  const offset = measureAnchor(anchoredDom({ scrollTop: 50 }).root, "class-a");
+  const hidden = anchoredDom({ above: 40, scrollTop: 50, hidden: ["class-a"] });
+  assert.equal(restoreAnchor(hidden.root, "class-a", offset), false);
+  assert.equal(hidden.scroller.scrollTop, 50);
+
+  const after = anchoredDom({ above: 40, scrollTop: 50 });
+  assert.equal(restoreAnchor(after.root, "class-zzz", offset), false);
+  assert.equal(restoreAnchor(after.root, null, offset), false);
+  assert.equal(restoreAnchor(after.root, "class-a", null), false);
+  assert.equal(after.scroller.scrollTop, 50);
+  assert.equal(measureAnchor(after.root, null), null);
+  assert.equal(measureAnchor(null, "class-a"), null);
 });

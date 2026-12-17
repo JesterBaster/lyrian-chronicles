@@ -22,7 +22,7 @@ globalThis.foundry = {
 };
 
 globalThis.game = {
-  i18n: { localize: (key) => key },
+  i18n: { localize: (key) => key, format: (key) => key },
   packs: new Map()
 };
 
@@ -80,8 +80,7 @@ test("wizard native form state updates stats, class, and class level", () => {
 
   assert.equal(app.creationState.mainAssign.power, 5);
   assert.equal(app.creationState.subAssign.cunning, 4);
-  assert.equal(app.creationState.classId, classes[0]._id);
-  assert.equal(app.creationState.classLevel, 6);
+  assert.deepEqual(app.creationState.classPicks, [{ id: classes[0]._id, level: 6 }]);
 
   applyCreationInput(app.creationState, { name: "mainAssign.power", value: "" });
   assert.equal("power" in app.creationState.mainAssign, false);

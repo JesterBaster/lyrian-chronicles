@@ -685,6 +685,12 @@
 .lyrian.lyr-creation .lyr-row__more .lyr-pick__description { max-height: 12rem; }
 .lyrian.lyr-creation .lyr-tag.is-gold { background: var(--lyr-gold); color: var(--lyr-void); }
 .lyrian.lyr-creation .lyr-tag.is-warn { color: var(--lyr-hp); border-color: var(--lyr-hp); }
+.lyrian.lyr-creation .lyr-tag.is-ok { color: var(--lyr-guard); border-color: var(--lyr-guard); }
+/* What still stands between the player and a class. */
+.lyrian.lyr-creation .lyr-row__blocker { font-size: 0.66rem; color: var(--lyr-hp); }
+.lyrian.lyr-creation .lyr-row__blocker.is-soft { color: var(--lyr-gold); }
+.lyrian.lyr-creation .lyr-chosen-chip.is-static { cursor: default; }
+.lyrian.lyr-creation .lyr-chosen-chip.is-warn { border-color: var(--lyr-hp); }
 
 /* The chosen class opens beneath its own row, so the level picker is where
    the click was rather than scrolled off above the list. */

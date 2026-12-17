@@ -130,3 +130,56 @@ export function passesFilters(tags = "", filters = {}) {
   const own = new Set(String(tags).split(/\s+/).filter(Boolean));
   return Object.values(filters).every((value) => !value || value === "all" || own.has(value));
 }
+
+/**
+ * A second route to a class that `evaluateRequirement` cannot see: an element
+ * mastery ("Any class mastered or Fire mastery", "Mage mastered or Wind
+ * mastered"), an "Alternatively, ..." sentence, or "or 10 points in" a skill.
+ * A class with one is never locked, since the player may qualify that way.
+ */
+const OTHER_ROUTE = new RegExp([
+  "\\balternatively\\b",
+  "\\bor\\s+(?:have\\s+)?(?:the\\s+)?(?:wind|dark|fire|lightning|holy|frost|ice|earth|water|light|shadow)\\b(?:\\s+element)?\\s+master(?:ed|y)\\b",
+  "\\bor\\s+(?:at least\\s+)?\\d+\\s+points?\\b"
+].join("|"), "i");
+
+/**
+ * Clauses the checker passes over in silence once it has read anything else:
+ * proficiencies, mystic eye slots, skill points and expertise, spells. They
+ * have to be confirmed by the GM, so the class says so.
+ */
+const UNCHECKED_CLAUSE = /\bproficien(?:t|cy)\b|\beye slot\b|\bskill points?\b|\bpoints in\b|\bexpertise\b|\bspells?\b|\belement mastered\b/i;
+
+/**
+ * Read an `evaluateRequirement` result for a class in the creation wizard.
+ *
+ * - A failed class prerequisite ("Fighter mastered", "any tier 2 class
+ *   mastered") locks the class until a chosen class meets it, since the
+ *   player can fix that on the same step, unless the requirement offers
+ *   another route the checker cannot see (see OTHER_ROUTE).
+ * - A failed breakthrough or race prerequisite does not lock: breakthroughs
+ *   are picked on a later step. It is a warning until met.
+ * - Anything the checker cannot prove (abilities, proficiencies, a choice
+ *   between a race and a class, the clauses in UNCHECKED_CLAUSE) is left to
+ *   the GM.
+ * - `unlocked` marks a class whose class prerequisites the current picks
+ *   already satisfy, so the player can see what their choices opened up.
+ */
+export function classRequirementState(result = {}, text = "") {
+  const checks = Array.isArray(result.checks) ? result.checks : [];
+  const requirement = plainText(text);
+  const otherRoute = OTHER_ROUTE.test(requirement);
+  const failed = result.status === "fail"
+    ? checks.filter((check) => check.status === "fail")
+    : [];
+  const isClass = (check) => String(check.id ?? "").startsWith("class:");
+  const blockers = otherRoute ? [] : failed.filter(isClass);
+  const classChecks = checks.filter(isClass);
+  return {
+    locked: blockers.length > 0,
+    blockers,
+    warnings: otherRoute ? [] : failed.filter((check) => !isClass(check)),
+    manual: result.status === "manual" || otherRoute || UNCHECKED_CLAUSE.test(requirement),
+    unlocked: classChecks.length > 0 && classChecks.every((check) => check.status === "pass")
+  };
+}

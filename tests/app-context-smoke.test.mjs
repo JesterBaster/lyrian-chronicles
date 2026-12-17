@@ -104,7 +104,7 @@ function assertCreationContext(context, step) {
   assert.ok(Array.isArray(context.races) && context.races.length > 0);
   assert.ok(Array.isArray(context.hybridChoices) && context.hybridChoices.length > 0);
   assert.ok(Array.isArray(context.classGroups) && context.classGroups.length > 0);
-  assert.ok(Array.isArray(context.classLevels));
+  assert.ok(Array.isArray(context.classPicks));
   assert.ok(Array.isArray(context.breakthroughs));
   assert.ok(Array.isArray(context.equipment));
   assert.ok(Array.isArray(context.skills) && context.skills.length > 0);
@@ -122,7 +122,7 @@ for (const step of STEPS) {
     const context = await app._prepareContext();
     assertCreationContext(context, step);
     assert.equal(context.selectedRace, null);
-    assert.equal(context.selectedClass, null);
+    assert.deepEqual(context.classPicks, []);
     assert.equal(context.creationReady, false);
   });
 }
@@ -151,10 +151,10 @@ test("character creation prepares every step while a standard character is fille
   s.step = "classes";
   context = await app._prepareContext();
   assertCreationContext(context, "classes");
-  assert.equal(context.selectedClass?.id, "class-abjurer");
-  assert.equal(context.classLevel, 3);
+  assert.equal(context.classPicks[0]?.id, "class-abjurer");
+  assert.equal(context.classPicks[0].level, 3);
   assert.ok(context.classCost > 0);
-  assert.ok(context.classLevels.some((level) => level.affordable));
+  assert.ok(context.classPicks[0].levels.some((level) => level.affordable));
 
   // Breakthroughs: hybrid race breakthroughs are offered on the race step only.
   s.breakthroughIds = ["bt-tough"];

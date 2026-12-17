@@ -51,3 +51,45 @@ export function restoreScroll(element, offsets) {
     if (node) node.scrollTop = top;
   }
 }
+
+/**
+ * Keep the row the player just clicked where it was on screen.
+ *
+ * Restoring the old scrollTop is not enough in the creation wizard: a click
+ * also changes what sits *above* the row (a chosen-items strip grows, a level
+ * panel opens under the picked class, "needs first" lines vanish as classes
+ * unlock), so the same offset lands somewhere else and the list appears to
+ * jump down on every click. Instead, measure the clicked row's distance from
+ * the top of its scrolling container before the re-render, and scroll the
+ * new content so the same row is the same distance down afterwards.
+ */
+const ANCHOR_SCROLLER = ".lyr-creation-step";
+
+function anchorNode(element, key) {
+  if (!key || typeof element?.querySelectorAll !== "function") return null;
+  return Array.from(element.querySelectorAll("[data-anchor]"))
+    .find((node) => node.dataset?.anchor === key) ?? null;
+}
+
+/** Distance of the anchored row below the top of its scroller, or null. */
+export function measureAnchor(element, key) {
+  const node = anchorNode(element, key);
+  const scroller = node?.closest?.(ANCHOR_SCROLLER);
+  if (!node || !scroller) return null;
+  return node.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+}
+
+/**
+ * Scroll so the anchored row sits `offset` below its scroller's top again.
+ * Returns false when the row is gone (removed, or hidden by a filter), so the
+ * caller keeps the plain restored offset instead.
+ */
+export function restoreAnchor(element, key, offset) {
+  if (!Number.isFinite(offset)) return false;
+  const node = anchorNode(element, key);
+  const scroller = node?.closest?.(ANCHOR_SCROLLER);
+  if (!node || !scroller || node.offsetParent === null) return false;
+  const now = node.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  scroller.scrollTop += now - offset;
+  return true;
+}

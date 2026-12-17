@@ -2,16 +2,18 @@ import { LYRIAN } from "../config.mjs";
 import { normalizeClassLevel, raceSkillGrant, startingClim as tableStartingClim }
   from "../rules/progression.mjs";
 import { convertOfficialEquipment } from "../rules/equipment-import.mjs";
-import { captureScroll, restoreScroll } from "../rules/scroll-state.mjs";
+import { captureScroll, measureAnchor, restoreAnchor, restoreScroll } from "../rules/scroll-state.mjs";
 import { matchesSearch } from "../rules/search-filter.mjs";
 import {
   EQUIPMENT_CATEGORIES,
   breakthroughProfile,
+  classRequirementState,
   filterTags,
   passesFilters,
   requirementText,
   unusedArrayValues
 } from "../rules/creation-picks.mjs";
+import { evaluateRequirement } from "../rules/requirements.mjs";
 import {
   HYBRID_TYPES,
   hybridAncestryFamily,
@@ -177,14 +179,30 @@ export function applyCreationInput(state, target = {}) {
     return true;
   }
 
+  // Several classes can be bought at creation, each at its own level.
+  if (name === "classPick") {
+    const picks = state.classPicks.filter((pick) => pick.id !== value);
+    state.classPicks = target.checked && value ? [...picks, { id: value, level: 1 }] : picks;
+    return true;
+  }
+
+  if (name.startsWith("classLevel.")) {
+    const pick = state.classPicks.find((entry) => entry.id === name.slice("classLevel.".length));
+    if (!pick) return false;
+    pick.level = normalizeClassLevel(value);
+    return true;
+  }
+
+  // Single-class inputs, kept for macros and older tests: choose exactly one
+  // class, then set the level of the first pick.
   if (name === "classId") {
-    state.classId = value || null;
-    state.classLevel = 1;
+    state.classPicks = value ? [{ id: value, level: 1 }] : [];
     return true;
   }
 
   if (name === "classLevel") {
-    state.classLevel = normalizeClassLevel(value);
+    if (!state.classPicks[0]) return false;
+    state.classPicks[0].level = normalizeClassLevel(value);
     return true;
   }
 
@@ -214,6 +232,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     this.searchQueries = { classes: "", breakthroughs: "", equipment: "" };
     // Chip filters and fold-out state are view-only in the same way.
     this.pickFilters = {
+      classes: { show: "all" },
       breakthroughs: { show: "all" },
       equipment: { category: "all", show: "all" }
     };
@@ -232,8 +251,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       raceMainChoice: "",
       raceSubChoice: "",
       raceVariant: "",
-      classId: null,
-      classLevel: 1,
+      classPicks: [],        // [{ id, level }] in the order they were chosen
       breakthroughIds: [],
       equipmentIds: [],
       skillPoints: p.startingSkillPoints,
@@ -424,43 +442,99 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       Object.values(s.skillSpend).reduce((a, b) => a + b, 0);
     const skillsComplete = skillPointsLeft === 0 &&
       raceSkillPools.every((pool) => pool.remaining === 0);
-    const selectedClass = classes.find((entry) => entry.id === s.classId) ?? null;
+    // Every class bought at creation, in the order chosen. A pick whose class
+    // has left the compendium is dropped, or it could neither be unticked nor
+    // applied. An empty index is a pack still loading, not an empty pack.
+    if (classes.length) {
+      s.classPicks = s.classPicks.filter((pick) => classes.some((entry) => entry.id === pick.id));
+    }
+    const pickedClasses = s.classPicks
+      .map((pick) => ({ pick, entry: classes.find((entry) => entry.id === pick.id) }))
+      .filter(({ entry }) => entry);
+    const classCost = pickedClasses.reduce(
+      (total, { pick, entry }) => total + creationClassCost(entry.system, pick.level), 0
+    );
+    const classExpLeft = s.expBudget - classCost;
+    const requirementStates = this._classRequirementStates(classes, {
+      classes: pickedClasses.map(({ pick, entry }) => ({
+        name: entry.name,
+        tier: Math.max(1, Number(entry.system.tier) || 1),
+        level: normalizeClassLevel(pick.level)
+      })),
+      breakthroughs: [
+        ...selectedBreakthroughs.map((entry) => entry.name),
+        ...(s.raceMode === "hybrid" && selectedHybridBreakthrough ? [selectedHybridBreakthrough.name] : [])
+      ],
+      races: characterRaces
+    }, { breakthroughs: breakthroughEntries, races: raceEntries });
+    const label = (check) => game.i18n.format(check.labelKey, check.labelData ?? {});
+    const classViews = classes.map((entry) => {
+      const tier = Math.max(1, Number(entry.system.tier) || 1);
+      const pick = s.classPicks.find((candidate) => candidate.id === entry.id);
+      const selected = Boolean(pick);
+      const level = normalizeClassLevel(pick?.level ?? 1);
+      const cost = creationClassCost(entry.system, level);
+      const unlockCost = creationClassCost(entry.system, 1);
+      const requirement = requirementStates.get(entry.id) ?? classRequirementState();
+      const affordable = selected || unlockCost <= classExpLeft;
+      const available = affordable && !requirement.locked;
+      const otherSpend = classCost - (selected ? cost : 0);
+      return {
+        ...entry,
+        tier,
+        level,
+        cost,
+        unlockCost,
+        selected,
+        affordable,
+        // A picked class stays changeable even if a later edit broke its
+        // prerequisite; that shows as a warning on the row and in Review.
+        locked: !selected && !available,
+        requirementLocked: requirement.locked,
+        blockers: requirement.blockers.map(label),
+        warnings: requirement.warnings.map(label),
+        manual: requirement.manual,
+        unlocked: tier > 1 && requirement.unlocked,
+        requirementsMet: !requirement.locked && !requirement.warnings.length,
+        roles: [entry.system.role1, entry.system.role2].filter(Boolean).join(" · "),
+        difficulty: Number(entry.system.difficulty) || 0,
+        requirements: requirementText(entry.system.requirements),
+        tags: filterTags({ affordable: available, selected }),
+        levels: selected
+          ? Array.from({ length: p.maxClassLevel }, (_, index) => {
+            const choice = index + 1;
+            const choiceCost = creationClassCost(entry.system, choice);
+            return {
+              level: choice,
+              cost: choiceCost,
+              mastered: choice === p.maxClassLevel,
+              affordable: otherSpend + choiceCost <= s.expBudget
+            };
+          })
+          : []
+      };
+    });
     // Classes are grouped by their own tier so the list reads as a progression
     // ladder rather than one long alphabetical run.
     const classGroups = Array.from(
-      classes.reduce((groups, entry) => {
-        const tier = Math.max(1, Number(entry.system.tier) || 1);
-        if (!groups.has(tier)) groups.set(tier, []);
-        const unlockCost = creationClassCost(entry.system, 1);
-        groups.get(tier).push({
-          ...entry,
-          tier,
-          unlockCost,
-          affordable: unlockCost <= s.expBudget,
-          selected: entry.id === s.classId,
-          roles: [entry.system.role1, entry.system.role2].filter(Boolean).join(" · "),
-          difficulty: Number(entry.system.difficulty) || 0,
-          requirements: requirementText(entry.system.requirements)
-        });
+      classViews.reduce((groups, entry) => {
+        if (!groups.has(entry.tier)) groups.set(entry.tier, []);
+        groups.get(entry.tier).push(entry);
         return groups;
       }, new Map()),
       ([tier, entries]) => ({
         tier,
         classes: entries.sort((a, b) => a.name.localeCompare(b.name)),
-        // Tier 1 is where nearly every character starts; the higher tiers
-        // stay folded until wanted, or while they hold the current pick.
-        open: tier === 1 || entries.some((entry) => entry.id === s.classId)
+        unlockedCount: entries.filter((entry) => entry.unlocked && !entry.locked).length,
+        // Tier 1 is where nearly every character starts. A higher tier opens
+        // once it holds a pick, or once the picks have unlocked something in it.
+        open: tier === 1 || entries.some((entry) => entry.selected || (entry.unlocked && !entry.locked))
       })
     ).sort((a, b) => a.tier - b.tier);
-    const selectedClassView = classGroups.flatMap((group) => group.classes)
-      .find((entry) => entry.selected) ?? null;
-    const classLevel = normalizeClassLevel(s.classLevel);
-    const classCost = selectedClass ? creationClassCost(selectedClass.system, classLevel) : 0;
-    const classLevels = Array.from({ length: p.maxClassLevel }, (_, index) => {
-      const level = index + 1;
-      const cost = selectedClass ? creationClassCost(selectedClass.system, level) : 0;
-      return { level, cost, affordable: cost <= s.expBudget };
-    });
+    const classPicksView = s.classPicks
+      .map((pick) => classViews.find((entry) => entry.id === pick.id))
+      .filter(Boolean);
+    const classRequirementsMet = classPicksView.every((entry) => entry.requirementsMet);
     const statsComplete =
       Object.keys(s.mainAssign).length === 4 && Object.keys(s.subAssign).length === 5;
     const raceComplete = !!selectedRace &&
@@ -471,7 +545,8 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       (s.raceMode !== "hybrid" || (hybridValidation?.valid && !!selectedHybridBreakthrough));
     const creationChecks = [
       { key: "race", step: "race", label: game.i18n.localize("LYRIAN.Creation.Check.Race"), complete: raceComplete },
-      { key: "classes", step: "classes", label: game.i18n.localize("LYRIAN.Creation.Check.Classes"), complete: !!selectedClass && classCost <= s.expBudget },
+      { key: "classes", step: "classes", label: game.i18n.localize("LYRIAN.Creation.Check.Classes"), complete: classPicksView.length > 0 && classCost <= s.expBudget },
+      { key: "classRequirements", step: "classes", label: game.i18n.localize("LYRIAN.Creation.Check.ClassRequirements"), complete: classRequirementsMet },
       { key: "breakthroughs", step: "breakthroughs", label: game.i18n.localize("LYRIAN.Creation.Check.Breakthroughs"), complete: breakthroughExpLeft >= 0 },
       { key: "stats", step: "stats", label: game.i18n.localize("LYRIAN.Creation.Check.Stats"), complete: statsComplete },
       { key: "skills", step: "stats", label: game.i18n.localize("LYRIAN.Creation.Check.Skills"), complete: skillsComplete },
@@ -489,7 +564,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         (id === "equipment" && equipmentClimLeft < 0);
       const complete = {
         race: raceComplete,
-        classes: checkFor("classes"),
+        classes: checkFor("classes") && classRequirementsMet,
         stats: statsComplete && skillsComplete,
         review: creationReady
       }[id] ?? false;
@@ -565,12 +640,9 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       subStatChoices: Object.entries(LYRIAN.subStats).map(([key, label]) => ({ key, label: game.i18n.localize(label) })),
       classes,
       classGroups,
-      selectedClass,
-      selectedClassView,
-      classLevel,
-      classLevels,
+      classPicks: classPicksView,
       classCost,
-      classExpLeft: s.expBudget - classCost,
+      classExpLeft,
       creationChecks,
       creationReady,
       breakthroughs,
@@ -615,6 +687,29 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
   _preSyncPartState(partId, newElement, priorElement, state) {
     super._preSyncPartState?.(partId, newElement, priorElement, state);
     this.#scrollOffsets ??= captureScroll(this.element);
+    this.#anchorOffset ??= measureAnchor(this.element, this.#anchorKey);
+  }
+
+  /** The row the player last pressed, and its distance from the scroller top. */
+  #anchorKey = null;
+  #anchorOffset = null;
+
+  /** @override Note which row each click or key press belongs to. */
+  _onFirstRender(context, options) {
+    super._onFirstRender?.(context, options);
+    const note = (event) => {
+      this.#anchorKey = event.target?.closest?.("[data-anchor]")?.dataset.anchor ?? null;
+      // A section opened by the template's default, not by a click, may never
+      // have been recorded; record it now so the re-render cannot fold it
+      // shut under the row being pressed.
+      const section = event.target?.closest?.("details[data-detail-key]");
+      if (section?.open && !event.target.closest("summary")) {
+        this.openDetails.set(section.dataset.detailKey, true);
+      }
+    };
+    // Capture phase, so it is noted before the action or change re-renders.
+    this.element.addEventListener("pointerdown", note, true);
+    this.element.addEventListener("keydown", note, true);
   }
 
   /** Offsets held between the pre-sync capture and the post-render restore. */
@@ -624,7 +719,11 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
   _onRender(context, options) {
     this.#onRenderSearch(context, options);
     restoreScroll(this.element, this.#scrollOffsets);
+    // Then pin the pressed row in place, since the content above it may have
+    // grown or shrunk; the restored offset stays as the fallback.
+    restoreAnchor(this.element, this.#anchorKey, this.#anchorOffset);
     this.#scrollOffsets = null;
+    this.#anchorOffset = null;
   }
 
   /**
@@ -705,6 +804,36 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     }
   }
 
+  /**
+   * Check every class's requirement against the classes, breakthroughs and
+   * races chosen so far. The full pass reads ~190 requirements, so the result
+   * is reused until one of those three choices changes; a skill +/- or an
+   * equipment pick re-renders without re-checking.
+   */
+  _classRequirementStates(classes, chosen, { breakthroughs = [], races = [] } = {}) {
+    const key = JSON.stringify([classes.length, chosen]);
+    if (this.#requirementCache?.key === key) return this.#requirementCache.states;
+    const catalog = {
+      classes: classes.map((entry) => ({ name: entry.name, tier: Number(entry.system.tier) || 1 })),
+      breakthroughs: breakthroughs.map((entry) => entry.name),
+      races: races.map((entry) => entry.name)
+    };
+    const states = new Map(classes.map((entry) => [entry.id, classRequirementState(
+      evaluateRequirement(entry.system.requirements, {
+        atCharacterCreation: true,
+        catalog,
+        // A class cannot be its own prerequisite.
+        actor: { ...chosen, classes: chosen.classes.filter((pick) => pick.name !== entry.name) }
+      }),
+      entry.system.requirements
+    )]));
+    this.#requirementCache = { key, states };
+    return states;
+  }
+
+  /** The last requirement pass, keyed by what it was checked against. */
+  #requirementCache = null;
+
   /* -------------------------------------------- */
 
   /** Read a compendium's index; returns [] when the pack has no content yet. */
@@ -741,8 +870,10 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
   #showStep(step) {
     if (!CREATION_STEPS.includes(step)) return;
     this.creationState.step = step;
-    // An empty capture makes _preSyncPartState skip reading the old offset.
+    // An empty capture makes _preSyncPartState skip reading the old offset,
+    // and a new step has no row to keep in place.
     this.#scrollOffsets = {};
+    this.#anchorKey = null;
     this.render();
   }
 
@@ -840,14 +971,14 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     this.creationState.raceMainChoice = "";
     this.creationState.raceSubChoice = "";
     this.creationState.raceVariant = "";
-    this.creationState.classId = null;
-    this.creationState.classLevel = 1;
+    this.creationState.classPicks = [];
     this.creationState.breakthroughIds = [];
     this.creationState.equipmentIds = [];
     // The view starts over as well: a "Chosen" filter left on would show an
     // empty list straight after the reset.
     this.searchQueries = { classes: "", breakthroughs: "", equipment: "" };
     this.pickFilters = {
+      classes: { show: "all" },
       breakthroughs: { show: "all" },
       equipment: { category: "all", show: "all" }
     };
@@ -875,10 +1006,10 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const racePack = game.packs.get("lyrian-chronicles.races");
     const classPack = game.packs.get("lyrian-chronicles.classes");
     const breakthroughPack = game.packs.get("lyrian-chronicles.breakthroughs");
-    const [primaryDoc, ancestryDoc, classDoc, hybridBreakthroughDoc, breakthroughDocs, equipmentDocs] = await Promise.all([
+    const [primaryDoc, ancestryDoc, classDocs, hybridBreakthroughDoc, breakthroughDocs, equipmentDocs] = await Promise.all([
       s.raceId ? racePack?.getDocument(s.raceId) : null,
       s.ancestryId ? racePack?.getDocument(s.ancestryId) : null,
-      s.classId ? classPack?.getDocument(s.classId) : null,
+      Promise.all(s.classPicks.map((pick) => classPack?.getDocument(pick.id))),
       s.raceMode === "hybrid" && s.hybridBreakthroughId
         ? breakthroughPack?.getDocument(s.hybridBreakthroughId)
         : null,
@@ -890,7 +1021,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         return game.packs.get(`lyrian-chronicles.${packName}`)?.getDocument(id);
       }))
     ]);
-    if (!primaryDoc || !classDoc || (s.ancestryId && !ancestryDoc) ||
+    if (!primaryDoc || !classDocs.length || classDocs.some((doc) => !doc) || (s.ancestryId && !ancestryDoc) ||
         breakthroughDocs.some((doc) => !doc) || equipmentDocs.some((doc) => !doc)) {
       return ui.notifications.warn(game.i18n.localize("LYRIAN.Creation.SourceMissing"));
     }
@@ -953,12 +1084,14 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       toCreate.push(ancestryData);
     }
 
-    await reconcileWizardClass({
-      actorItems: actor.items,
-      classDoc,
-      classLevel: s.classLevel,
-      toCreate
-    });
+    for (const [index, classDoc] of classDocs.entries()) {
+      await reconcileWizardClass({
+        actorItems: actor.items,
+        classDoc,
+        classLevel: s.classPicks[index].level,
+        toCreate
+      });
+    }
 
     for (const doc of breakthroughDocs) {
       const alreadyOwned = actor.items.find(
