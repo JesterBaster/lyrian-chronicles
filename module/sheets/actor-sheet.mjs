@@ -862,6 +862,12 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       // to be listed on a crafting project or dragged onto a real target later.
     }
 
+    // An item already on this sheet, dragged and dropped back onto it, is only
+    // being re-ordered. Core sorts it; none of what follows (converting
+    // equipment, charging EXP for a class or breakthrough) may run again, and
+    // the sort hands back the siblings it moved, not a new item.
+    if (item.parent === this.document) return super._onDropItem(event, item);
+
     const result = await super._onDropItem(event, item);
     const owned = Array.isArray(result) ? result[0] : result;
     if (!owned) return result;

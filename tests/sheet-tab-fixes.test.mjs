@@ -132,3 +132,12 @@ test("the creation wizard opens once per character", () => {
   assert.match(wizard, /app instanceof LyrianCharacterCreation && app\.actor === actor && app\.rendered/);
   assert.match(wizard, /id: `lyrian-character-creation-\$\{actor\.id\}`/);
 });
+
+test("an item dropped back onto its own sheet is only sorted", () => {
+  const start = SHEET.indexOf("async _onDropItem(event, item)");
+  const guard = SHEET.indexOf("if (item.parent === this.document) return super._onDropItem(event, item);", start);
+  const main = SHEET.indexOf("const result = await super._onDropItem(event, item);", start);
+  assert.ok(guard > start && guard < main, "the same-sheet guard runs before the post-drop handling");
+  // A stock Mod dropped onto its host still installs: that branch comes first.
+  assert.ok(SHEET.indexOf("return this.#installMod(event, item);", start) < guard);
+});
