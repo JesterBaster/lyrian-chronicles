@@ -69,9 +69,11 @@ export function breakthroughProfile(entry = {}, {
 } = {}) {
   const requirements = requirementText(entry.system?.requirements);
   const cost = Number(entry.system?.expCost) || 0;
-  // Racial breakthroughs carry the race in their name, "Become Fire
-  // (Salamander)", and in their requirement; either is enough.
-  const races = racesMentioned(`${requirements} ${entry.name ?? ""}`, raceNames, raceFamilies);
+  // Racial breakthroughs carry the race in a bracketed name suffix, "Become
+  // Fire (Salamander)", and in their requirement; either is enough. Only the
+  // suffix counts, so "Slime Summoner" is not read as a Slimefolk pick.
+  const suffixes = [...String(entry.name ?? "").matchAll(/\(([^)]*)\)/g)].map((match) => match[1]);
+  const races = racesMentioned([requirements, ...suffixes].join(" "), raceNames, raceFamilies);
   const mine = new Set(characterRaces.filter(Boolean).map((name) => name.toLowerCase()));
   const forYou = races.some((name) => mine.has(name.toLowerCase()));
   const racial = races.length > 0;
@@ -82,7 +84,10 @@ export function breakthroughProfile(entry = {}, {
     races,
     forYou,
     group: racial ? (forYou ? "yours" : "other") : "general",
-    creationOnly: /character creation/i.test(requirements),
+    // "At character creation or after being killed by a vampire" can still
+    // be taken later, so it is not now-or-never.
+    creationOnly: /character creation/i.test(requirements) &&
+      !/character creation,? or\b/i.test(requirements),
     gmApproval: /gm approval|\(restricted\)/i.test(`${requirements} ${entry.name ?? ""}`),
     affordable: cost <= expLeft
   };
