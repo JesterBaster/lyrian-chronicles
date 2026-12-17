@@ -103,3 +103,93 @@ export function installedModFlag(mod, target) {
     sourceUuid: mod.uuid ?? ""
   };
 }
+
+function installedFlagOf(item) {
+  return item?.getFlag?.(SYSTEM_ID, "installedMod")
+    ?? item?.flags?.[SYSTEM_ID]?.installedMod
+    ?? null;
+}
+
+/** The slots a Mod's slot text names: "A", "B", "Frame", "C", or "A, Frame". */
+export function modSlotsOf(text) {
+  return String(text ?? "")
+    .split(/\s*(?:,|\/|&|\band\b)\s*/i)
+    .map((slot) => slot.trim())
+    .filter(Boolean);
+}
+
+/**
+ * The first slot `wanted` needs that one of `taken` already fills, or null.
+ * An item has one A, one B and one Frame slot. C slots come from artifice
+ * parts and an artifice can have several, so they never clash here.
+ */
+export function sharedExclusiveSlot(wanted, taken = []) {
+  const needs = modSlotsOf(wanted).filter((slot) => slot.toLowerCase() !== "c");
+  for (const text of taken) {
+    for (const slot of modSlotsOf(text)) {
+      const clash = needs.find((need) => need.toLowerCase() === slot.toLowerCase());
+      if (clash) return clash;
+    }
+  }
+  return null;
+}
+
+/** The Mod already installed on `target` in a slot `mod` needs, or null. */
+export function modInSlot(mod, target, items) {
+  if (!target) return null;
+  for (const item of Array.from(items ?? [])) {
+    const flag = installedFlagOf(item);
+    if (flag?.targetItemId !== target.id) continue;
+    const slot = sharedExclusiveSlot(mod?.system?.modSlot, [flag.slot]);
+    if (slot) return { item, slot };
+  }
+  return null;
+}
+
+/** The Mods installed on one owned item. */
+export function modsInstalledOn(hostId, items) {
+  return Array.from(items ?? []).filter((item) => installedFlagOf(item)?.targetItemId === hostId);
+}
+
+/**
+ * Item data that puts an installed Mod back in the Mod Stock as a real Mod.
+ *
+ * The installed copy is Gear, which has no craftingType, slot or target list,
+ * so on its own it can never be installed again. `source` is the Mod's
+ * compendium entry when it can still be found; otherwise the Mod is rebuilt
+ * from what the install flag recorded.
+ */
+export function stockModData(installed, source = null) {
+  const data = typeof installed?.toObject === "function" ? installed.toObject() : (installed ?? {});
+  const flag = installedFlagOf(installed) ?? {};
+  const base = source ? structuredClone(source) : {};
+  const system = source
+    ? { ...(base.system ?? {}) }
+    : {
+      description: data.system?.description ?? "",
+      source: data.system?.source ?? "",
+      sourceUrl: data.system?.sourceUrl ?? "",
+      sourceHash: data.system?.sourceHash ?? "",
+      rulebookVersion: data.system?.rulebookVersion ?? "",
+      stableId: flag.stableId || data.system?.stableId || "",
+      relationships: data.system?.relationships ?? {},
+      subType: "Mod"
+    };
+  system.category = "Crafting Mods";
+  system.modSlot ||= flag.slot ?? "";
+  system.craftingType ||= flag.craftingType ?? "";
+  if (!system.compatibleTargets?.length) system.compatibleTargets = [...(flag.compatibleTargets ?? [])];
+  system.quantity = 1;
+  const flags = structuredClone(data.flags ?? {});
+  if (flags[SYSTEM_ID]) {
+    delete flags[SYSTEM_ID].installedMod;
+    delete flags[SYSTEM_ID].officialEquipment;
+  }
+  return {
+    name: data.name || base.name || "",
+    type: "equipment",
+    img: data.img || base.img,
+    system,
+    flags
+  };
+}
