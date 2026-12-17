@@ -361,9 +361,15 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     context.craftingProjects = context.craftingProjects.map((project, projectRow) => {
       const status = craftStatus(project);
       const fitted = new Set((project.installedMods ?? []).map((mod) => mod.itemId));
+      // Once the first die is rolled the materials are paid and the craft is
+      // under way: its target, dice, tools, materials and output stay as they
+      // were until it is restarted.
+      const started = (project.diceSpent ?? 0) > 0;
       return {
         ...project,
         status,
+        started,
+        fieldsLocked: started || !this._mayEditProjects(),
         actions: craftActionOptions(project).map((action) => ({
           ...action,
           label: game.i18n.localize(`LYRIAN.Craft.Action.${action.key}`),
@@ -784,6 +790,15 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const index = Number(projectRow.dataset.projectIndex);
       const projects = this._readCraftingProjects();
       if (!projects[index]) return null;
+      // Once dice are spent the craft is making what it started with, so a
+      // cheap target can't be paid for and an expensive one finished. The one
+      // exception is an output that no longer exists (deleted or sold): the
+      // craft could never be ended without picking a new one.
+      if ((projects[index].diceSpent ?? 0) > 0
+        && !(projects[index].outputUuid && !(await this.#resolvesUuid(projects[index].outputUuid)))) {
+        ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.CraftOutputLocked"));
+        return null;
+      }
       projects[index].outputUuid = item.uuid;
       projects[index].outputName = item.name;
       projects[index].completed = false;
@@ -1196,6 +1211,15 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    * Whether this user may author crafting projects.
    * Hiding the controls is presentation; this is what actually holds.
    */
+  /** Whether a UUID still points at a document. */
+  async #resolvesUuid(uuid) {
+    try {
+      return Boolean(await fromUuid(uuid));
+    } catch {
+      return false;
+    }
+  }
+
   _mayEditProjects() {
     return game.user.isGM
       || game.settings.get("lyrian-chronicles", "craftingPlayerProjects");
@@ -1222,6 +1246,14 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         row.querySelectorAll("[data-crafting-mod]"),
         (modRow) => ({ itemId: modRow.querySelector("[data-mod-item]")?.value ?? "" })
       );
+      // A craft under way keeps the settings it started with (see fieldsLocked).
+      if ((current.diceSpent ?? 0) > 0) {
+        return normalizeCraftProject({
+          ...current,
+          name: row.querySelector("[data-project-name]")?.value ?? current.name,
+          mods
+        });
+      }
       return normalizeCraftProject({
         ...current,
         name: row.querySelector("[data-project-name]")?.value ?? current.name,
@@ -1309,9 +1341,12 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    */
   static async #onCraftAction(event, target) {
     const index = Number(target.dataset.projectIndex);
-    await this.document.update({
-      "system.crafting.projects": this._readCraftingProjects()
-    });
+    // Flush unsaved edits first, but only for someone allowed to make them.
+    if (this._mayEditProjects()) {
+      await this.document.update({
+        "system.crafting.projects": this._readCraftingProjects()
+      });
+    }
     await this.document.craftAction(index, target.dataset.craftAction);
   }
 

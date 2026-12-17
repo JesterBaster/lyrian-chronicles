@@ -71,7 +71,9 @@ test("crafting spends the Mods it forges in", () => {
   // the stock is consumed — leaving it behind let one Mod be forged into an
   // unlimited number of items.
   assert.match(ACTOR, /deleteEmbeddedDocuments\("Item", paid\.map\(\(mod\) => mod\.id\)\)/);
-  assert.match(ACTOR, /\(project\.installedMods \?\? \[\]\)[\s\S]{0,200}isCompatibleModTarget/);
+  assert.match(ACTOR, /\(project\.installedMods \?\? \[\]\)[\s\S]{0,200}_craftModFits\(mod, outputData, stockName\)/);
+  // The fit check is the shared compatibility rule, also tried under the stock name.
+  assert.match(ACTOR, /_craftModFits\(mod, target, stockName = ""\) \{[\s\S]{0,300}isCompatibleModTarget\(mod, \{ \.\.\.target, name: stockName \}\)/);
 });
 
 /* -------------------------------------------- */
@@ -141,10 +143,10 @@ test("an incompatible Mod is refused while the player can still choose again", (
   assert.notEqual(start, -1, "the install step is missing");
   const body = ACTOR.slice(start, ACTOR.indexOf("\n  /**", start));
 
-  assert.match(body, /isCompatibleModTarget\(mod, target\)/);
+  assert.match(body, /_craftModFits\(mod, target, stockName\)/);
   assert.match(body, /LYRIAN\.Warn\.CraftModIncompatible/);
   assert.ok(
-    body.indexOf("isCompatibleModTarget") < body.indexOf("installCraftMod("),
+    body.indexOf("_craftModFits") < body.indexOf("installCraftMod("),
     "compatibility is settled before any points are charged"
   );
 });

@@ -22,7 +22,8 @@ export function normalizeCraftProject(project = {}) {
     name: String(project.name ?? ""),
     skill: String(project.skill ?? "blacksmith"),
     requiredPoints: Math.max(0, whole(required, 30)),
-    craftingDice: Math.max(0, whole(project.craftingDice, 4)),
+    // "By default, when you initiate crafting you are given 5 Crafting Dice."
+    craftingDice: Math.max(0, whole(project.craftingDice, 5)),
     // A crafting tool's two bonuses: one on every crafting roll, one applied
     // once when the craft is settled. Signed, because a GM may want a penalty.
     diceBonus: whole(project.diceBonus, 0),

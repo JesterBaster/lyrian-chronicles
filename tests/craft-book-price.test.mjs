@@ -38,7 +38,7 @@ test("every craftable the system ships states its own crafting cost", () => {
 
 test("dropping a base item sets the project's target from it", () => {
   const start = SHEET.indexOf("async _onDropItem(event, item)");
-  const drop = SHEET.slice(start, start + 1600);
+  const drop = SHEET.slice(start, start + 2400);
   assert.ok(start >= 0, "the drop handler is missing");
 
   assert.match(drop, /Number\(item\.system\?\.craftingPoints\)/);
@@ -158,10 +158,10 @@ test("naming a craft does not cost it its type", () => {
   assert.match(helper, /converted\.name = data\.name;/, "the chosen label survives");
 
   // Both callers hand it the stock name when the project copies a base.
-  const calls = [...ACTOR.matchAll(/_craftOutputItem\(\s*(?:outputPlan|plan)\.data,/g)];
+  const calls = [...ACTOR.matchAll(/_craftOutputItem\(\s*(?:outputPlan|plan)\.data, stockName\)/g)];
   assert.equal(calls.length, 2, "resolve and the mod pre-check must both pass it");
   assert.equal(
-    [...ACTOR.matchAll(/fromBase \? base\?\.name : ""/g)].length, 2,
+    [...ACTOR.matchAll(/const stockName = (?:outputPlan|plan)\.fromBase \? base\?\.name : "";/g)].length, 2,
     "and both must read it off the linked base"
   );
 

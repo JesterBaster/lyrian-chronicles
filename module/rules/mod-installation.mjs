@@ -25,6 +25,17 @@ export function normalizeModTargetName(value) {
 }
 
 function targetAliases(item) {
+  const official = item?.getFlag?.(SYSTEM_ID, "officialEquipment")
+    ?? item?.flags?.[SYSTEM_ID]?.officialEquipment;
+  const stockName = official?.sourceName;
+  // A renamed official item answers to its stock name as well.
+  if (stockName && stockName !== item?.name) {
+    return new Set([...nameAliases(item), ...nameAliases({ ...item, name: stockName })]);
+  }
+  return nameAliases(item);
+}
+
+function nameAliases(item) {
   const aliases = new Set([normalizeModTargetName(item?.name)]);
   if (/^cannon \(two-handed\)$/i.test(item?.name ?? "")) {
     aliases.add(normalizeModTargetName("Cannon"));

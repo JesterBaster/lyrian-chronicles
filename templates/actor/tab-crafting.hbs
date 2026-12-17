@@ -38,10 +38,11 @@
           {{/if}}
         </header>
 
+        {{#if project.started}}{{#unless project.status.finished}}<p class="lyr-note">{{localize "LYRIAN.Hint.CraftLocked"}}</p>{{/unless}}{{/if}}
         <div class="lyr-craft-project__check">
           <label>
             <span>{{localize "LYRIAN.Craft.ArtisanSkill"}}</span>
-            <select data-crafting-field data-project-skill {{#unless @root.canEditProjects}}disabled{{/unless}}>
+            <select data-crafting-field data-project-skill {{#if project.fieldsLocked}}disabled{{/if}}>
               {{#each @root.artisanList as |skill|}}
                 <option value="{{skill.key}}" {{#if (eq skill.key project.skill)}}selected{{/if}}>{{skill.label}}</option>
               {{/each}}
@@ -51,37 +52,37 @@
             <span>{{localize "LYRIAN.Craft.RequiredPoints"}}</span>
             <input type="number" data-crafting-field data-project-required value="{{project.requiredPoints}}"
                    min="0" step="1" list="lyrian-craft-difficulties"
-                   {{#unless @root.canEditProjects}}disabled{{/unless}} />
+                   {{#if project.fieldsLocked}}disabled{{/if}} />
           </label>
           <label>
             <span>{{localize "LYRIAN.Craft.CraftingDice"}}</span>
             <input type="number" data-crafting-field data-project-dice value="{{project.craftingDice}}"
-                   min="0" step="1" {{#unless @root.canEditProjects}}disabled{{/unless}} />
+                   min="0" step="1" {{#if project.fieldsLocked}}disabled{{/if}} />
           </label>
           <label title="{{localize "LYRIAN.Hint.CraftDiceBonus"}}">
             <span>{{localize "LYRIAN.Craft.DiceBonus"}}</span>
             <input type="number" data-crafting-field data-project-dice-bonus value="{{project.diceBonus}}"
-                   step="1" {{#unless @root.canEditProjects}}disabled{{/unless}} />
+                   step="1" {{#if project.fieldsLocked}}disabled{{/if}} />
           </label>
           <label title="{{localize "LYRIAN.Hint.CraftFinishBonus"}}">
             <span>{{localize "LYRIAN.Craft.FinishBonus"}}</span>
             <input type="number" data-crafting-field data-project-finish-bonus value="{{project.finishBonus}}"
-                   step="1" {{#unless @root.canEditProjects}}disabled{{/unless}} />
+                   step="1" {{#if project.fieldsLocked}}disabled{{/if}} />
           </label>
         </div>
 
         <div class="lyr-craft-project__materials">
           <div class="lyr-section-head">
             <h3>{{localize "LYRIAN.UI.Materials"}}</h3>
-            {{#if @root.canEditProjects}}
+            {{#if @root.canEditProjects}}{{#unless project.started}}
               <button type="button" data-action="addProjectMaterial" data-project-index="{{projectIndex}}">
                 <i class="fa-solid fa-plus"></i> {{localize "LYRIAN.Craft.AddMaterial"}}
               </button>
-            {{/if}}
+            {{/unless}}{{/if}}
           </div>
           {{#each project.materials as |material materialIndex|}}
             <div class="lyr-craft-material" data-crafting-material data-material-index="{{materialIndex}}">
-              <select data-crafting-field data-material-item {{#unless @root.canEditProjects}}disabled{{/unless}}>
+              <select data-crafting-field data-material-item {{#if project.fieldsLocked}}disabled{{/if}}>
                 <option value="">{{localize "LYRIAN.Craft.ChooseMaterial"}}</option>
                 {{#each @root.craftingMaterialOptions as |option|}}
                   <option value="{{option.id}}" {{#if (eq option.id material.itemId)}}selected{{/if}}>
@@ -91,14 +92,14 @@
               </select>
               <input type="number" data-crafting-field data-material-quantity value="{{material.quantity}}"
                      min="0" step="1" title="{{localize "LYRIAN.UI.Quantity"}}"
-                     {{#unless @root.canEditProjects}}disabled{{/unless}} />
-              {{#if @root.canEditProjects}}
+                     {{#if project.fieldsLocked}}disabled{{/if}} />
+              {{#if @root.canEditProjects}}{{#unless project.started}}
                 <button type="button" class="lyr-icon" data-action="removeProjectMaterial"
                         data-project-index="{{projectIndex}}" data-material-index="{{materialIndex}}"
                         title="{{localize "LYRIAN.Action.Remove"}}">
                   <i class="fa-solid fa-xmark"></i>
                 </button>
-              {{/if}}
+              {{/unless}}{{/if}}
             </div>
           {{else}}
             <p class="lyr-note">{{localize "LYRIAN.Craft.NoMaterials"}}</p>
@@ -148,19 +149,19 @@
               <span class="lyr-note">{{localize "LYRIAN.Craft.DropOutput"}}</span>
             {{/if}}
           </div>
-          {{#if @root.canEditProjects}}
+          {{#if @root.canEditProjects}}{{#unless project.started}}
             <button type="button" class="lyr-icon" data-action="setProjectOutput"
                     data-project-index="{{projectIndex}}" title="{{localize "LYRIAN.Craft.ClearOutput"}}">
               <i class="fa-solid fa-xmark"></i>
             </button>
-          {{/if}}
+          {{/unless}}{{/if}}
         </div>
 
         <div class="lyr-craft-project__custom">
           <label>
             <span>{{localize "LYRIAN.Craft.CustomType"}}</span>
             <select data-crafting-field data-project-custom-type
-                    {{#unless @root.canEditProjects}}disabled{{/unless}}>
+                    {{#if project.fieldsLocked}}disabled{{/if}}>
               <option value="">{{localize "LYRIAN.Craft.CustomTypeNone"}}</option>
               {{#each @root.craftingOutputTypes as |type|}}
                 <option value="{{type.key}}" {{#if (eq type.key project.customType)}}selected{{/if}}>
@@ -174,7 +175,7 @@
             <input type="text" data-crafting-field data-project-custom-name
                    value="{{project.customName}}"
                    placeholder="{{localize "LYRIAN.Craft.CustomNamePlaceholder"}}"
-                   {{#unless @root.canEditProjects}}disabled{{/unless}} />
+                   {{#if project.fieldsLocked}}disabled{{/if}} />
           </label>
           <p class="lyr-note">{{localize "LYRIAN.Hint.CraftCustom"}}</p>
         </div>
@@ -232,7 +233,8 @@
                 {{localize "LYRIAN.Craft.Restart"}}
               </button>
               <p class="lyr-note">{{localize "LYRIAN.Hint.CraftRestart"}}</p>
-            {{else}}
+            {{else if project.started}}
+              {{#unless project.status.diceRemaining}}<p class="lyr-note">{{localize "LYRIAN.Hint.CraftOutOfDice"}}</p>{{/unless}}
               <button type="button" class="lyr-craft-attempt" data-action="endCraft"
                       data-project-index="{{projectIndex}}">
                 <i class="fa-solid fa-hammer"></i>
