@@ -20,6 +20,13 @@
         <label class="lyr-inline">{{localize "LYRIAN.UI.ExpReward"}}
           <input type="number" name="system.details.expReward" value="{{system.details.expReward}}" />
         </label>
+        {{#if sharing}}
+          <button type="button" class="lyr-share-btn" data-action="shareSheet"
+                  title="{{localize "LYRIAN.Share.Button"}}">
+            <i class="fa-solid {{#if sharing.visible}}fa-eye{{else}}fa-eye-slash{{/if}}"></i>
+            <span>{{#if sharing.everyone}}{{localize "LYRIAN.Share.StatusEveryone"}}{{else if sharing.viewers}}{{localize "LYRIAN.Share.StatusSome" players=sharing.viewers}}{{else}}{{localize "LYRIAN.Share.StatusHidden"}}{{/if}}</span>
+          </button>
+        {{/if}}
         {{#if system.source.url}}
           <a class="lyr-source-link" href="{{system.source.url}}" target="_blank" rel="noopener" title="{{localize "LYRIAN.Action.OpenOfficialMonster"}}">
             <i class="fa-solid fa-arrow-up-right-from-square"></i><span>{{localize "LYRIAN.UI.OfficialSource"}}</span>

@@ -28,6 +28,19 @@ import { modEffectSummary } from "../rules/mod-effects.mjs";
 import { isHeaderOnlyRender } from "../rules/sheet-refresh.mjs";
 import { duplicatesOwnedAbility, withoutGranted } from "../rules/ability-sections.mjs";
 import { captureScroll, restoreScroll } from "../rules/scroll-state.mjs";
+import {
+  sharedWithEveryone,
+  sharingRows,
+  sharingUpdate,
+  viewerNames
+} from "../rules/sheet-sharing.mjs";
+
+/**
+ * On a sheet the reader may only view, these controls still work: switching
+ * tab, opening an item to read it, and posting it to chat. Everything else
+ * that would act for the actor is switched off.
+ */
+const READONLY_ALLOWED = '[data-action="tab"], [data-action="editItem"], [data-action="postItem"]';
 import { withCollapsed } from "../rules/collapsible.mjs";
 import { weaponsDisplacedBy } from "../rules/weapon-slots.mjs";
 import { pendingDualWieldWeaponId } from "../rules/dual-wield.mjs";
@@ -96,6 +109,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       exportCharacter: LyrianActorSheet.#onExportCharacter,
       importCharacter: LyrianActorSheet.#onImportCharacter,
       openTrade: LyrianActorSheet.#onOpenTrade,
+      shareSheet: LyrianActorSheet.#onShareSheet,
       addProject: LyrianActorSheet.#onAddProject,
       removeProject: LyrianActorSheet.#onRemoveProject,
       addProjectMaterial: LyrianActorSheet.#onAddProjectMaterial,
@@ -123,7 +137,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     crafting: { template: "systems/lyrian-chronicles/templates/actor/tab-crafting.hbs" },
     progression: { template: "systems/lyrian-chronicles/templates/actor/tab-progression.hbs" },
     biography: { template: "systems/lyrian-chronicles/templates/actor/tab-biography.hbs" },
-    setup: { template: "systems/lyrian-chronicles/templates/actor/tab-setup.hbs" }
+    setup: { template: "systems/lyrian-chronicles/templates/actor/tab-setup.hbs" },
+    limited: { template: "systems/lyrian-chronicles/templates/actor/limited.hbs" }
   };
 
   /** @override */
@@ -149,6 +164,9 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /** @override */
   _configureRenderParts(options) {
     const parts = super._configureRenderParts(options);
+    // Limited access shows who this is, and nothing of their stats or notes.
+    if (this.document.limited) return { limited: parts.limited };
+    delete parts.limited;
     // NPCs have no skill sheet or interlude bookkeeping.
     if (this.document.type === "npc" || this.document.type === "monster") {
       delete parts.skills;
@@ -191,6 +209,13 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     context.editable = this.isEditable;
     context.isGM = game.user.isGM;
     context.systemFields = actor.system.schema.fields;
+    if (context.isNPC && context.isGM) {
+      const users = game.users?.contents ?? [];
+      const levels = globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS;
+      const everyone = sharedWithEveryone(actor.ownership, levels);
+      const viewers = viewerNames(actor.ownership, users, levels).join(", ");
+      context.sharing = { everyone, viewers, visible: everyone || Boolean(viewers) };
+    }
 
     // Resource updates repaint only the persistent header. Avoid enriching
     // biography fields and rebuilding every item/skill bucket for four numbers.
@@ -647,6 +672,16 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   _onRender(context, options) {
     super._onRender?.(context, options);
+
+    // A reader with view-only access (a monster the GM shared, another
+    // player's character) can read every tab but act on nothing.
+    this.element.classList.toggle("is-readonly", !this.isEditable);
+    if (!this.isEditable) {
+      for (const control of this.element.querySelectorAll("input, select, textarea, button")) {
+        if (control.closest(".window-header") || control.matches(READONLY_ALLOWED)) continue;
+        control.disabled = true;
+      }
+    }
 
     // Remember which sections the reader folded away. Stored on the User, so
     // two players viewing one sheet do not overwrite each other's view.
@@ -1544,6 +1579,60 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /** Offer a trade from this actor to another. */
+  /**
+   * Let the GM choose which players may view this monster or NPC. Viewing is
+   * Foundry's Observer level: the sheet opens read-only for them.
+   */
+  static async #onShareSheet() {
+    if (!game.user.isGM) return;
+    const actor = this.document;
+    const levels = globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS;
+    const users = game.users?.contents ?? [];
+    const rows = sharingRows(actor.ownership, users, levels);
+    if (!rows.length) return ui.notifications.info(game.i18n.localize("LYRIAN.Share.NoPlayers"));
+    const escape = (value) => foundry.utils.escapeHTML?.(String(value)) ??
+      Handlebars.escapeExpression(String(value));
+    const everyone = sharedWithEveryone(actor.ownership, levels);
+    const content = `
+      <p class="lyr-note">${game.i18n.format("LYRIAN.Share.Hint", { name: escape(actor.name) })}</p>
+      <label class="lyr-share-row lyr-share-row--all">
+        <input type="checkbox" name="everyone" ${everyone ? "checked" : ""} />
+        ${game.i18n.localize("LYRIAN.Share.Everyone")}
+      </label>
+      <fieldset class="lyr-share-list">
+        <legend>${game.i18n.localize("LYRIAN.Share.Players")}</legend>
+        ${rows.map((row) => `
+          <label class="lyr-share-row">
+            <input type="checkbox" name="viewer" value="${escape(row.id)}"
+              ${row.viewer ? "checked" : ""} ${row.owner ? "disabled" : ""} />
+            ${escape(row.name)}${row.owner ? ` <em>(${game.i18n.localize("LYRIAN.Share.Owner")})</em>` : ""}
+          </label>`).join("")}
+      </fieldset>`;
+    const choice = await foundry.applications.api.DialogV2.prompt({
+      window: { title: game.i18n.format("LYRIAN.Share.Title", { name: actor.name }) },
+      content,
+      ok: {
+        label: game.i18n.localize("LYRIAN.Share.Save"),
+        callback: (event, button) => ({
+          everyone: Boolean(button.form.elements.everyone?.checked),
+          viewers: Array.from(button.form.querySelectorAll('input[name="viewer"]:checked:not(:disabled)'))
+            .map((input) => input.value)
+        })
+      },
+      rejectClose: false
+    });
+    if (!choice) return;
+    const patch = sharingUpdate(actor.ownership, choice, users, levels);
+    if (!Object.keys(patch).length) return;
+    await actor.update({ ownership: patch });
+    const names = viewerNames(actor.ownership, users, levels);
+    ui.notifications.info(sharedWithEveryone(actor.ownership, levels)
+      ? game.i18n.format("LYRIAN.Share.DoneEveryone", { name: actor.name })
+      : names.length
+        ? game.i18n.format("LYRIAN.Share.Done", { name: actor.name, players: names.join(", ") })
+        : game.i18n.format("LYRIAN.Share.DoneHidden", { name: actor.name }));
+  }
+
   static async #onOpenTrade() {
     const { LyrianTradeOffer } = await import("../apps/trade-offer.mjs");
     new LyrianTradeOffer({ actor: this.document }).render(true);

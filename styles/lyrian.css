@@ -998,3 +998,28 @@
 @container lyrsheet (max-width: 560px) {
   .lyrian .lyr-trade__columns { grid-template-columns: 1fr; }
 }
+
+/* --------------------------------------------------------------------------
+   Sharing a monster or NPC sheet, and reading one you may only view
+   -------------------------------------------------------------------------- */
+
+.lyrian .lyr-share-btn {
+  display: inline-flex; align-items: center; gap: 0.3rem; width: auto; margin: 0;
+  padding: 0.1rem 0.5rem; font-size: 0.66rem; line-height: 1.4; border-radius: 999px;
+  background: var(--lyr-plate); border: 1px solid var(--lyr-rule); color: var(--lyr-ink-dim); cursor: pointer;
+}
+.lyrian .lyr-share-btn:hover { border-color: var(--lyr-gold); color: var(--lyr-gold-bright); }
+.lyrian .lyr-share-btn .fa-eye { color: var(--lyr-guard); }
+.lyr-share-list { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.4rem 0 0; }
+.lyr-share-row { display: flex; align-items: center; gap: 0.4rem; }
+.lyr-share-row--all { margin: 0.4rem 0; font-weight: 600; }
+
+/* View-only readers: steppers and action buttons are not there to press. */
+.lyrian.sheet.is-readonly .lyr-step { visibility: hidden; }
+.lyrian.sheet.is-readonly [data-action]:not([data-action="tab"]):not([data-action="editItem"]):not([data-action="postItem"]) {
+  pointer-events: none; cursor: default;
+}
+.lyrian.sheet.is-readonly button:disabled { opacity: 0.45; }
+
+.lyrian .lyr-limited { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 1.5rem; text-align: center; }
+.lyrian .lyr-limited .lyr-portrait { width: 160px; height: 160px; }
