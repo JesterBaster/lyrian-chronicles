@@ -110,18 +110,89 @@ test("malformed embedded entries are dropped and bad ids are left for Foundry to
   assert.deepEqual(plan.effects, []);
 });
 
-test("the sheet writes the actor before deleting anything, and keeps ids", () => {
+test("the sheet checks first, backs up, and writes the actor before deleting anything", () => {
   const sheet = readFileSync(new URL("../module/sheets/actor-sheet.mjs", import.meta.url), "utf8");
   const start = sheet.indexOf("static async #onImportCharacter");
-  const body = sheet.slice(start, sheet.indexOf("static #onOpenCharacterCreation", start));
-  const update = body.indexOf("actor.update(plan.update, { recursive: false, diff: false })");
+  const handler = sheet.slice(start, sheet.indexOf("static #onOpenCharacterCreation", start));
+  assert.match(handler, /if \(actor\.isToken\)/);
+  assert.ok(handler.indexOf("characterImportPlan(") < handler.indexOf("DialogV2.confirm"));
+  assert.ok(handler.indexOf("DialogV2.confirm") < handler.indexOf("saveCharacterFile(actor, { backup: true })"));
+  assert.ok(handler.indexOf("saveCharacterFile(actor, { backup: true })") < handler.indexOf("replaceCharacter(actor, plan"));
+  // This world's answered attack cards stay with the actor.
+  assert.match(handler, /resolvedAttacks = foundry\.utils\.deepClone\(answered\)/);
+  // A failure part way puts the character back.
+  assert.match(handler, /replaceCharacter\(actor, restorePlan\(previous\)/);
+
+  const replace = sheet.slice(sheet.indexOf("async function replaceCharacter"), sheet.indexOf("function restorePlan"));
+  const update = replace.indexOf("actor.update(plan.update, { ...options, recursive: false, diff: false })");
   assert.ok(update > 0);
-  assert.ok(body.indexOf("if (!updated)") > update);
-  assert.ok(update < body.indexOf("deleteEmbeddedDocuments"), "a refused update must leave the items alone");
-  assert.ok(body.indexOf("saveCharacterFile(actor, { backup: true })") < update, "the backup comes first");
-  assert.ok(body.indexOf("DialogV2.confirm") < body.indexOf("saveCharacterFile(actor"));
-  assert.match(body, /keepId: true, lyrianCharacterImport: true/);
+  assert.ok(replace.indexOf('if (!updated) return "refused"') > update);
+  assert.ok(update < replace.indexOf("deleteEmbeddedDocuments"), "a refused update must leave the items alone");
+  assert.match(replace, /keepId: true/);
+  assert.match(replace, /lyrianCharacterImport: \{ ambitionExp \}/);
+  assert.match(replace, /await actor\.syncProgressionFeatures/);
 
   const item = readFileSync(new URL("../module/documents/item.mjs", import.meta.url), "utf8");
   assert.match(item, /!options\.lyrianCharacterImport/);
+  const entry = readFileSync(new URL("../module/lyrian.mjs", import.meta.url), "utf8");
+  assert.match(entry, /if \(args\.at\(-2\)\?\.lyrianCharacterImport\) return;/);
+  const actor = readFileSync(new URL("../module/documents/actor.mjs", import.meta.url), "utf8");
+  assert.match(actor, /const baseline = imported \? importCapBaseline\(changes, imported\) : this\.system;/);
+  assert.match(actor, /const held = imported \? null : skyboundTrialViolation/);
+});
+
+test("version stamps are read from every place Foundry and we put them", () => {
+  assert.equal(exportedSystemVersion({ _stats: { exportSource: { systemVersion: "0.6.41" } } }), "0.6.41");
+  assert.equal(exportedSystemVersion({ _stats: { systemVersion: "0.6.45" } }), "0.6.45");
+  assert.equal(exportedSystemVersion({}), "");
+  const base = { name: "Mira", type: "character", system: {} };
+  const options = { targetType: "character", minVersion: "0.6.40", maxVersion: "0.6.56" };
+  assert.equal(characterImportPlan({ ...base, _stats: { exportSource: { systemVersion: "0.5.0" } } }, options).error, "TooOld");
+  assert.deepEqual(characterImportPlan({ ...base, _stats: { systemVersion: "0.7.0" } }, options),
+    { ok: false, error: "TooNew", version: "0.7.0" });
+  assert.equal(characterImportPlan({ ...base, _stats: { systemVersion: "0.6.56" } }, options).ok, true);
+});
+
+test("unknown item types, repeated ids and another world's art are handled before writing", () => {
+  const plan = (data, options = {}) => characterImportPlan(
+    { name: "Mira", type: "character", system: {}, ...data }, { targetType: "character", ...options });
+  assert.deepEqual(
+    plan({ items: [{ type: "weapon" }, { type: "hoverboard" }] }, { itemTypes: ["weapon", "armor"] }),
+    { ok: false, error: "UnknownItems", types: ["hoverboard"] });
+  const repeated = plan({ items: [
+    { _id: "same000000000001", type: "gear" }, { _id: "same000000000001", type: "gear" }
+  ] });
+  assert.deepEqual(repeated.items.map((item) => item._id), ["same000000000001", undefined]);
+  const art = plan({ img: "worlds/old/mira.webp", prototypeToken: { texture: { src: "worlds/old/t.webp" } } },
+    { worldId: "new" });
+  assert.equal(art.update.img, undefined);
+  assert.equal(art.tokenUpdate["prototypeToken.texture.src"], undefined);
+  const shared = plan({ img: "systems/lyrian-chronicles/icons/a.webp", prototypeToken: { texture: { src: "worlds/new/t.webp" } } },
+    { worldId: "new" });
+  assert.equal(shared.update.img, "systems/lyrian-chronicles/icons/a.webp");
+  assert.equal(shared.tokenUpdate["prototypeToken.texture.src"], "worlds/new/t.webp");
+});
+
+test("an import is held to its own skill caps, not the replaced character's", async () => {
+  const { skillCapViolations, importCapBaseline } = await import("../module/rules/skill-caps.mjs");
+  const plan = characterImportPlan({
+    name: "Mira", type: "character", system: {},
+    items: [{ type: "race", system: { raceKind: "primary", ambition: "Gain an additional 100 EXP" } }]
+  }, { targetType: "character" });
+  assert.equal(plan.ambitionExp, 100);
+
+  // 4,950 spent + 100 ambition = 5,050 Spirit Core: the cap is 20, not 15.
+  const changes = { system: { exp: { spent: 4950 }, skills: { athletics: { rank: 18, expertises: [] } } } };
+  assert.deepEqual(skillCapViolations(importCapBaseline(changes, { ambitionExp: 100 }), changes), []);
+  // Read against a blank character's own data, the same file was refused.
+  assert.ok(skillCapViolations({ exp: { spent: 0 }, ambitionExp: 0, spiritCore: 0, skills: {} }, changes).length > 0);
+
+  // Re-importing a lower-EXP backup is not checked against the ranks being thrown away.
+  const backup = { system: { exp: { spent: 1000 }, skills: { athletics: { rank: 10, expertises: [] } } } };
+  const current = { exp: { spent: 6000 }, ambitionExp: 0, spiritCore: 6000, skills: { athletics: { rank: 18 } } };
+  assert.ok(skillCapViolations(current, backup).length > 0);
+  assert.deepEqual(skillCapViolations(importCapBaseline(backup, {}), backup), []);
+  // A file over its own cap is still refused.
+  const cheat = { system: { exp: { spent: 0 }, skills: { athletics: { rank: 30, expertises: [] } } } };
+  assert.ok(skillCapViolations(importCapBaseline(cheat, {}), cheat).length > 0);
 });

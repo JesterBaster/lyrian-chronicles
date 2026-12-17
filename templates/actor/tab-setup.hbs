@@ -18,10 +18,14 @@
     <section class="lyr-reference-card lyr-reference-card--wide">
       <h3>{{localize "LYRIAN.Transfer.Title"}}</h3>
       <p>{{localize "LYRIAN.Transfer.Description"}}</p>
-      <button type="button" class="lyr-wide" data-action="exportCharacter">
-        <i class="fa-solid fa-file-export"></i>
-        {{localize "LYRIAN.Transfer.Export"}}
-      </button>
+      {{#if actor.isOwner}}
+        <button type="button" class="lyr-wide" data-action="exportCharacter">
+          <i class="fa-solid fa-file-export"></i>
+          {{localize "LYRIAN.Transfer.Export"}}
+        </button>
+      {{else}}
+        <p class="lyr-note">{{localize "LYRIAN.Setup.RequiresOwner"}}</p>
+      {{/if}}
       {{#if editable}}
         <div class="lyr-alert">
           <span>{{localize "LYRIAN.Transfer.ImportWarning"}}</span>

@@ -8,6 +8,7 @@
  */
 
 import { compareVersions } from "./versioning.mjs";
+import { raceAmbitionExp } from "./progression.mjs";
 
 const SYSTEM_ID = "lyrian-chronicles";
 /** Bumped only if the file layout itself changes. */
@@ -57,12 +58,17 @@ export function characterExportData(source = {}, meta = {}) {
 
 /**
  * The system version a file was written by: ours, or the one Foundry's own
- * "Export Data" records. "" when the file does not say.
+ * "Export Data" records (under _stats since v12, under flags before), or the
+ * version the actor was last saved with. "" when the file does not say.
  */
 export function exportedSystemVersion(data = {}) {
-  const ours = data?.flags?.[SYSTEM_ID]?.transfer?.systemVersion;
-  const core = data?.flags?.exportSource?.systemVersion;
-  return String(ours || core || "");
+  const candidates = [
+    data?.flags?.[SYSTEM_ID]?.transfer?.systemVersion,
+    data?._stats?.exportSource?.systemVersion,
+    data?.flags?.exportSource?.systemVersion,
+    data?._stats?.systemVersion
+  ];
+  return String(candidates.find((value) => typeof value === "string" && value) ?? "");
 }
 
 /** A file name that survives every operating system. */
@@ -84,6 +90,11 @@ export function characterExportFileName(name = "") {
  * @param {string} [options.minVersion] Oldest system version a file may come
  *   from: the latest world migration. An older character would need migrating,
  *   and migrations only run over a whole world when it is loaded.
+ * @param {string} [options.maxVersion] Newest: this world's system version. A
+ *   newer file may hold item types or fields this version does not know.
+ * @param {string[]} [options.itemTypes] Item types this world can create.
+ * @param {string} [options.worldId] This world's id. Art stored in another
+ *   world's folder would not load here, so the current art is kept instead.
  * @returns {{ok: true, name: string, update: object, tokenUpdate: object,
  *            items: object[], effects: object[]} | {ok: false, error: string}}
  *   `update` replaces name, art, system data and flags outright (write it with
@@ -91,7 +102,9 @@ export function characterExportFileName(name = "") {
  *   `tokenUpdate` is merged into the prototype token. `error` is a key under
  *   LYRIAN.Transfer.
  */
-export function characterImportPlan(input, { targetType, minVersion = "" } = {}) {
+export function characterImportPlan(input, {
+  targetType, minVersion = "", maxVersion = "", itemTypes = null, worldId = ""
+} = {}) {
   let data = input;
   if (typeof input === "string") {
     try {
@@ -113,17 +126,33 @@ export function characterImportPlan(input, { targetType, minVersion = "" } = {})
   if (version && minVersion && compareVersions(version, minVersion) < 0) {
     return { ok: false, error: "TooOld", version };
   }
+  if (version && maxVersion && compareVersions(version, maxVersion) > 0) {
+    return { ok: false, error: "TooNew", version };
+  }
 
   const list = (value) => (Array.isArray(value) ? value : [])
     .filter((entry) => entry && typeof entry === "object" && !Array.isArray(entry))
     .map(clone);
   const items = list(data.items);
   const effects = list(data.effects);
+  if (Array.isArray(itemTypes) && itemTypes.length) {
+    const known = new Set(itemTypes);
+    const unknown = [...new Set(items.map((item) => item.type).filter((type) => !known.has(type)))];
+    if (unknown.length) return { ok: false, error: "UnknownItems", types: unknown };
+  }
   // Embedded ids are kept on purpose: an installed Mod names its host item by
   // id, and so does every racial trait or class feature a race or class
   // granted. Both must survive the move.
-  for (const entry of [...items, ...effects]) {
-    if (typeof entry._id !== "string" || !/^[A-Za-z0-9]{16}$/.test(entry._id)) delete entry._id;
+  // A hand-edited file can repeat an id; creating both would fail outright.
+  for (const group of [items, effects]) {
+    const seen = new Set();
+    for (const entry of group) {
+      if (typeof entry._id !== "string" || !/^[A-Za-z0-9]{16}$/.test(entry._id) || seen.has(entry._id)) {
+        delete entry._id;
+      } else {
+        seen.add(entry._id);
+      }
+    }
   }
 
   const update = {
@@ -131,7 +160,9 @@ export function characterImportPlan(input, { targetType, minVersion = "" } = {})
     system: clone(data.system),
     flags: withoutWorldFlags(data.flags)
   };
-  if (typeof data.img === "string" && data.img) update.img = data.img;
+  const portable = (path) => typeof path === "string" && path &&
+    !(worldId && /^worlds\//.test(path) && !path.startsWith(`worlds/${worldId}/`));
+  if (portable(data.img)) update.img = data.img;
 
   // Merged rather than replaced: the receiving world keeps its own token
   // settings (vision, disposition, bars) and takes only the name and art.
@@ -139,10 +170,16 @@ export function characterImportPlan(input, { targetType, minVersion = "" } = {})
   const tokenUpdate = { "prototypeToken.name": update.name };
   if (token && typeof token === "object") {
     if (typeof token.name === "string" && token.name) tokenUpdate["prototypeToken.name"] = token.name;
-    if (typeof token.texture?.src === "string" && token.texture.src) {
+    if (portable(token.texture?.src)) {
       tokenUpdate["prototypeToken.texture.src"] = token.texture.src;
     }
   }
 
-  return { ok: true, name: update.name, update, tokenUpdate, items, effects };
+  // Spirit Core counts the race's ambition EXP, and skill caps follow Spirit
+  // Core. Read from the incoming race, so the caps are the incoming
+  // character's own rather than those of the character being replaced.
+  const primaryRace = items.find((item) => item.type === "race" && item.system?.raceKind === "primary");
+  const ambitionExp = Number(primaryRace?.system?.ambitionExp) || raceAmbitionExp(primaryRace?.system?.ambition);
+
+  return { ok: true, name: update.name, update, tokenUpdate, items, effects, ambitionExp };
 }

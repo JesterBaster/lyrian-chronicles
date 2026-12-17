@@ -103,3 +103,14 @@ export function formatSkillCapViolation(violation, labels = {}) {
     : `${groupLabel}: ${skillLabel} ${labels.expertise ?? "expertise"} ${violation.expertiseIndex + 1}`;
   return `${subject} (${violation.value}/${violation.cap})`;
 }
+
+/**
+ * What an imported character is measured against: its own EXP and race, with
+ * nothing of the character it replaces. Spirit Core is set to the incoming
+ * value so the "cap went down" check has no earlier ranks to look at.
+ */
+export function importCapBaseline(changes, imported) {
+  const spent = Number(changes?.system?.exp?.spent ?? changes?.["system.exp.spent"]) || 0;
+  const ambitionExp = Number(imported?.ambitionExp) || 0;
+  return { exp: { spent }, ambitionExp, spiritCore: spent + ambitionExp, skills: {} };
+}

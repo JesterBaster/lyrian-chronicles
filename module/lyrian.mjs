@@ -569,6 +569,9 @@ for (const hook of ["createItem", "updateItem", "deleteItem"]) {
   // observer's client tried writes it had no permission for.
   Hooks.on(hook, async (item, ...args) => {
     if (args.at(-1) !== game.user.id) return;
+    // A character import swaps every item at once and syncs once at the end;
+    // syncing per item would run on a half-replaced character.
+    if (args.at(-2)?.lyrianCharacterImport) return;
     if (!item.actor || !["race", "class"].includes(item.type)) return;
     try {
       await item.actor.syncProgressionFeatures();
