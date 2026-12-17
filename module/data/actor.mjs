@@ -5,6 +5,7 @@ import { equippedWeaponSlots } from "../rules/weapon-slots.mjs";
 import { CUSTOM_OUTPUT_TYPES } from "../rules/crafting.mjs";
 import { derivedGuardValues } from "../rules/damage.mjs";
 import { statblockAccuracy } from "../rules/monster-attack.mjs";
+import { injuryPenalties } from "../rules/injuries.mjs";
 import {
   raceAmbitionExp,
   selectedRaceBonuses,
@@ -186,6 +187,9 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
 
     // Equipment contributions.
     const gear = this._prepareEquipment();
+    // Injuries from the injury table (Head: 1 less AP, Leg: 10 less movement).
+    const injury = injuryPenalties(this.parent?.items);
+    this.injuryPenalty = injury;
 
     // Resources.
     this.hp.max = 20 + toughness * 10 + (this.hp.maxBonus ?? 0);
@@ -210,7 +214,7 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     });
     this.guard = guardValues.guard;
     this.blockGuard = guardValues.blockGuard;
-    this.evasion = 7 + agility + gear.evasion + this.defences.evasionBonus;
+    this.evasion = 7 + agility + gear.evasion + this.defences.evasionBonus + injury.evasion;
     // A Mod can move Dodge without moving Evasion (Fog Plates, Agile Weave).
     this.dodgeModifier = gear.dodge;
     this.dodgeEvasion = this.evasion + LYRIAN.dodgeBonus + gear.dodge;
@@ -222,12 +226,12 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
       agility + gear.initiative + this.initiative.bonus
     );
 
-    this.movement.total = Math.max(0, this.movement.speed + this.movement.bonus + gear.speed);
+    this.movement.total = Math.max(0, this.movement.speed + this.movement.bonus + gear.speed + injury.speed);
 
     // Accuracy shorthands used by the roll helpers.
     this.accuracy = {
-      standard: focus + this.defences.accuracyBonus,
-      precise: focus * 2 + this.defences.accuracyBonus
+      standard: focus + this.defences.accuracyBonus + injury.accuracy,
+      precise: focus * 2 + this.defences.accuracyBonus + injury.accuracy
     };
 
     this.equipment = gear;
@@ -347,6 +351,12 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
 /* -------------------------------------------- */
 
 export class LyrianCharacter extends LyrianActorBase {
+  /** @override A purse saved below zero (before it was floored) loads as empty. */
+  static migrateData(source) {
+    if (typeof source?.clim === "number" && source.clim < 0) source.clim = 0;
+    return super.migrateData(source);
+  }
+
   static defineSchema() {
     const schema = super.defineSchema();
 
@@ -365,7 +375,7 @@ export class LyrianCharacter extends LyrianActorBase {
 
     // Characters start with the rulebook's purse; the field itself lives on
     // the base so an NPC merchant has somewhere to keep takings.
-    schema.clim = int(LYRIAN.progression.startingClim);
+    schema.clim = int(LYRIAN.progression.startingClim, { min: 0 });
 
     // Main skills: ranks plus a single named expertise.
     schema.skills = new fields.SchemaField(
@@ -545,8 +555,10 @@ export class LyrianCharacter extends LyrianActorBase {
 
     // Action economy. Player characters are always heroic.
     const economy = LYRIAN.actionEconomy.heroic;
-    this.ap.max = economy.ap + this.ap.bonus;
-    this.rp.max = Math.max(0, economy.rp + this.stats.agility.total + this.rp.bonus + (this.equipment?.rp ?? 0));
+    const injury = this.injuryPenalty ?? {};
+    this.ap.max = Math.max(0, economy.ap + this.ap.bonus + (injury.ap ?? 0));
+    this.rp.max = Math.max(0, economy.rp + this.stats.agility.total + this.rp.bonus
+      + (this.equipment?.rp ?? 0) + (injury.rp ?? 0));
     this._finishPools(this.ap, this.rp);
 
     this._prepareSkillTotals();
@@ -682,8 +694,9 @@ export class LyrianNPC extends LyrianActorBase {
       this._finishPools(this.hp, this.mana);
     } else {
       const economy = LYRIAN.actionEconomy[this.rank] ?? LYRIAN.actionEconomy.grunt;
-      this.ap.max = economy.ap + this.ap.bonus;
-      const modRp = this.equipment?.rp ?? 0;
+      const injury = this.injuryPenalty ?? {};
+      this.ap.max = Math.max(0, economy.ap + this.ap.bonus + (injury.ap ?? 0));
+      const modRp = (this.equipment?.rp ?? 0) + (injury.rp ?? 0);
       this.rp.max = Math.max(0, economy.rpFromAgility
         ? economy.rp + this.stats.agility.total + this.rp.bonus + modRp
         : economy.rp + this.rp.bonus + modRp);

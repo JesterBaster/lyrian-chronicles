@@ -46,3 +46,22 @@ export function equippedArmorSlots(items = []) {
   }
   return slots;
 }
+
+/**
+ * The burden an armour should carry after its category changes, or null to
+ * leave it alone. Burden is its own field so a GM can set an odd one, but a
+ * new armour starts at its first category's burden and switching Light to
+ * Heavy left it counting 1 instead of 3. It follows the category only while
+ * it still holds the old category's value, so a hand-set burden is kept, and
+ * never when the same update sets burden itself.
+ */
+export function armorBurdenForCategoryChange(system = {}, changes = {}) {
+  const next = changes.category;
+  if (next === undefined || next === system.category) return null;
+  if (changes.burden !== undefined) return null;
+  const from = LYRIAN.armorCategories[system.category] ?? LYRIAN.armorCategories.clothing;
+  const to = LYRIAN.armorCategories[next];
+  if (!to) return null;
+  if ((system.burden ?? from.burden) !== from.burden) return null;
+  return to.burden ?? 0;
+}

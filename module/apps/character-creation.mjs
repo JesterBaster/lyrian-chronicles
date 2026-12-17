@@ -1365,5 +1365,13 @@ export function runCharacterCreation(actor) {
   if (!actor || actor.type !== "character") {
     return ui.notifications.warn(game.i18n.localize("LYRIAN.Creation.CharactersOnly"));
   }
-  return new LyrianCharacterCreation(actor).render(true);
+  // One wizard per character: a second click brings the open one forward
+  // rather than starting a second that could also be finished.
+  const open = Array.from(foundry.applications.instances?.values?.() ?? [])
+    .find((app) => app instanceof LyrianCharacterCreation && app.actor === actor && app.rendered);
+  if (open) {
+    open.bringToFront?.();
+    return open;
+  }
+  return new LyrianCharacterCreation(actor, { id: `lyrian-character-creation-${actor.id}` }).render(true);
 }

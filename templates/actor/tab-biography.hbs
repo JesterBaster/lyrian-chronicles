@@ -14,13 +14,13 @@
       <div class="lyr-rich-text">{{{enrichedTactics}}}</div>
     {{/if}}
 
-    {{#if enrichedRunningMonster}}
+    {{!-- The editor shows even while the notes are empty, or a new monster could never get any. --}}
+    {{#if editable}}
       <h2 class="lyr-heading">{{localize "LYRIAN.UI.RunningMonster"}}</h2>
-      {{#if editable}}
-        {{formInput systemFields.runningMonster value=system.runningMonster enriched=enrichedRunningMonster toggled=true}}
-      {{else}}
-        <div class="lyr-rich-text">{{{enrichedRunningMonster}}}</div>
-      {{/if}}
+      {{formInput systemFields.runningMonster value=system.runningMonster enriched=enrichedRunningMonster toggled=true}}
+    {{else if enrichedRunningMonster}}
+      <h2 class="lyr-heading">{{localize "LYRIAN.UI.RunningMonster"}}</h2>
+      <div class="lyr-rich-text">{{{enrichedRunningMonster}}}</div>
     {{/if}}
 
     {{#if editable}}

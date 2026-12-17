@@ -1,5 +1,5 @@
 <header class="lyr-header">
-  <img class="lyr-portrait" src="{{actor.img}}" data-edit="img" alt="{{actor.name}}" />
+  <img class="lyr-portrait" src="{{actor.img}}" {{#if @root.editable}}data-action="editImage" data-edit="img"{{/if}} alt="{{actor.name}}" />
 
   <div class="lyr-identity">
     <input class="lyr-name" type="text" name="name" value="{{actor.name}}" placeholder="{{localize "LYRIAN.UI.Name"}}" />

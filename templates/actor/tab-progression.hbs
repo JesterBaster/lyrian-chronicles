@@ -131,7 +131,7 @@
         {{#if raceSummary.primary.system.ambition}}<p><strong>{{localize "LYRIAN.UI.Ambition"}}:</strong> {{raceSummary.primary.system.ambition}}</p>{{/if}}
       </section>
       {{#if raceSummary.ancestry}}
-        <section class="lyr-reference-card"><h3>{{localize "LYRIAN.Race.Subrace"}} · {{raceSummary.ancestry.name}}</h3><p>{{raceSummary.ancestry.system.description}}</p></section>
+        <section class="lyr-reference-card"><h3>{{localize "LYRIAN.Race.Subrace"}} · {{raceSummary.ancestry.name}}</h3><div class="lyr-rich-text">{{{enrichedAncestry}}}</div></section>
       {{/if}}
       {{#if raceSummary.variant}}
         <section class="lyr-reference-card"><h3>{{raceSummary.variant.name}}</h3><p>{{raceSummary.variant.description}}</p></section>

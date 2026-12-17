@@ -56,6 +56,7 @@ import {
   characterImportPlan
 } from "../rules/character-transfer.mjs";
 import { VERSIONS as MIGRATION_VERSIONS } from "../../migrations/migrate.mjs";
+import { injuryChangeList } from "../rules/injuries.mjs";
 import {
   CUSTOM_OUTPUT_TYPES,
   normalizeCraftProject
@@ -245,6 +246,15 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     this._prepareStats(context);
     this._prepareItems(context);
+    // A subrace's description is rich text; printed with {{ }} it showed its
+    // own <p> tags on the Progression tab.
+    const ancestry = context.raceSummary?.ancestry;
+    if (ancestry) {
+      context.enrichedAncestry = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
+        ancestry.system.description ?? "",
+        { relativeTo: ancestry }
+      );
+    }
     context.equipmentConflicts = [
       ...(actor.system.equipment?.armorConflicts ?? []).map(({ slot, active, item }) => ({
         message: game.i18n.format("LYRIAN.Warn.EquipmentConflict", {
@@ -503,6 +513,13 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
 
     context.items = buckets;
+    // What each injury takes off, so the row says more than its name.
+    context.injuryEffects = Object.fromEntries(buckets.injuries.map((injury) => [
+      injury.id,
+      injuryChangeList(injury.system.injuryKey)
+        .map(({ key, value }) => game.i18n.format(`LYRIAN.Injury.Change.${key}`, { value }))
+        .join(", ")
+    ]));
 
     // Manual bonuses, and what installed Mods already apply on their own.
     const actor = this.document;
@@ -697,6 +714,21 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // player's character) can read every tab but act on nothing.
     this.element.classList.toggle("is-readonly", !this.isEditable);
     if (!this.isEditable) this.#disableForReader();
+
+    // Owned items can be picked up: a stock Mod onto the weapon it goes into,
+    // an ability to the hotbar, a potion onto another character. The rows had
+    // no drag source at all, so the Mod Stock hint ("drag a mod onto the
+    // weapon") described something that could not be done.
+    for (const row of this.element.querySelectorAll("[data-drag-item][data-item-id]")) {
+      row.draggable = this.isEditable;
+    }
+    this.#bindOnce("[data-drag-item][data-item-id]", "dragstart", (event) => {
+      const row = event.currentTarget;
+      const item = this.document.items.get(row.dataset.itemId);
+      if (!item || !this.isEditable) return;
+      event.stopPropagation();
+      event.dataTransfer.setData("text/plain", JSON.stringify(item.toDragData()));
+    });
 
     // Remember which sections the reader folded away. Stored on the User, so
     // two players viewing one sheet do not overwrite each other's view.
@@ -919,8 +951,14 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         await owned.delete();
         return null;
       }
+      // Through spendExp, like levelling up, so the Spirit Core milestone
+      // banner and the "EXP spent" chat line are posted for an unlock too.
+      const paid = exp > 0 ? await this.document.spendExp(exp, owned.name) : true;
+      if (!paid) {
+        await owned.delete();
+        return null;
+      }
       await this.document.update({
-        "system.exp.spent": this.document.system.exp.spent + exp,
         "system.interlude.points": this.document.system.interlude.points - 1
       });
       await this.document.syncProgressionFeatures();
@@ -946,6 +984,35 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (!meetsRequirements) {
         await owned.delete();
         return null;
+      }
+      // "The cost listed in a breakthrough is how much experience it costs to
+      // purchase." A dropped breakthrough used to be kept for free, so Spirit
+      // Core stopped matching what the sheet said was committed to it.
+      const exp = Math.max(0, Math.trunc(Number(owned.system.expCost) || 0));
+      if (exp > 0) {
+        if (this.document.system.exp.available < exp) {
+          await owned.delete();
+          ui.notifications.warn(game.i18n.format("LYRIAN.Progression.BreakthroughCost", {
+            name: owned.name,
+            exp
+          }));
+          return null;
+        }
+        if (skyboundTrialBlocksSpend(this.document.system, exp)) {
+          await owned.delete();
+          ui.notifications.warn(game.i18n.format("LYRIAN.Warn.SkyboundTrial", {
+            name: this.document.name, limit: LYRIAN.skyboundTrial.spiritCoreLimit
+          }));
+          return null;
+        }
+        const confirmed = await foundry.applications.api.DialogV2.confirm({
+          window: { title: game.i18n.format("LYRIAN.Progression.BreakthroughTitle", { name: owned.name }) },
+          content: `<p>${game.i18n.format("LYRIAN.Progression.BreakthroughPrompt", { exp })}</p>`
+        });
+        if (!confirmed || !(await this.document.spendExp(exp, owned.name))) {
+          await owned.delete();
+          return null;
+        }
       }
       return result;
     }
@@ -1108,11 +1175,19 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       "flags.lyrian-chronicles.installedMod",
       installedModFlag(mod, target)
     );
+    // One Mod goes into one item, however many were in the stack.
+    if (foundry.utils.hasProperty(converted, "system.quantity")) {
+      foundry.utils.setProperty(converted, "system.quantity", 1);
+    }
     const [installed] = await this.document.createEmbeddedDocuments("Item", [converted]);
     // Installing spends the stock. Without this, dragging an owned Mod onto a
     // weapon left the original in the inventory, so one purchased Mod could be
-    // installed on an unlimited number of items.
-    if (mod.parent === this.document) await mod.delete();
+    // installed on an unlimited number of items. Only one from a stack.
+    if (mod.parent === this.document) {
+      const quantity = Math.trunc(Number(mod.system?.quantity) || 1);
+      if (quantity > 1) await mod.update({ "system.quantity": quantity - 1 });
+      else await mod.delete();
+    }
     ui.notifications.info(game.i18n.format("LYRIAN.Mod.Installed", {
       mod: installed.name,
       target: target.name
@@ -1797,7 +1872,11 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onToggleEquip(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     if (!item || !["weapon", "armor"].includes(item.type)) return;
-    const equipping = !item.system.equipped;
+    // A weapon follows what its button shows. One that is equipped but has no
+    // hand free (it came over equipped, or a dual-wield partner went
+    // two-handed) reads "Wield", and clicking that used to stow it instead.
+    const held = (this.document.system.equipment?.weapons ?? []).some((weapon) => weapon.id === item.id);
+    const equipping = item.type === "weapon" ? !held : !item.system.equipped;
     if (equipping && item.type === "armor") {
       const isShield = !!LYRIAN.armorCategories[item.system.category]?.isShield;
       const conflicts = this.document.items.filter((other) =>
