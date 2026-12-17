@@ -790,6 +790,15 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const index = Number(projectRow.dataset.projectIndex);
       const projects = this._readCraftingProjects();
       if (!projects[index]) return null;
+      // Once dice are spent the craft is making what it started with, so a
+      // cheap target can't be paid for and an expensive one finished. The one
+      // exception is an output that no longer exists (deleted or sold): the
+      // craft could never be ended without picking a new one.
+      if ((projects[index].diceSpent ?? 0) > 0
+        && !(projects[index].outputUuid && !(await this.#resolvesUuid(projects[index].outputUuid)))) {
+        ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.CraftOutputLocked"));
+        return null;
+      }
       projects[index].outputUuid = item.uuid;
       projects[index].outputName = item.name;
       projects[index].completed = false;
@@ -1202,6 +1211,15 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    * Whether this user may author crafting projects.
    * Hiding the controls is presentation; this is what actually holds.
    */
+  /** Whether a UUID still points at a document. */
+  async #resolvesUuid(uuid) {
+    try {
+      return Boolean(await fromUuid(uuid));
+    } catch {
+      return false;
+    }
+  }
+
   _mayEditProjects() {
     return game.user.isGM
       || game.settings.get("lyrian-chronicles", "craftingPlayerProjects");

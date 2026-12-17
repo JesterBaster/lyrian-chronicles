@@ -98,3 +98,12 @@ test("every new crafting message exists", () => {
     assert.equal(typeof lang[key], "string", key);
   }
 });
+
+test("a started craft's output can only be swapped when the old one is gone", () => {
+  const start = SHEET.indexOf("async _onDropItem(event, item)");
+  const body = SHEET.slice(start, SHEET.indexOf("projects[index].outputUuid = item.uuid;", start));
+  assert.match(body, /diceSpent \?\? 0\) > 0/);
+  assert.match(body, /this\.#resolvesUuid\(projects\[index\]\.outputUuid\)/);
+  assert.match(body, /LYRIAN\.Warn\.CraftOutputLocked/);
+  assert.equal(typeof JSON.parse(read("lang/en.json"))["LYRIAN.Warn.CraftOutputLocked"], "string");
+});

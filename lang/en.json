@@ -994,7 +994,7 @@
   "LYRIAN.Warn.CraftCompleted": "{name} is already completed.",
   "LYRIAN.Warn.CraftNotFinished": "That craft is still running. End it before starting it again.",
   "LYRIAN.Warn.CraftModLost": "Points were spent on {mods}, but they could not be fitted to what was made.",
-  "LYRIAN.Warn.CraftOutputMissing": "The output for {name} is missing or cannot be resolved. Drop the Item onto the project again.",
+  "LYRIAN.Warn.CraftOutputMissing": "The output for {name} is missing or cannot be resolved. Drop the Item onto the project again (a GM can do this if players cannot edit projects).",
   "LYRIAN.Warn.CraftMaterialShort": "Not enough {name}: requires {required}, available {available}.",
   "LYRIAN.Warn.CraftModIncompatible": "The mod {mod} cannot be fitted to {output}. Remove it from the project or change what is being made.",
   "LYRIAN.Warn.CraftModMissing": "The mod {name} is no longer carried. Remove it from the project or restock it.",
@@ -1125,5 +1125,6 @@
   "LYRIAN.Warn.CraftNoOutput": "{name}: set what this craft makes first — drop an item on the project, or choose a type to forge.",
   "LYRIAN.Warn.CraftNotStarted": "Take at least one crafting action before ending the craft.",
   "LYRIAN.Hint.CraftLocked": "The craft is under way: its target, dice, tools, materials and output stay as they started. Restart to change them.",
-  "LYRIAN.Hint.CraftOutOfDice": "Out of Crafting Dice. Fit any Mods you want, then end the craft."
+  "LYRIAN.Hint.CraftOutOfDice": "Out of Crafting Dice. Fit any Mods you want, then end the craft.",
+  "LYRIAN.Warn.CraftOutputLocked": "That craft has started, so its output is locked. Finish or restart it to make something else."
 }
