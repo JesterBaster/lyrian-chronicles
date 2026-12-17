@@ -279,8 +279,12 @@
                         {{entry.name}}
                         {{#if entry.creationOnly}}<span class="lyr-tag">{{localize "LYRIAN.Creation.CreationOnly"}}</span>{{/if}}
                         {{#if entry.gmApproval}}<span class="lyr-tag is-warn">{{localize "LYRIAN.Creation.GmApproval"}}</span>{{/if}}
+                        {{#if entry.manual}}{{#unless entry.gmApproval}}<span class="lyr-tag">{{localize "LYRIAN.Creation.CheckWithGm"}}</span>{{/unless}}{{/if}}
                       </div>
                       {{#if entry.requirements}}<div class="lyr-row__req">{{localize "LYRIAN.Creation.Requires"}}: {{entry.requirements}}</div>{{/if}}
+                      {{#each entry.blockers as |text|}}<div class="lyr-row__blocker">{{#if entry.selected}}{{localize "LYRIAN.Creation.NeedsLater" requirement=text}}{{else}}{{localize "LYRIAN.Creation.NeedsFirst" requirement=text}}{{/if}}</div>{{/each}}
+                      {{#each entry.warnings as |text|}}<div class="lyr-row__blocker is-soft">{{localize "LYRIAN.Creation.NeedsLater" requirement=text}}</div>{{/each}}
+                      {{#unless entry.affordable}}{{#unless entry.selected}}<div class="lyr-row__blocker is-soft">{{localize "LYRIAN.Creation.CannotAfford"}}</div>{{/unless}}{{/unless}}
                       {{#if entry.system.description}}
                         <details class="lyr-row__more" data-detail-key="breakthrough-about-{{entry.id}}">
                           <summary>{{localize "LYRIAN.Creation.WhatItDoes"}}</summary>
@@ -291,7 +295,7 @@
                     <div class="lyr-row__side">
                       <span class="lyr-row__price">{{#if entry.cost}}{{localize "LYRIAN.UI.ExpAmount" exp=entry.cost}}{{else}}{{localize "LYRIAN.Creation.Free"}}{{/if}}</span>
                       <button type="button" class="lyr-row__btn {{#if entry.selected}}is-remove{{/if}}" data-action="toggleBreakthrough" data-id="{{entry.id}}" data-cost="{{entry.cost}}"
-                              {{#if entry.locked}}disabled title="{{localize "LYRIAN.Creation.CannotAfford"}}"{{/if}}>
+                              {{#if entry.locked}}disabled title="{{#if entry.requirementLocked}}{{localize "LYRIAN.Creation.RequirementNotMet"}}{{else}}{{localize "LYRIAN.Creation.CannotAfford"}}{{/if}}"{{/if}}>
                         {{#if entry.selected}}{{localize "LYRIAN.Creation.Remove"}}{{else}}{{localize "LYRIAN.Creation.Add"}}{{/if}}
                       </button>
                     </div>
@@ -392,13 +396,13 @@
       <p class="lyr-note">{{localize "LYRIAN.Creation.EquipmentIntro" total=equipmentClimTotal}}</p>
       <div class="lyr-choice-summary">
         <p><strong>{{localize "LYRIAN.Creation.YourPack"}}:</strong>
-          {{localize "LYRIAN.Creation.PackSummary" count=selectedEquipment.length cost=equipmentSpent burden=equipmentBurden}}</p>
+          {{localize "LYRIAN.Creation.PackSummary" count=equipmentCount cost=equipmentSpent burden=equipmentBurden}}</p>
         {{#if selectedEquipment.length}}
           <div class="lyr-chosen-strip">
             {{#each selectedEquipment as |entry|}}
               <button type="button" class="lyr-chosen-chip" data-action="toggleEquipment" data-key="{{entry.key}}" data-cost="{{entry.cost}}"
                       title="{{localize "LYRIAN.Creation.RemoveNamed" name=entry.name}}" aria-label="{{localize "LYRIAN.Creation.RemoveNamed" name=entry.name}}">
-                {{entry.name}} <span aria-hidden="true">×</span>
+                {{entry.name}}{{#if entry.stackable}}{{#if (lt 1 entry.quantity)}} ×{{entry.quantity}}{{/if}}{{/if}} <span aria-hidden="true">×</span>
               </button>
             {{/each}}
           </div>
@@ -442,7 +446,16 @@
                       {{/if}}
                     </div>
                     <div class="lyr-row__side">
-                      <span class="lyr-row__price">{{entry.cost}} {{localize "LYRIAN.UI.Clim"}}</span>
+                      <span class="lyr-row__price">{{entry.cost}} {{localize "LYRIAN.UI.Clim"}}{{#if (lt 1 entry.quantity)}} · {{localize "LYRIAN.Creation.LineTotal" cost=entry.lineCost}}{{/if}}</span>
+                      {{#if entry.selected}}{{#if entry.stackable}}
+                        <div class="lyr-qty" role="group" aria-label="{{localize "LYRIAN.Creation.QuantityFor" name=entry.name}}">
+                          <button type="button" class="lyr-step" data-action="adjustEquipmentQty" data-key="{{entry.key}}" data-delta="-1"
+                                  aria-label="{{localize "LYRIAN.Creation.BuyFewer" name=entry.name}}" {{#unless entry.canLower}}disabled{{/unless}}>&minus;</button>
+                          <strong class="lyr-qty__value">×{{entry.quantity}}</strong>
+                          <button type="button" class="lyr-step" data-action="adjustEquipmentQty" data-key="{{entry.key}}" data-delta="1"
+                                  aria-label="{{localize "LYRIAN.Creation.BuyMore" name=entry.name}}" {{#unless entry.canRaise}}disabled{{/unless}}>+</button>
+                        </div>
+                      {{/if}}{{/if}}
                       <button type="button" class="lyr-row__btn {{#if entry.selected}}is-remove{{/if}}" data-action="toggleEquipment" data-key="{{entry.key}}" data-cost="{{entry.cost}}"
                               {{#if entry.locked}}disabled title="{{localize "LYRIAN.Creation.CannotAfford"}}"{{/if}}>
                         {{#if entry.selected}}{{localize "LYRIAN.Creation.Remove"}}{{else}}{{localize "LYRIAN.Creation.Add"}}{{/if}}
@@ -494,8 +507,8 @@
         <div class="lyr-review__row">
           <span class="lyr-review__label">{{localize "LYRIAN.UI.EquipmentDetails"}}</span>
           <span class="lyr-review__value">
-            {{#each selectedEquipment as |entry|}}{{#if @index}}, {{/if}}{{entry.name}}{{else}}{{localize "LYRIAN.Creation.NoEquipmentSelected"}}{{/each}}
-            <br />{{localize "LYRIAN.Creation.PackSummary" count=selectedEquipment.length cost=equipmentSpent burden=equipmentBurden}}
+            {{#each selectedEquipment as |entry|}}{{#if @index}}, {{/if}}{{entry.name}}{{#if (lt 1 entry.quantity)}} ×{{entry.quantity}}{{/if}}{{else}}{{localize "LYRIAN.Creation.NoEquipmentSelected"}}{{/each}}
+            <br />{{localize "LYRIAN.Creation.PackSummary" count=equipmentCount cost=equipmentSpent burden=equipmentBurden}}
             · {{localize "LYRIAN.Creation.StartingClimRemaining"}}: {{equipmentClimLeft}}
           </span>
           <button type="button" class="lyr-review__edit" data-action="goStep" data-step="equipment">{{localize "LYRIAN.Creation.Edit"}}</button>

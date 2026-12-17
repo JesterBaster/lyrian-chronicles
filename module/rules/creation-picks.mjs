@@ -183,3 +183,70 @@ export function classRequirementState(result = {}, text = "") {
     unlocked: classChecks.length > 0 && classChecks.every((check) => check.status === "pass")
   };
 }
+
+/**
+ * A breakthrough whose prerequisite has a second route the wizard cannot see:
+ * "Must have Flight racial ability or Racial Flight breakthrough". Racial and
+ * class abilities are not known until the character is made, so a failed
+ * breakthrough or class check on such a row is the GM's call, not a lock.
+ */
+const ABILITY_ROUTE = /\bability\b[^.]*\bor\b|\bor\b[^.]*\bability\b/i;
+
+/** Checks a player can fix on the race, class or breakthrough steps. */
+const HARD_CHECK = /^(?:class|breakthrough):/;
+
+/**
+ * Read an `evaluateRequirement` result for a breakthrough in the wizard.
+ *
+ * - Race comes from `profile` (see breakthroughProfile), which already knows
+ *   the most specific race a racial breakthrough is for: "a Raijin Youkai"
+ *   is not every Youkai. A racial breakthrough for another race is locked.
+ * - A failed class prerequisite ("Cavalier mastered") or breakthrough
+ *   prerequisite ("Must have Blend In") locks the row until a pick meets it.
+ * - Proficiencies come from class abilities, which exist only once the
+ *   character is made, so a proficiency prerequisite is shown as a need for
+ *   the GM to confirm rather than guessed at. The same goes for spirit core
+ *   and anything else the checker reads but cannot settle at creation.
+ */
+export function breakthroughRequirementState(result = {}, profile = {}, text = "") {
+  const checks = Array.isArray(result.checks) ? result.checks : [];
+  const requirement = plainText(text);
+  const otherRoute = ABILITY_ROUTE.test(requirement);
+  const failed = checks.filter((check) => check.status === "fail" &&
+    !String(check.id ?? "").startsWith("race:"));
+  const isHard = (check) => HARD_CHECK.test(String(check.id ?? ""));
+  const blockers = result.status === "fail" && !otherRoute ? failed.filter(isHard) : [];
+  const wrongRace = Boolean(profile.racial && !profile.forYou);
+  const warnings = failed.filter((check) => !blockers.includes(check));
+  return {
+    locked: wrongRace || blockers.length > 0,
+    wrongRace,
+    races: wrongRace ? [...(profile.races ?? [])] : [],
+    blockers,
+    warnings,
+    manual: result.status === "manual" || otherRoute || warnings.length > 0 ||
+      /\bproficien(?:t|cy)\b/i.test(requirement)
+  };
+}
+
+/** Equipment packs whose items stack in one inventory row (potions, kits). */
+const STACKABLE_PACKS = new Set(["consumables", "gear-kits"]);
+
+/** The most of one item the wizard will buy in a single row. */
+export const MAX_EQUIPMENT_QUANTITY = 99;
+
+/** True when items from `pack` can be bought more than once. */
+export function isStackablePack(pack = "") {
+  return STACKABLE_PACKS.has(String(pack));
+}
+
+/**
+ * The quantity bought of one selected equipment row: a whole number from 1
+ * to MAX_EQUIPMENT_QUANTITY, and always 1 for a row that does not stack.
+ */
+export function equipmentQuantity(quantities = {}, key = "", stackable = true) {
+  if (!stackable) return 1;
+  const value = Math.trunc(Number(quantities?.[key]));
+  if (!Number.isFinite(value) || value < 1) return 1;
+  return Math.min(MAX_EQUIPMENT_QUANTITY, value);
+}

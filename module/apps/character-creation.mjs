@@ -6,9 +6,13 @@ import { captureScroll, measureAnchor, restoreAnchor, restoreScroll } from "../r
 import { matchesSearch } from "../rules/search-filter.mjs";
 import {
   EQUIPMENT_CATEGORIES,
+  MAX_EQUIPMENT_QUANTITY,
   breakthroughProfile,
+  breakthroughRequirementState,
   classRequirementState,
+  equipmentQuantity,
   filterTags,
+  isStackablePack,
   passesFilters,
   requirementText,
   unusedArrayValues
@@ -53,28 +57,45 @@ export function officialEquipmentSourceId(item = {}) {
 /**
  * Plan idempotent equipment creation and currency spending for a wizard finish.
  * Existing official selections are retained, not duplicated or charged again.
+ * A stacking item the character already owns is topped up when the wizard now
+ * asks for more of it (`raised`), and only the extra units are charged; asking
+ * for fewer leaves what they own alone.
  */
 export function wizardEquipmentPlan({
   actorItems = [],
   equipmentDocs = [],
   currentClim = 0,
   startingClim = 0,
-  previouslyApplied = false
+  previouslyApplied = false,
+  quantities = {}
 } = {}) {
   const existingSourceIds = new Set(
     itemList(actorItems).map(officialEquipmentSourceId).filter(Boolean)
   );
   const selectedAlreadyOwned = equipmentDocs.filter((doc) => existingSourceIds.has(doc.id));
   const newDocs = equipmentDocs.filter((doc) => !existingSourceIds.has(doc.id));
-  const newCost = newDocs.reduce((total, doc) => total + numberFrom(doc.system?.cost), 0);
+  const newCost = newDocs.reduce((total, doc) =>
+    total + numberFrom(doc.system?.cost) * Math.max(1, Number(quantities[doc.id]) || 1), 0);
+  const owned = itemList(actorItems);
+  const raised = selectedAlreadyOwned.flatMap((doc) => {
+    const wanted = Math.max(1, Math.trunc(Number(quantities[doc.id]) || 1));
+    const item = owned.find((candidate) =>
+      officialEquipmentSourceId(candidate) === doc.id && candidate.type === "gear");
+    const have = Math.max(0, Number(item?.system?.quantity) || 0);
+    if (!item || wanted <= have) return [];
+    return [{ item, quantity: wanted, cost: numberFrom(doc.system?.cost) * (wanted - have) }];
+  });
+  const raisedCost = raised.reduce((total, entry) => total + entry.cost, 0);
   const rerun = Boolean(previouslyApplied) || selectedAlreadyOwned.length > 0;
   const baseClim = rerun ? Number(currentClim) || 0 : Number(startingClim) || 0;
   return {
     newDocs,
     selectedAlreadyOwned,
+    raised,
     newCost,
+    raisedCost,
     rerun,
-    clim: Math.max(0, baseClim - newCost)
+    clim: Math.max(0, baseClim - newCost - raisedCost)
   };
 }
 
@@ -254,6 +275,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       classPicks: [],        // [{ id, level }] in the order they were chosen
       breakthroughIds: [],
       equipmentIds: [],
+      equipmentQty: {},      // "pack:id" -> how many of a stacking item
       skillPoints: p.startingSkillPoints,
       skillSpend: {},        // skill key -> ranks bought
       raceSkillSpend: {},    // race compendium ID -> skill bonuses
@@ -281,6 +303,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       adjustRaceSkill: LyrianCharacterCreation.#onAdjustRaceSkill,
       toggleBreakthrough: LyrianCharacterCreation.#onToggleBreakthrough,
       toggleEquipment: LyrianCharacterCreation.#onToggleEquipment,
+      adjustEquipmentQty: LyrianCharacterCreation.#onAdjustEquipmentQty,
       finish: LyrianCharacterCreation.#onFinish,
       reset: LyrianCharacterCreation.#onReset
     }
@@ -359,6 +382,15 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       };
     }).filter((pool) => pool.points && pool.skills.length);
 
+    // Every class bought at creation, in the order chosen. A pick whose class
+    // has left the compendium is dropped, or it could neither be unticked nor
+    // applied. An empty index is a pack still loading, not an empty pack.
+    if (classes.length) {
+      s.classPicks = s.classPicks.filter((pick) => classes.some((entry) => entry.id === pick.id));
+    }
+    const pickedClasses = s.classPicks
+      .map((pick) => ({ pick, entry: classes.find((entry) => entry.id === pick.id) }))
+      .filter(({ entry }) => entry);
     const hybridStableIds = new Set(Object.values(HYBRID_TYPES).map((rule) => rule.breakthroughStableId));
     const hybridExpSpent = s.raceMode === "hybrid" ? Number(hybrid?.cost ?? 0) : 0;
     const breakthroughSpent = breakthroughEntries
@@ -375,6 +407,19 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const characterRaces = [...new Set([
       selectedRace?.name, selectedAncestry?.name, selectedAncestry?.system.primaryRace
     ].filter(Boolean))];
+    const label = (check) => game.i18n.format(check.labelKey, check.labelData ?? {});
+    const breakthroughStates = this._breakthroughRequirementStates(breakthroughEntries, {
+      classes: pickedClasses.map(({ pick, entry }) => ({
+        name: entry.name,
+        tier: Math.max(1, Number(entry.system.tier) || 1),
+        level: normalizeClassLevel(pick.level)
+      })),
+      breakthroughIds: [
+        ...s.breakthroughIds,
+        ...(s.raceMode === "hybrid" && selectedHybridBreakthrough ? [selectedHybridBreakthrough.id] : [])
+      ],
+      races: characterRaces
+    }, { classes, races: raceEntries });
     const breakthroughs = breakthroughEntries
       .filter((entry) => !hybridStableIds.has(entry.system.stableId))
       .map((entry) => {
@@ -382,12 +427,28 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         const profile = breakthroughProfile(entry, {
           raceNames, raceFamilies, characterRaces, expLeft: breakthroughExpLeft
         });
+        const requirement = breakthroughRequirementState(
+          breakthroughStates.get(entry.id), profile, entry.system.requirements
+        );
+        const available = profile.affordable && !requirement.locked;
         return {
           ...entry,
           ...profile,
           selected,
-          locked: !selected && !profile.affordable,
-          tags: filterTags({ affordable: profile.affordable, selected, group: profile.group })
+          // A pick stays removable even if a later change broke its
+          // prerequisite; that shows on the row and in Review instead.
+          locked: !selected && !available,
+          requirementLocked: requirement.locked,
+          blockers: [
+            ...(requirement.wrongRace
+              ? [game.i18n.format("LYRIAN.Requirement.Check.BeRace", { names: requirement.races.join(" / ") })]
+              : []),
+            ...requirement.blockers.map(label)
+          ],
+          warnings: requirement.warnings.map(label),
+          manual: requirement.manual,
+          requirementsMet: !requirement.locked,
+          tags: filterTags({ affordable: available, selected, group: profile.group })
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -410,9 +471,13 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     }).filter((group) => group.entries.length);
 
     const equipmentClimTotal = tableStartingClim();
+    // Potions and kits stack: one row, bought several times over.
+    const quantityOf = (pack, id) =>
+      equipmentQuantity(s.equipmentQty, `${pack}:${id}`, isStackablePack(pack));
     const equipmentSpent = equipmentGroups.flatMap((entries, index) => entries
-      .filter((entry) => s.equipmentIds.includes(`${EQUIPMENT_PACKS[index]}:${entry.id}`)))
-      .reduce((total, entry) => total + numberFrom(entry.system.cost), 0);
+      .filter((entry) => s.equipmentIds.includes(`${EQUIPMENT_PACKS[index]}:${entry.id}`))
+      .map((entry) => numberFrom(entry.system.cost) * quantityOf(EQUIPMENT_PACKS[index], entry.id)))
+      .reduce((total, cost) => total + cost, 0);
     const equipmentClimLeft = tableStartingClim() - equipmentSpent;
     const equipmentCategories = EQUIPMENT_CATEGORIES.map((category, index) => {
       const entries = (equipmentGroups[index] ?? []).map((entry) => {
@@ -420,11 +485,18 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         const selected = s.equipmentIds.includes(key);
         const cost = numberFrom(entry.system.cost);
         const affordable = cost <= equipmentClimLeft;
+        const stackable = isStackablePack(category.pack);
+        const quantity = selected ? quantityOf(category.pack, entry.id) : 1;
         return {
           ...entry,
           key,
           packName: category.pack,
           cost,
+          stackable,
+          quantity,
+          lineCost: cost * quantity,
+          canLower: selected && stackable && quantity > 1,
+          canRaise: selected && stackable && quantity < MAX_EQUIPMENT_QUANTITY && affordable,
           burden: numberFrom(entry.system.burden),
           kind: entry.system.subType || entry.system.category || "",
           selected,
@@ -437,20 +509,12 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const equipment = equipmentCategories.flatMap((category) => category.entries);
     const selectedEquipment = equipment.filter((entry) => entry.selected)
       .sort((a, b) => a.name.localeCompare(b.name));
-    const equipmentBurden = selectedEquipment.reduce((total, entry) => total + entry.burden, 0);
+    const equipmentBurden = selectedEquipment.reduce((total, entry) => total + entry.burden * entry.quantity, 0);
+    const equipmentCount = selectedEquipment.reduce((total, entry) => total + entry.quantity, 0);
     const skillPointsLeft = s.skillPoints -
       Object.values(s.skillSpend).reduce((a, b) => a + b, 0);
     const skillsComplete = skillPointsLeft === 0 &&
       raceSkillPools.every((pool) => pool.remaining === 0);
-    // Every class bought at creation, in the order chosen. A pick whose class
-    // has left the compendium is dropped, or it could neither be unticked nor
-    // applied. An empty index is a pack still loading, not an empty pack.
-    if (classes.length) {
-      s.classPicks = s.classPicks.filter((pick) => classes.some((entry) => entry.id === pick.id));
-    }
-    const pickedClasses = s.classPicks
-      .map((pick) => ({ pick, entry: classes.find((entry) => entry.id === pick.id) }))
-      .filter(({ entry }) => entry);
     const classCost = pickedClasses.reduce(
       (total, { pick, entry }) => total + creationClassCost(entry.system, pick.level), 0
     );
@@ -467,7 +531,6 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       ],
       races: characterRaces
     }, { breakthroughs: breakthroughEntries, races: raceEntries });
-    const label = (check) => game.i18n.format(check.labelKey, check.labelData ?? {});
     const classViews = classes.map((entry) => {
       const tier = Math.max(1, Number(entry.system.tier) || 1);
       const pick = s.classPicks.find((candidate) => candidate.id === entry.id);
@@ -548,6 +611,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       { key: "classes", step: "classes", label: game.i18n.localize("LYRIAN.Creation.Check.Classes"), complete: classPicksView.length > 0 && classCost <= s.expBudget },
       { key: "classRequirements", step: "classes", label: game.i18n.localize("LYRIAN.Creation.Check.ClassRequirements"), complete: classRequirementsMet },
       { key: "breakthroughs", step: "breakthroughs", label: game.i18n.localize("LYRIAN.Creation.Check.Breakthroughs"), complete: breakthroughExpLeft >= 0 },
+      { key: "breakthroughRequirements", step: "breakthroughs", label: game.i18n.localize("LYRIAN.Creation.Check.BreakthroughRequirements"), complete: selectedBreakthroughs.every((entry) => entry.requirementsMet) },
       { key: "stats", step: "stats", label: game.i18n.localize("LYRIAN.Creation.Check.Stats"), complete: statsComplete },
       { key: "skills", step: "stats", label: game.i18n.localize("LYRIAN.Creation.Check.Skills"), complete: skillsComplete },
       { key: "equipment", step: "equipment", label: game.i18n.localize("LYRIAN.Creation.Check.Equipment"), complete: equipmentClimLeft >= 0 }
@@ -559,7 +623,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     // than a tick that would read as "done" before anything was looked at.
     const steps = CREATION_STEPS.map((id) => {
       const count = id === "breakthroughs" ? s.breakthroughIds.length
-        : id === "equipment" ? s.equipmentIds.length : 0;
+        : id === "equipment" ? equipmentCount : 0;
       const over = (id === "breakthroughs" && breakthroughExpLeft < 0) ||
         (id === "equipment" && equipmentClimLeft < 0);
       const complete = {
@@ -655,6 +719,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       selectedEquipment,
       equipmentSpent,
       equipmentBurden,
+      equipmentCount,
       equipmentClimLeft,
       equipmentClimTotal,
 
@@ -687,18 +752,24 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
   _preSyncPartState(partId, newElement, priorElement, state) {
     super._preSyncPartState?.(partId, newElement, priorElement, state);
     this.#scrollOffsets ??= captureScroll(this.element);
-    this.#anchorOffset ??= measureAnchor(this.element, this.#anchorKey);
+    this.#anchorOffset ??= measureAnchor(this.element, this.#anchorKey) ?? this.#eventOffset;
   }
 
-  /** The row the player last pressed, and its distance from the scroller top. */
+  /**
+   * The row the player last pressed, and its distance from the window top:
+   * measured when the click or key press happened, and again just before the
+   * old content is swapped out.
+   */
   #anchorKey = null;
   #anchorOffset = null;
+  #eventOffset = null;
 
   /** @override Note which row each click or key press belongs to. */
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
     const note = (event) => {
       this.#anchorKey = event.target?.closest?.("[data-anchor]")?.dataset.anchor ?? null;
+      this.#eventOffset = measureAnchor(this.element, this.#anchorKey);
       // A section opened by the template's default, not by a click, may never
       // have been recorded; record it now so the re-render cannot fold it
       // shut under the row being pressed.
@@ -708,8 +779,10 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       }
     };
     // Capture phase, so it is noted before the action or change re-renders.
-    this.element.addEventListener("pointerdown", note, true);
-    this.element.addEventListener("keydown", note, true);
+    // Change and click are what re-render, so the row is measured again then.
+    for (const type of ["pointerdown", "keydown", "click", "change"]) {
+      this.element.addEventListener(type, note, true);
+    }
   }
 
   /** Offsets held between the pre-sync capture and the post-render restore. */
@@ -721,9 +794,20 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     restoreScroll(this.element, this.#scrollOffsets);
     // Then pin the pressed row in place, since the content above it may have
     // grown or shrunk; the restored offset stays as the fallback.
-    restoreAnchor(this.element, this.#anchorKey, this.#anchorOffset);
+    const key = this.#anchorKey;
+    const offset = this.#anchorOffset ?? this.#eventOffset;
+    restoreAnchor(this.element, key, offset);
     this.#scrollOffsets = null;
     this.#anchorOffset = null;
+    this.#eventOffset = null;
+    // Foundry puts focus back on the pressed control after the swap, and the
+    // browser scrolls a focused control into view; pin the row once more on
+    // the next frame so that, or a late layout change, cannot move it.
+    if (key && Number.isFinite(offset)) {
+      globalThis.requestAnimationFrame?.(() => {
+        if (this.#anchorKey === key) restoreAnchor(this.element, key, offset);
+      });
+    }
   }
 
   /**
@@ -834,6 +918,38 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
   /** The last requirement pass, keyed by what it was checked against. */
   #requirementCache = null;
 
+  /**
+   * Check every breakthrough's requirement against the chosen classes, the
+   * other chosen breakthroughs and the character's races. Like the class
+   * pass, the result is reused until one of those changes.
+   */
+  _breakthroughRequirementStates(entries, chosen, { classes = [], races = [] } = {}) {
+    const key = JSON.stringify([entries.length, classes.length, chosen]);
+    if (this.#breakthroughCache?.key === key) return this.#breakthroughCache.states;
+    const classCatalog = classes.map((entry) => ({ name: entry.name, tier: Number(entry.system.tier) || 1 }));
+    const raceCatalog = races.map((entry) => entry.name);
+    const owned = entries.filter((entry) => chosen.breakthroughIds.includes(entry.id));
+    const states = new Map(entries.map((entry) => [entry.id, evaluateRequirement(entry.system.requirements, {
+      atCharacterCreation: true,
+      catalog: {
+        classes: classCatalog,
+        // Without itself: "Divine Luck II" also reads as "Divine Luck I".
+        breakthroughs: entries.filter((other) => other.id !== entry.id).map((other) => other.name),
+        races: raceCatalog
+      },
+      actor: {
+        classes: chosen.classes,
+        breakthroughs: owned.filter((other) => other.id !== entry.id).map((other) => other.name),
+        races: chosen.races
+      }
+    })]));
+    this.#breakthroughCache = { key, states };
+    return states;
+  }
+
+  /** The last breakthrough requirement pass. */
+  #breakthroughCache = null;
+
   /* -------------------------------------------- */
 
   /** Read a compendium's index; returns [] when the pack has no content yet. */
@@ -874,6 +990,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     // and a new step has no row to keep in place.
     this.#scrollOffsets = {};
     this.#anchorKey = null;
+    this.#eventOffset = null;
     this.render();
   }
 
@@ -916,6 +1033,10 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       if (context.breakthroughExpLeft < cost) {
         return ui.notifications.warn(game.i18n.localize("LYRIAN.Creation.BreakthroughBudgetExceeded"));
       }
+      const entry = context.breakthroughs.find((candidate) => candidate.id === id);
+      if (entry?.requirementLocked) {
+        return ui.notifications.warn(game.i18n.format("LYRIAN.Creation.RequirementNotMetNamed", { name: entry.name }));
+      }
       this.creationState.breakthroughIds = [...selected, id];
     }
     this.render();
@@ -927,6 +1048,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const selected = this.creationState.equipmentIds;
     if (selected.includes(key)) {
       this.creationState.equipmentIds = selected.filter((entryKey) => entryKey !== key);
+      delete this.creationState.equipmentQty[key];
     } else {
       const context = await this._prepareContext();
       if (context.equipmentClimLeft < cost) {
@@ -934,6 +1056,29 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       }
       this.creationState.equipmentIds = [...selected, key];
     }
+    this.render();
+  }
+
+  /** Buy one more, or one fewer, of a stacking item such as a potion. */
+  static async #onAdjustEquipmentQty(event, target) {
+    const key = target.dataset.key;
+    const delta = Math.sign(Number(target.dataset.delta) || 0);
+    const s = this.creationState;
+    if (!delta || !s.equipmentIds.includes(key)) return;
+    const pack = key.slice(0, key.indexOf(":"));
+    if (!isStackablePack(pack)) return;
+    const current = equipmentQuantity(s.equipmentQty, key);
+    const next = Math.max(1, Math.min(MAX_EQUIPMENT_QUANTITY, current + delta));
+    if (next === current) return;
+    if (delta > 0) {
+      const context = await this._prepareContext();
+      const entry = context.equipment.find((candidate) => candidate.key === key);
+      if (!entry || context.equipmentClimLeft < entry.cost) {
+        return ui.notifications.warn(game.i18n.localize("LYRIAN.Creation.EquipmentBudgetExceeded"));
+      }
+    }
+    if (next > 1) s.equipmentQty[key] = next;
+    else delete s.equipmentQty[key];
     this.render();
   }
 
@@ -974,6 +1119,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     this.creationState.classPicks = [];
     this.creationState.breakthroughIds = [];
     this.creationState.equipmentIds = [];
+    this.creationState.equipmentQty = {};
     // The view starts over as well: a "Chosen" filter left on would show an
     // empty list straight after the reset.
     this.searchQueries = { classes: "", breakthroughs: "", equipment: "" };
@@ -1116,9 +1262,14 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
 
     const hasWizardCore = Boolean(actor.items.find((item) => item.type === "race")) &&
       Boolean(actor.items.find((item) => item.type === "class"));
+    const equipmentQuantities = Object.fromEntries(s.equipmentIds.map((key, index) => [
+      equipmentDocs[index].id,
+      equipmentQuantity(s.equipmentQty, key, isStackablePack(key.slice(0, key.indexOf(":"))))
+    ]));
     const equipmentPlan = wizardEquipmentPlan({
       actorItems: actor.items,
       equipmentDocs,
+      quantities: equipmentQuantities,
       currentClim: actor.system.clim,
       startingClim: tableStartingClim(),
       previouslyApplied: Boolean(
@@ -1127,7 +1278,16 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     });
     for (const doc of equipmentPlan.newDocs) {
       const equipmentData = convertOfficialEquipment(doc.toObject());
-      if (equipmentData) toCreate.push(equipmentData);
+      if (!equipmentData) continue;
+      // A compendium entry that already comes as a bundle keeps its bundle size.
+      if (equipmentData.type === "gear") {
+        equipmentData.system.quantity =
+          (Number(equipmentData.system.quantity) || 1) * (equipmentQuantities[doc.id] ?? 1);
+      }
+      toCreate.push(equipmentData);
+    }
+    for (const { item, quantity } of equipmentPlan.raised) {
+      await item.update({ "system.quantity": quantity });
     }
 
     const update = {};

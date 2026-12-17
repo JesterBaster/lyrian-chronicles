@@ -1110,5 +1110,12 @@
   "LYRIAN.Share.StatusEveryone": "Visible to all players",
   "LYRIAN.Share.StatusSome": "Visible to {players}",
   "LYRIAN.Share.StatusHidden": "Hidden from players",
-  "LYRIAN.Share.LimitedNote": "The GM has shared only this name and picture with you."
+  "LYRIAN.Share.LimitedNote": "The GM has shared only this name and picture with you.",
+  "LYRIAN.Creation.Check.BreakthroughRequirements": "Breakthrough requirements met",
+  "LYRIAN.Creation.RequirementNotMet": "Requirement not met yet",
+  "LYRIAN.Creation.RequirementNotMetNamed": "{name}: its requirement is not met yet.",
+  "LYRIAN.Creation.LineTotal": "{cost} Clim total",
+  "LYRIAN.Creation.QuantityFor": "How many {name}",
+  "LYRIAN.Creation.BuyFewer": "One fewer {name}",
+  "LYRIAN.Creation.BuyMore": "One more {name}"
 }
