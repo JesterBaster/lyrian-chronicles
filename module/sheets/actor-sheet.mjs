@@ -20,7 +20,10 @@ import {
   compatibleModTargets,
   installedModFlag,
   isCompatibleModTarget,
-  isCraftingMod
+  isCraftingMod,
+  modInSlot,
+  modsInstalledOn,
+  stockModData
 } from "../rules/mod-installation.mjs";
 import { hybridAncestryFamily } from "../rules/hybrid-race.mjs";
 import { bonusFieldRows } from "../rules/bonus-fields.mjs";
@@ -480,8 +483,11 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           break;
         case "equipment":
           // Mods keep the equipment type so their install data survives, but
-          // they are stock for crafting, not "other official gear".
-          if (isCraftingMod(item)) buckets.modStock.push(item);
+          // they are stock for crafting, not "other official gear". A Mod a
+          // crafting project fitted keeps that type too, and belongs under the
+          // item it was fitted to.
+          if (item.getFlag("lyrian-chronicles", "installedMod")) buckets.installedMods.push(item);
+          else if (isCraftingMod(item)) buckets.modStock.push(item);
           else buckets.equipment.push(item);
           break;
         case "injury":
@@ -801,8 +807,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // permanently empty — and a Mod dropped with no compatible target owned
     // was discarded with a warning rather than kept.
     if (isCraftingMod(item) && item.system.craftingType !== "Universal Crafting") {
-      const targetId = event.target?.closest?.("[data-item-id]")?.dataset.itemId;
-      const target = targetId ? this.document.items.get(targetId) : null;
+      const target = this.#dropHost(event);
       if (target && isCompatibleModTarget(item, target)) {
         return this.#installMod(event, item);
       }
@@ -1024,11 +1029,21 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return result;
   }
 
+  /**
+   * The owned item a drop landed on. A drop on an installed Mod's line under
+   * a weapon or armour means that weapon or armour, not the Mod.
+   */
+  #dropHost(event) {
+    const id = event.target?.closest?.("[data-item-id]")?.dataset.itemId;
+    const item = id ? this.document.items.get(id) : null;
+    const hostId = item?.getFlag("lyrian-chronicles", "installedMod")?.targetItemId;
+    return (hostId && this.document.items.get(hostId)) || item;
+  }
+
   /** Install a dropped crafting Mod on one compatible owned Item. */
   async #installMod(event, mod) {
     const candidates = compatibleModTargets(mod, this.document.items);
-    const droppedOnId = event.target?.closest?.("[data-item-id]")?.dataset.itemId;
-    let target = droppedOnId ? this.document.items.get(droppedOnId) : null;
+    let target = this.#dropHost(event);
 
     if (target && !candidates.includes(target)) {
       return ui.notifications.warn(game.i18n.format("LYRIAN.Mod.Incompatible", {
@@ -1052,6 +1067,17 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     if (!target) {
       return ui.notifications.warn(game.i18n.format("LYRIAN.Mod.NoTarget", { mod: mod.name }));
+    }
+
+    // One Mod per A, B and Frame slot. Refused before anything is created, so
+    // the dropped Mod stays wherever it came from.
+    const occupied = modInSlot(mod, target, this.document.items);
+    if (occupied) {
+      return ui.notifications.warn(game.i18n.format("LYRIAN.Mod.SlotTaken", {
+        target: target.name,
+        mod: occupied.item.name,
+        slot: occupied.slot
+      }));
     }
 
     const proficiencies = this.document.type === "character"
@@ -1693,11 +1719,44 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onDeleteItem(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     if (!item) return;
+    // A weapon or armour with Mods in it gives them back to the Mod Stock.
+    const mods = modsInstalledOn(item.id, this.document.items);
+    const escape = foundry.utils.escapeHTML;
+    const names = mods.map((mod) => escape(mod.name)).join(", ");
     const confirmed = await foundry.applications.api.DialogV2.confirm({
       window: { title: game.i18n.localize("LYRIAN.Delete") },
-      content: `<p>${game.i18n.format("LYRIAN.DeleteConfirm", { name: item.name })}</p>`
+      content: `<p>${game.i18n.format("LYRIAN.DeleteConfirm", { name: escape(item.name) })}</p>` +
+        (mods.length ? `<p>${game.i18n.format("LYRIAN.Mod.ReturnOnDelete", { mods: names })}</p>` : "")
     });
-    if (confirmed) await item.delete();
+    if (!confirmed) return;
+    // Read again after the dialog: a second click may already have deleted
+    // the item and stocked its Mods, and stocking them twice would duplicate.
+    if (!this.document.items.has(item.id)) return;
+    mods.splice(0, mods.length, ...modsInstalledOn(item.id, this.document.items));
+    if (!mods.length) return item.delete();
+
+    // Stock first, so a failure part-way never loses the Mods.
+    const stock = await Promise.all(mods.map(async (mod) =>
+      stockModData(mod, await this.#modSource(mod))));
+    await this.document.createEmbeddedDocuments("Item", stock);
+    await this.document.deleteEmbeddedDocuments("Item", [item.id, ...mods.map((mod) => mod.id)]);
+    ui.notifications.info(game.i18n.format("LYRIAN.Mod.ReturnedToStock", {
+      mods: mods.map((mod) => mod.name).join(", ")
+    }));
+  }
+
+  /** The compendium entry an installed Mod was made from, if it is still there. */
+  async #modSource(mod) {
+    const stableId = mod.getFlag("lyrian-chronicles", "installedMod")?.stableId || mod.system?.stableId;
+    const pack = game.packs.get("lyrian-chronicles.mods");
+    if (!stableId || !pack) return null;
+    try {
+      const index = await pack.getIndex({ fields: ["system.stableId"] });
+      const entry = Array.from(index).find((candidate) => candidate.system?.stableId === stableId);
+      return entry ? (await pack.getDocument(entry._id))?.toObject() ?? null : null;
+    } catch {
+      return null;
+    }
   }
 
   static async #onToggleEquip(event, target) {

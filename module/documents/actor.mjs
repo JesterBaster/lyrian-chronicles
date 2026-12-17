@@ -43,7 +43,7 @@ import {
   planCraftMaterials,
   resolveCraftOutput
 } from "../rules/crafting.mjs";
-import { installedModFlag, isCompatibleModTarget } from "../rules/mod-installation.mjs";
+import { installedModFlag, isCompatibleModTarget, sharedExclusiveSlot } from "../rules/mod-installation.mjs";
 import { modReminders } from "../rules/mod-effects.mjs";
 import {
   CRAFT_ACTIONS,
@@ -558,6 +558,16 @@ export class LyrianActor extends Actor {
         mod: mod.name,
         output: target.name
       }));
+      return null;
+    }
+
+    // One Mod per A, B and Frame slot on what the craft makes.
+    const fittedSlots = (project.installedMods ?? [])
+      .map((entry) => this.items.get(entry.itemId)?.system?.modSlot)
+      .filter(Boolean);
+    const clash = sharedExclusiveSlot(mod.system?.modSlot, fittedSlots);
+    if (clash) {
+      ui.notifications.warn(game.i18n.format("LYRIAN.Craft.ModRefused.slot", { mod: mod.name, slot: clash }));
       return null;
     }
 

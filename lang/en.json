@@ -1117,5 +1117,9 @@
   "LYRIAN.Creation.LineTotal": "{cost} Clim total",
   "LYRIAN.Creation.QuantityFor": "How many {name}",
   "LYRIAN.Creation.BuyFewer": "One fewer {name}",
-  "LYRIAN.Creation.BuyMore": "One more {name}"
+  "LYRIAN.Creation.BuyMore": "One more {name}",
+  "LYRIAN.Mod.SlotTaken": "{target} already has {mod} in Slot {slot}. Remove it first.",
+  "LYRIAN.Mod.ReturnOnDelete": "Its installed Mods go back to your Mod Stock: {mods}.",
+  "LYRIAN.Mod.ReturnedToStock": "Back in your Mod Stock: {mods}.",
+  "LYRIAN.Craft.ModRefused.slot": "{mod} needs Slot {slot}, which another Mod on this craft already uses."
 }
