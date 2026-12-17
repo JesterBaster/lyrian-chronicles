@@ -1021,5 +1021,19 @@
   "LYRIAN.ModEffect.Floor": "At least {value} Accuracy and Damage",
   "LYRIAN.ModEffect.When.noShield": "without a shield",
   "LYRIAN.ModEffect.When.outOfRp": "while out of RP",
-  "LYRIAN.ModEffect.When.otherHandFree": "when your other hand is free"
+  "LYRIAN.ModEffect.When.otherHandFree": "when your other hand is free",
+  "LYRIAN.Transfer.Title": "Move this character",
+  "LYRIAN.Transfer.Description": "Save this character to a file, then import it on a character in another world to carry on playing there. Items, abilities, Mods, skills, EXP and notes all come along.",
+  "LYRIAN.Transfer.Export": "Export character",
+  "LYRIAN.Transfer.Import": "Import character",
+  "LYRIAN.Transfer.ImportWarning": "Importing replaces everything on this character. A backup of the current character is saved to your downloads first.",
+  "LYRIAN.Transfer.ImportTitle": "Import character",
+  "LYRIAN.Transfer.ImportPrompt": "Replace <strong>{current}</strong> with <strong>{incoming}</strong> from the file? Everything on this character is replaced. A backup of it is saved to your downloads first.",
+  "LYRIAN.Transfer.Imported": "{name} was imported.",
+  "LYRIAN.Transfer.Refused": "The import was refused, so nothing on this character changed.",
+  "LYRIAN.Transfer.Unreadable": "That file could not be read.",
+  "LYRIAN.Transfer.NotJson": "That file is not a character file (it is not valid JSON).",
+  "LYRIAN.Transfer.NotActor": "That file is not a Lyrian Chronicles character.",
+  "LYRIAN.Transfer.WrongType": "That file holds a different kind of actor. Character files can only be imported onto a player character.",
+  "LYRIAN.Transfer.TooOld": "That file comes from Lyrian Chronicles {version}, which is older than {minimum}. Export the character again from an up-to-date world."
 }

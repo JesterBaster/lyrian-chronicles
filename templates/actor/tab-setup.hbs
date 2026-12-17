@@ -15,5 +15,22 @@
         <p class="lyr-note">{{localize "LYRIAN.Setup.RequiresOwner"}}</p>
       {{/if}}
     </section>
+    <section class="lyr-reference-card lyr-reference-card--wide">
+      <h3>{{localize "LYRIAN.Transfer.Title"}}</h3>
+      <p>{{localize "LYRIAN.Transfer.Description"}}</p>
+      <button type="button" class="lyr-wide" data-action="exportCharacter">
+        <i class="fa-solid fa-file-export"></i>
+        {{localize "LYRIAN.Transfer.Export"}}
+      </button>
+      {{#if editable}}
+        <div class="lyr-alert">
+          <span>{{localize "LYRIAN.Transfer.ImportWarning"}}</span>
+        </div>
+        <button type="button" class="lyr-wide" data-action="importCharacter">
+          <i class="fa-solid fa-file-import"></i>
+          {{localize "LYRIAN.Transfer.Import"}}
+        </button>
+      {{/if}}
+    </section>
   </div>
 </section>

@@ -34,8 +34,9 @@ export class LyrianItem extends Item {
     this.updateSource({
       "system.schemaVersion": schemaVersionForCreation("Item", this.system?.schemaVersion)
     });
+    // An imported character brings the hybrid breakthrough it was made with.
     if (this.actor && isHybridBreakthrough(this) && !options.lyrianCharacterCreation &&
-        !options.lyrianAllowHybridOverride) {
+        !options.lyrianCharacterImport && !options.lyrianAllowHybridOverride) {
       if (!user?.isGM) {
         ui.notifications.warn(game.i18n.localize("LYRIAN.Hybrid.CreationOnly"));
         return false;

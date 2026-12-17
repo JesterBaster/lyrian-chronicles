@@ -35,6 +35,12 @@ import { damageTypeChoices } from "../rules/damage-types.mjs";
 import { craftActionOptions, craftStatus } from "../rules/crafting-session.mjs";
 import { queueDocumentWrite } from "../rules/action-transactions.mjs";
 import {
+  characterExportData,
+  characterExportFileName,
+  characterImportPlan
+} from "../rules/character-transfer.mjs";
+import { VERSIONS as MIGRATION_VERSIONS } from "../../migrations/migrate.mjs";
+import {
   CUSTOM_OUTPUT_TYPES,
   normalizeCraftProject
 } from "../rules/crafting.mjs";
@@ -87,6 +93,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       recoverInjury: LyrianActorSheet.#onRecoverInjury,
       spendExpPrompt: LyrianActorSheet.#onSpendExp,
       openCharacterCreation: LyrianActorSheet.#onOpenCharacterCreation,
+      exportCharacter: LyrianActorSheet.#onExportCharacter,
+      importCharacter: LyrianActorSheet.#onImportCharacter,
       openTrade: LyrianActorSheet.#onOpenTrade,
       addProject: LyrianActorSheet.#onAddProject,
       removeProject: LyrianActorSheet.#onRemoveProject,
@@ -1673,6 +1681,74 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await this.document.recoverInjury(id);
   }
 
+  /** Save this character to a JSON file another world can import. */
+  static #onExportCharacter() {
+    saveCharacterFile(this.document);
+  }
+
+  /**
+   * Replace this character with one from an exported file.
+   *
+   * The file is checked in full before anything changes, and the character
+   * being replaced is saved to a file first, so a wrong pick can be undone.
+   * The actor's own data is written before its items are swapped: if the
+   * update is refused (a skill over its cap, a Skybound hold), nothing on the
+   * sheet has been deleted yet.
+   */
+  static async #onImportCharacter() {
+    const actor = this.document;
+    if (!actor.isOwner) {
+      return ui.notifications.warn(game.i18n.format("LYRIAN.Warn.NotOwner", { name: actor.name }));
+    }
+    const file = await pickJsonFile();
+    if (!file) return;
+
+    let text;
+    try {
+      text = await file.text();
+    } catch (err) {
+      console.error("Lyrian Chronicles | Could not read the character file", err);
+      return ui.notifications.error(game.i18n.localize("LYRIAN.Transfer.Unreadable"));
+    }
+    const plan = characterImportPlan(text, {
+      targetType: actor.type,
+      minVersion: MIGRATION_VERSIONS.at(-1) ?? ""
+    });
+    if (!plan.ok) {
+      return ui.notifications.error(game.i18n.format(`LYRIAN.Transfer.${plan.error}`, {
+        version: plan.version ?? "", minimum: MIGRATION_VERSIONS.at(-1) ?? ""
+      }));
+    }
+
+    const escape = foundry.utils.escapeHTML ?? ((value) => String(value));
+    const confirmed = await foundry.applications.api.DialogV2.confirm({
+      window: { title: game.i18n.localize("LYRIAN.Transfer.ImportTitle") },
+      content: `<p>${game.i18n.format("LYRIAN.Transfer.ImportPrompt", {
+        incoming: escape(plan.name),
+        current: escape(actor.name)
+      })}</p>`
+    });
+    if (!confirmed) return;
+
+    saveCharacterFile(actor, { backup: true });
+
+    const updated = await actor.update(plan.update, { recursive: false, diff: false });
+    if (!updated) {
+      return ui.notifications.warn(game.i18n.localize("LYRIAN.Transfer.Refused"));
+    }
+    await actor.update(plan.tokenUpdate);
+
+    const options = { keepId: true, lyrianCharacterImport: true };
+    const oldEffects = actor.effects.map((effect) => effect.id);
+    if (oldEffects.length) await actor.deleteEmbeddedDocuments("ActiveEffect", oldEffects);
+    const oldItems = actor.items.map((item) => item.id);
+    if (oldItems.length) await actor.deleteEmbeddedDocuments("Item", oldItems);
+    if (plan.items.length) await actor.createEmbeddedDocuments("Item", plan.items, options);
+    if (plan.effects.length) await actor.createEmbeddedDocuments("ActiveEffect", plan.effects, options);
+
+    ui.notifications.info(game.i18n.format("LYRIAN.Transfer.Imported", { name: actor.name }));
+  }
+
   static #onOpenCharacterCreation() {
     if (!this.document.isOwner) {
       return ui.notifications.warn(game.i18n.format("LYRIAN.Warn.NotOwner", {
@@ -1701,4 +1777,41 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await this.document.spendExp(amount.exp, amount.reason);
   }
 
+}
+
+/* -------------------------------------------- */
+/*  Character files                              */
+/* -------------------------------------------- */
+
+/** Download an actor as a character file. */
+function saveCharacterFile(actor, { backup = false } = {}) {
+  const data = characterExportData(actor.toObject(), {
+    systemVersion: game.system?.version,
+    coreVersion: game.version,
+    world: game.world?.id,
+    exportedAt: new Date().toISOString()
+  });
+  const name = characterExportFileName(actor.name).replace(/\.json$/, backup ? "-backup.json" : ".json");
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Revoked later rather than at once: some browsers start the download
+  // asynchronously and would find the URL already gone.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Ask for one .json file; resolves null when the picker is dismissed. */
+function pickJsonFile() {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.addEventListener("change", () => resolve(input.files?.[0] ?? null), { once: true });
+    input.addEventListener("cancel", () => resolve(null), { once: true });
+    input.click();
+  });
 }
