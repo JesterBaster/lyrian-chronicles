@@ -5,6 +5,14 @@ import { convertOfficialEquipment } from "../rules/equipment-import.mjs";
 import { captureScroll, restoreScroll } from "../rules/scroll-state.mjs";
 import { matchesSearch } from "../rules/search-filter.mjs";
 import {
+  EQUIPMENT_CATEGORIES,
+  breakthroughProfile,
+  filterTags,
+  passesFilters,
+  requirementText,
+  unusedArrayValues
+} from "../rules/creation-picks.mjs";
+import {
   HYBRID_TYPES,
   hybridAncestryFamily,
   hybridRaceFlag,
@@ -17,7 +25,10 @@ import {
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-const EQUIPMENT_PACKS = Object.freeze(["weapons", "armor-shields", "consumables", "gear-kits"]);
+const EQUIPMENT_PACKS = Object.freeze(EQUIPMENT_CATEGORIES.map((category) => category.pack));
+
+/** Wizard steps, in order. */
+export const CREATION_STEPS = Object.freeze(["race", "classes", "breakthroughs", "stats", "equipment", "review"]);
 
 function numberFrom(value) {
   const match = String(value ?? "").replaceAll(",", "").match(/\d+/);
@@ -201,6 +212,12 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     // Search text is deliberately kept off creationState: it filters the view
     // only, and must not survive a reset or count towards a finished wizard.
     this.searchQueries = { classes: "", breakthroughs: "", equipment: "" };
+    // Chip filters and fold-out state are view-only in the same way.
+    this.pickFilters = {
+      breakthroughs: { show: "all" },
+      equipment: { category: "all", show: "all" }
+    };
+    this.openDetails = new Map();
 
     const p = LYRIAN.progression;
     this.creationState = {
@@ -240,6 +257,8 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     },
     actions: {
       goStep: LyrianCharacterCreation.#onGoStep,
+      nextStep: LyrianCharacterCreation.#onNextStep,
+      previousStep: LyrianCharacterCreation.#onPreviousStep,
       adjustSkill: LyrianCharacterCreation.#onAdjustSkill,
       adjustRaceSkill: LyrianCharacterCreation.#onAdjustRaceSkill,
       toggleBreakthrough: LyrianCharacterCreation.#onToggleBreakthrough,
@@ -315,39 +334,92 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         skills: (grant.allowedSkills ?? []).map((key) => ({
           key,
           label: game.i18n.localize(LYRIAN.skills[key]?.label ?? key),
-          ranks: s.raceSkillSpend[race.id]?.[key] ?? 0
+          ranks: s.raceSkillSpend[race.id]?.[key] ?? 0,
+          canLower: (s.raceSkillSpend[race.id]?.[key] ?? 0) > 0,
+          canRaise: spent < grant.points
         }))
       };
     }).filter((pool) => pool.points && pool.skills.length);
 
     const hybridStableIds = new Set(Object.values(HYBRID_TYPES).map((rule) => rule.breakthroughStableId));
     const hybridExpSpent = s.raceMode === "hybrid" ? Number(hybrid?.cost ?? 0) : 0;
+    const breakthroughSpent = breakthroughEntries
+      .filter((entry) => s.breakthroughIds.includes(entry.id))
+      .reduce((total, entry) => total + (Number(entry.system.expCost) || 0), 0);
+    const breakthroughExpSpent = hybridExpSpent + breakthroughSpent;
+    const breakthroughExpLeft = s.breakthroughBudget - breakthroughExpSpent;
+    const raceNames = raceEntries.map((entry) => entry.name);
+    const raceFamilies = Object.fromEntries(raceEntries
+      .filter((entry) => entry.system.raceKind === "ancestry")
+      .map((entry) => [entry.name, entry.system.primaryRace]));
+    // A hybrid's ancestry belongs to a second family, and that family's
+    // breakthroughs are theirs too: a Faerie-Chimera is also a Fae.
+    const characterRaces = [...new Set([
+      selectedRace?.name, selectedAncestry?.name, selectedAncestry?.system.primaryRace
+    ].filter(Boolean))];
     const breakthroughs = breakthroughEntries
       .filter((entry) => !hybridStableIds.has(entry.system.stableId))
-      .map((entry) => ({
-        ...entry,
-        cost: Number(entry.system.expCost) || 0,
-        selected: s.breakthroughIds.includes(entry.id)
-      }));
+      .map((entry) => {
+        const selected = s.breakthroughIds.includes(entry.id);
+        const profile = breakthroughProfile(entry, {
+          raceNames, raceFamilies, characterRaces, expLeft: breakthroughExpLeft
+        });
+        return {
+          ...entry,
+          ...profile,
+          selected,
+          locked: !selected && !profile.affordable,
+          tags: filterTags({ affordable: profile.affordable, selected, group: profile.group })
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
     const selectedBreakthroughs = breakthroughs.filter((entry) => entry.selected);
-    const breakthroughExpSpent = hybridExpSpent +
-      selectedBreakthroughs.reduce((total, entry) => total + entry.cost, 0);
-    const breakthroughExpLeft = s.breakthroughBudget - breakthroughExpSpent;
+    // Racial picks for the character's own race lead; everyone else's are
+    // folded away, since a Fae has no use for twelve Chimera breakthroughs.
+    const breakthroughGroups = [
+      { key: "yours", label: "LYRIAN.Creation.BreakthroughGroup.yours", open: true },
+      { key: "general", label: "LYRIAN.Creation.BreakthroughGroup.general", open: true },
+      {
+        key: "other",
+        label: characterRaces.length
+          ? "LYRIAN.Creation.BreakthroughGroup.other"
+          : "LYRIAN.Creation.BreakthroughGroup.racial",
+        open: false
+      }
+    ].map((group) => {
+      const entries = breakthroughs.filter((entry) => entry.group === group.key);
+      return { ...group, entries, open: group.open || entries.some((entry) => entry.selected) };
+    }).filter((group) => group.entries.length);
 
-    const equipment = equipmentGroups.flatMap((entries, index) => entries.map((entry) => {
-      const key = `${EQUIPMENT_PACKS[index]}:${entry.id}`;
-      return {
-        ...entry,
-        key,
-        packName: EQUIPMENT_PACKS[index],
-        cost: numberFrom(entry.system.cost),
-        burden: numberFrom(entry.system.burden),
-        selected: s.equipmentIds.includes(key)
-      };
-    })).sort((a, b) => a.name.localeCompare(b.name));
-    const selectedEquipment = equipment.filter((entry) => entry.selected);
-    const equipmentSpent = selectedEquipment.reduce((total, entry) => total + entry.cost, 0);
+    const equipmentClimTotal = tableStartingClim();
+    const equipmentSpent = equipmentGroups.flatMap((entries, index) => entries
+      .filter((entry) => s.equipmentIds.includes(`${EQUIPMENT_PACKS[index]}:${entry.id}`)))
+      .reduce((total, entry) => total + numberFrom(entry.system.cost), 0);
     const equipmentClimLeft = tableStartingClim() - equipmentSpent;
+    const equipmentCategories = EQUIPMENT_CATEGORIES.map((category, index) => {
+      const entries = (equipmentGroups[index] ?? []).map((entry) => {
+        const key = `${category.pack}:${entry.id}`;
+        const selected = s.equipmentIds.includes(key);
+        const cost = numberFrom(entry.system.cost);
+        const affordable = cost <= equipmentClimLeft;
+        return {
+          ...entry,
+          key,
+          packName: category.pack,
+          cost,
+          burden: numberFrom(entry.system.burden),
+          kind: entry.system.subType || entry.system.category || "",
+          selected,
+          locked: !selected && !affordable,
+          tags: filterTags({ category: category.pack, affordable, selected })
+        };
+      }).sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
+      return { ...category, entries, count: entries.length };
+    }).filter((category) => category.entries.length);
+    const equipment = equipmentCategories.flatMap((category) => category.entries);
+    const selectedEquipment = equipment.filter((entry) => entry.selected)
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const equipmentBurden = selectedEquipment.reduce((total, entry) => total + entry.burden, 0);
     const skillPointsLeft = s.skillPoints -
       Object.values(s.skillSpend).reduce((a, b) => a + b, 0);
     const skillsComplete = skillPointsLeft === 0 &&
@@ -359,14 +431,29 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       classes.reduce((groups, entry) => {
         const tier = Math.max(1, Number(entry.system.tier) || 1);
         if (!groups.has(tier)) groups.set(tier, []);
-        groups.get(tier).push(entry);
+        const unlockCost = creationClassCost(entry.system, 1);
+        groups.get(tier).push({
+          ...entry,
+          tier,
+          unlockCost,
+          affordable: unlockCost <= s.expBudget,
+          selected: entry.id === s.classId,
+          roles: [entry.system.role1, entry.system.role2].filter(Boolean).join(" · "),
+          difficulty: Number(entry.system.difficulty) || 0,
+          requirements: requirementText(entry.system.requirements)
+        });
         return groups;
       }, new Map()),
       ([tier, entries]) => ({
         tier,
-        classes: entries.sort((a, b) => a.name.localeCompare(b.name))
+        classes: entries.sort((a, b) => a.name.localeCompare(b.name)),
+        // Tier 1 is where nearly every character starts; the higher tiers
+        // stay folded until wanted, or while they hold the current pick.
+        open: tier === 1 || entries.some((entry) => entry.id === s.classId)
       })
     ).sort((a, b) => a.tier - b.tier);
+    const selectedClassView = classGroups.flatMap((group) => group.classes)
+      .find((entry) => entry.selected) ?? null;
     const classLevel = normalizeClassLevel(s.classLevel);
     const classCost = selectedClass ? creationClassCost(selectedClass.system, classLevel) : 0;
     const classLevels = Array.from({ length: p.maxClassLevel }, (_, index) => {
@@ -383,19 +470,59 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       (!(selectedRace.system.variants?.length) || !!s.raceVariant) &&
       (s.raceMode !== "hybrid" || (hybridValidation?.valid && !!selectedHybridBreakthrough));
     const creationChecks = [
-      { key: "race", label: game.i18n.localize("LYRIAN.Creation.Check.Race"), complete: raceComplete },
-      { key: "classes", label: game.i18n.localize("LYRIAN.Creation.Check.Classes"), complete: !!selectedClass && classCost <= s.expBudget },
-      { key: "breakthroughs", label: game.i18n.localize("LYRIAN.Creation.Check.Breakthroughs"), complete: breakthroughExpLeft >= 0 },
-      { key: "stats", label: game.i18n.localize("LYRIAN.Creation.Check.Stats"), complete: statsComplete },
-      { key: "skills", label: game.i18n.localize("LYRIAN.Creation.Check.Skills"), complete: skillsComplete },
-      { key: "equipment", label: game.i18n.localize("LYRIAN.Creation.Check.Equipment"), complete: equipmentClimLeft >= 0 }
+      { key: "race", step: "race", label: game.i18n.localize("LYRIAN.Creation.Check.Race"), complete: raceComplete },
+      { key: "classes", step: "classes", label: game.i18n.localize("LYRIAN.Creation.Check.Classes"), complete: !!selectedClass && classCost <= s.expBudget },
+      { key: "breakthroughs", step: "breakthroughs", label: game.i18n.localize("LYRIAN.Creation.Check.Breakthroughs"), complete: breakthroughExpLeft >= 0 },
+      { key: "stats", step: "stats", label: game.i18n.localize("LYRIAN.Creation.Check.Stats"), complete: statsComplete },
+      { key: "skills", step: "stats", label: game.i18n.localize("LYRIAN.Creation.Check.Skills"), complete: skillsComplete },
+      { key: "equipment", step: "equipment", label: game.i18n.localize("LYRIAN.Creation.Check.Equipment"), complete: equipmentClimLeft >= 0 }
     ];
     const creationReady = creationChecks.every((check) => check.complete);
+    const checkFor = (key) => creationChecks.find((check) => check.key === key)?.complete ?? false;
+    const stepIndex = Math.max(0, CREATION_STEPS.indexOf(s.step));
+    // Breakthroughs and equipment are optional, so they show a count rather
+    // than a tick that would read as "done" before anything was looked at.
+    const steps = CREATION_STEPS.map((id) => {
+      const count = id === "breakthroughs" ? s.breakthroughIds.length
+        : id === "equipment" ? s.equipmentIds.length : 0;
+      const over = (id === "breakthroughs" && breakthroughExpLeft < 0) ||
+        (id === "equipment" && equipmentClimLeft < 0);
+      const complete = {
+        race: raceComplete,
+        classes: checkFor("classes"),
+        stats: statsComplete && skillsComplete,
+        review: creationReady
+      }[id] ?? false;
+      return {
+        id,
+        active: id === s.step,
+        complete: complete && !over,
+        count,
+        over,
+        label: `LYRIAN.Creation.Step.${id}`
+      };
+    });
+    const budget = (key, step, label, left, total) => ({
+      key, step, label, left, total, over: left < 0, focus: step === s.step
+    });
+    const budgets = [
+      budget("class", "classes", "LYRIAN.Creation.Budget.class", s.expBudget - classCost, s.expBudget),
+      budget("breakthrough", "breakthroughs", "LYRIAN.Creation.Budget.breakthrough",
+        breakthroughExpLeft, s.breakthroughBudget),
+      budget("skills", "stats", "LYRIAN.Creation.Budget.skills", skillPointsLeft, s.skillPoints),
+      budget("clim", "equipment", "LYRIAN.Creation.Budget.clim", equipmentClimLeft, equipmentClimTotal)
+    ];
 
     return {
       actor: this.actor,
       state: s,
       config: LYRIAN,
+      steps,
+      budgets,
+      previousStep: CREATION_STEPS[stepIndex - 1] ?? null,
+      nextStep: CREATION_STEPS[stepIndex + 1] ?? null,
+      unusedMain: unusedArrayValues(LYRIAN.mainStatArray, usedMain).join(", "),
+      unusedSub: unusedArrayValues(LYRIAN.subStatArray, usedSub).join(", "),
 
       mainStats: Object.entries(LYRIAN.mainStats).map(([key, label]) => ({
         key,
@@ -439,6 +566,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       classes,
       classGroups,
       selectedClass,
+      selectedClassView,
       classLevel,
       classLevels,
       classCost,
@@ -446,19 +574,25 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       creationChecks,
       creationReady,
       breakthroughs,
+      breakthroughGroups,
       selectedBreakthroughs,
       breakthroughExpSpent,
       breakthroughExpLeft,
       equipment,
+      equipmentCategories,
       selectedEquipment,
       equipmentSpent,
+      equipmentBurden,
       equipmentClimLeft,
+      equipmentClimTotal,
 
       skills: Object.entries(LYRIAN.skills).map(([key, def]) => ({
         key,
         label: game.i18n.localize(def.label),
         stat: game.i18n.localize(LYRIAN.subStats[def.stat]),
-        ranks: s.skillSpend[key] ?? 0
+        ranks: s.skillSpend[key] ?? 0,
+        canLower: (s.skillSpend[key] ?? 0) > 0,
+        canRaise: skillPointsLeft > 0
       })),
       skillPointsLeft,
       skillsComplete,
@@ -494,7 +628,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
   }
 
   /**
-   * Wire the pick-list search boxes.
+   * Wire the pick-list search boxes, filter chips and fold-out sections.
    *
    * Filtering runs against the DOM instead of the form pipeline on purpose: the
    * wizard re-renders on every form change, so routing search text through it
@@ -502,6 +636,36 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
    */
   #onRenderSearch(context, options) {
     super._onRender?.(context, options);
+    for (const details of this.element.querySelectorAll("details[data-detail-key]")) {
+      const key = details.dataset.detailKey;
+      // A section the player opened or closed stays that way when adding an
+      // entry re-renders the step; otherwise the template's default applies.
+      if (this.openDetails.has(key)) details.open = this.openDetails.get(key);
+      const list = details.closest("[data-search-scope]")?.dataset.searchScope;
+      details.addEventListener("toggle", () => {
+        // A search opens folded sections to show its matches; that is not the
+        // player choosing to keep them open once the search is cleared.
+        if (list && this.searchQueries[list]?.trim()) return;
+        this.openDetails.set(key, details.open);
+      });
+    }
+    for (const chip of this.element.querySelectorAll("[data-filter-list]")) {
+      const { filterList: list, filterKey: key, filterValue: value } = chip.dataset;
+      chip.classList.toggle("is-active", (this.pickFilters[list]?.[key] ?? "all") === value);
+      chip.setAttribute("aria-pressed", String(chip.classList.contains("is-active")));
+      chip.addEventListener("click", () => {
+        (this.pickFilters[list] ??= {})[key] = value;
+        for (const other of this.element.querySelectorAll(
+          `[data-filter-list="${list}"][data-filter-key="${key}"]`
+        )) {
+          other.classList.toggle("is-active", other === chip);
+          other.setAttribute("aria-pressed", String(other === chip));
+        }
+        this._applySearch(list);
+      });
+    }
+    const lists = [...this.element.querySelectorAll("[data-search-scope]")]
+      .map((scope) => scope.dataset.searchScope);
     for (const input of this.element.querySelectorAll("[data-search-list]")) {
       const list = input.dataset.searchList;
       input.value = this.searchQueries[list] ?? "";
@@ -509,23 +673,30 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         this.searchQueries[list] = input.value;
         this._applySearch(list);
       });
-      this._applySearch(list);
     }
+    for (const list of lists) this._applySearch(list);
   }
 
-  /** Hide entries that do not match the stored query, plus any emptied group. */
+  /** Hide entries that do not match the stored query or chips, plus any emptied group. */
   _applySearch(list) {
     const scope = this.element.querySelector(`[data-search-scope="${list}"]`);
     if (!scope) return;
-    const query = this.searchQueries[list];
+    const query = this.searchQueries[list] ?? "";
+    const filters = this.pickFilters[list] ?? {};
 
     for (const entry of scope.querySelectorAll("[data-search-name]")) {
-      entry.classList.toggle("is-filtered", !matchesSearch(entry.dataset.searchName, query));
+      const visible = matchesSearch(entry.dataset.searchName, query) &&
+        passesFilters(entry.dataset.tags ?? "", filters);
+      entry.classList.toggle("is-filtered", !visible);
     }
     // A tier heading with everything filtered out from under it is just noise.
     for (const group of scope.querySelectorAll("[data-search-group]")) {
       const remaining = group.querySelectorAll("[data-search-name]:not(.is-filtered)").length;
       group.classList.toggle("is-filtered", remaining === 0);
+      // Searching should find things in folded sections too.
+      if (query.trim() && remaining && group.tagName === "DETAILS") group.open = true;
+      const counter = group.querySelector("[data-search-count]");
+      if (counter) counter.textContent = String(remaining);
     }
     const noMatches = scope.querySelector("[data-search-empty]");
     if (noMatches) {
@@ -545,7 +716,9 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       "system.attributeBonuses", "system.variants", "system.tier",
       "system.grantedSkills", "system.skillGrant", "system.description",
       "system.stableId", "system.expCost", "system.requirements", "system.relationships",
-      "system.cost", "system.burden", "system.category", "system.subType", "system.quantity"
+      "system.cost", "system.burden", "system.category", "system.subType", "system.quantity",
+      "system.role1", "system.role2", "system.difficulty", "system.heart", "system.soul",
+      "system.skills"
     ] });
     return index.map((e) => ({
       id: e._id, uuid: e.uuid, name: e.name, img: e.img, system: e.system ?? {}
@@ -564,9 +737,27 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
   /*  Actions                                      */
   /* -------------------------------------------- */
 
-  static async #onGoStep(event, target) {
-    this.creationState.step = target.dataset.step;
+  /** Show another step from its top, not at the last step's scroll offset. */
+  #showStep(step) {
+    if (!CREATION_STEPS.includes(step)) return;
+    this.creationState.step = step;
+    // An empty capture makes _preSyncPartState skip reading the old offset.
+    this.#scrollOffsets = {};
     this.render();
+  }
+
+  static async #onGoStep(event, target) {
+    this.#showStep(target.dataset.step);
+  }
+
+  static async #onNextStep() {
+    const index = CREATION_STEPS.indexOf(this.creationState.step);
+    this.#showStep(CREATION_STEPS[Math.min(CREATION_STEPS.length - 1, index + 1)]);
+  }
+
+  static async #onPreviousStep() {
+    const index = CREATION_STEPS.indexOf(this.creationState.step);
+    this.#showStep(CREATION_STEPS[Math.max(0, index - 1)]);
   }
 
   static async #onAdjustSkill(event, target) {
@@ -630,6 +821,13 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
   }
 
   static async #onReset() {
+    // Reset throws away every choice in the wizard, so it asks first.
+    const confirmed = await foundry.applications.api.DialogV2.confirm({
+      window: { title: "LYRIAN.Creation.ResetTitle" },
+      content: `<p>${game.i18n.localize("LYRIAN.Creation.ResetConfirm")}</p>`,
+      rejectClose: false
+    });
+    if (!confirmed) return;
     this.creationState.mainAssign = {};
     this.creationState.subAssign = {};
     this.creationState.skillSpend = {};
@@ -646,8 +844,15 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     this.creationState.classLevel = 1;
     this.creationState.breakthroughIds = [];
     this.creationState.equipmentIds = [];
-    this.creationState.step = "race";
-    this.render();
+    // The view starts over as well: a "Chosen" filter left on would show an
+    // empty list straight after the reset.
+    this.searchQueries = { classes: "", breakthroughs: "", equipment: "" };
+    this.pickFilters = {
+      breakthroughs: { show: "all" },
+      equipment: { category: "all", show: "all" }
+    };
+    this.openDetails.clear();
+    this.#showStep("race");
   }
 
   /**
