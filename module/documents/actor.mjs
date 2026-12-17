@@ -62,6 +62,25 @@ import { applyChatMode } from "../rules/chat-content.mjs";
  * The Actor document for Lyrian Chronicles.
  * Rolls live here so macros can call them: actor.rollSkill("stealth")
  */
+/**
+ * Fill in the schema's defaults on item data built by hand. An armour forged
+ * from scratch is `{ type: "armor", system: {} }`; Foundry would make it light
+ * armour on creation, but until then it has no category, and every Universal
+ * Armor Mod checks the category before it fits.
+ */
+function withSchemaDefaults(data) {
+  const schema = globalThis.CONFIG?.Item?.dataModels?.[data.type]?.schema;
+  if (typeof schema?.getInitialValue !== "function") return data;
+  try {
+    return {
+      ...data,
+      system: foundry.utils.mergeObject(schema.getInitialValue(), data.system ?? {}, { inplace: false })
+    };
+  } catch {
+    return data;
+  }
+}
+
 export class LyrianActor extends Actor {
   /** @type {Promise<void>|null} Prevent concurrent feature synchronization. */
   #progressionSync = null;
@@ -458,6 +477,21 @@ export class LyrianActor extends Actor {
       return null;
     }
 
+    // A craft has to know what it makes before anything is spent on it, or a
+    // successful craft would end with nothing to create and its materials gone.
+    if (!project.diceSpent) {
+      const base = project.outputUuid ? await fromUuid(project.outputUuid) : null;
+      const outputPlan = (project.outputUuid && !base?.toObject)
+        ? { ok: false }
+        : resolveCraftOutput({ project, base, fallbackName: project.name });
+      if (!outputPlan.ok) {
+        ui.notifications.warn(game.i18n.format("LYRIAN.Warn.CraftNoOutput", {
+          name: project.name || game.i18n.localize("LYRIAN.Craft.UnnamedOutput")
+        }));
+        return null;
+      }
+    }
+
     // Materials go in as the craft begins, and are not returned.
     const consumesMaterials = game.settings.get("lyrian-chronicles", "craftingConsumesMaterials");
     let spent = [];
@@ -514,8 +548,9 @@ export class LyrianActor extends Actor {
       consumed: consumesMaterials && spent.length > 0
     });
 
-    // Spending the last die ends the craft, so resolve it rather than leaving
-    // the player with a finished session and no result.
+    // Standard Finish ends the craft, so resolve it rather than leaving the
+    // player with a finished session and no result. Running out of dice does
+    // not: Mods can still be fitted, and End Craft settles it.
     if (status.finished) return this._resolveCraft(index);
     return { project: projects[index], status, roll, added: applied.added };
   }
@@ -550,10 +585,9 @@ export class LyrianActor extends Actor {
     // document it copies. A compendium entry is type "equipment", and every
     // Universal Weapon and Universal Armor Mod tests the target's type — so
     // checking the unconverted copy rejected all 81 of them out of hand.
-    const target = plan.ok
-      ? this._craftOutputItem(plan.data, plan.fromBase ? base?.name : "")
-      : null;
-    if (plan.ok && !isCompatibleModTarget(mod, target)) {
+    const stockName = plan.fromBase ? base?.name : "";
+    const target = plan.ok ? this._craftOutputItem(plan.data, stockName) : null;
+    if (plan.ok && !this._craftModFits(mod, target, stockName)) {
       ui.notifications.warn(game.i18n.format("LYRIAN.Warn.CraftModIncompatible", {
         mod: mod.name,
         output: target.name
@@ -649,9 +683,16 @@ export class LyrianActor extends Actor {
     return { project: projects[index], status: craftStatus(projects[index]) };
   }
 
-  /** End a craft deliberately, before the dice run out. */
+  /** End a craft deliberately: before the dice run out, or after the last Mod is fitted. */
   async endCraft(projectIndex) {
     if (this.type !== "character" || !requireActorActionPermission(this)) return null;
+    // Materials are paid by the first crafting action. Ending before one would
+    // settle the craft, success or failure, without paying anything.
+    const found = this._craftProject(projectIndex);
+    if (found && !found.project.diceSpent) {
+      ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.CraftNotStarted"));
+      return null;
+    }
     const action = await runExclusiveActorAction(this, () => this._resolveCraft(projectIndex));
     if (!action.started) {
       ui.notifications.warn(game.i18n.localize(actionLockWarningKey(action.reason)));
@@ -681,6 +722,7 @@ export class LyrianActor extends Actor {
    * @param {string} [detectionName]  The base entry's name, when it was renamed.
    */
   _craftOutputItem(data, detectionName = "") {
+    if (data && data.type !== "equipment") return withSchemaDefaults(data);
     if (data?.type !== "equipment") return data;
     const groups = this.type === "character"
       ? collectActorProficiencies(this).groups
@@ -694,6 +736,18 @@ export class LyrianActor extends Actor {
     // The type came from the stock name; the label is whatever the smith chose.
     converted.name = data.name;
     return converted;
+  }
+
+  /**
+   * Whether a Mod fits what a craft makes. Item-specific Mods are listed
+   * against stock names, so a craft renamed "Bob's Bow" is checked as the
+   * Bow (Two-Handed) it was copied from as well as under its own name.
+   */
+  _craftModFits(mod, target, stockName = "") {
+    if (!target) return false;
+    if (isCompatibleModTarget(mod, target)) return true;
+    return Boolean(stockName) && stockName !== target.name &&
+      isCompatibleModTarget(mod, { ...target, name: stockName });
   }
 
   /**
@@ -749,8 +803,8 @@ export class LyrianActor extends Actor {
     // be read but not equipped or attacked with. Crafting a longsword has to
     // produce a longsword you can swing, so the copy goes through the same
     // conversion a drop into the inventory does.
-    const outputData = this._craftOutputItem(
-      outputPlan.data, outputPlan.fromBase ? base?.name : "");
+    const stockName = outputPlan.fromBase ? base?.name : "";
+    const outputData = this._craftOutputItem(outputPlan.data, stockName);
 
     // The Book Price of what was made, by the source spreadsheet's rule:
     // base item cost + 25 Clim per crafting point of every Mod + materials.
@@ -778,7 +832,7 @@ export class LyrianActor extends Actor {
       // those that suit what was made.
       const paid = (project.installedMods ?? [])
         .map((entry) => this.items.get(entry.itemId))
-        .filter((mod) => mod && isCompatibleModTarget(mod, outputData));
+        .filter((mod) => mod && this._craftModFits(mod, outputData, stockName));
       // Points were spent on every entry. One that cannot be fitted now — the
       // stack was sold, or the craft ended up making something else — is worth
       // saying out loud rather than quietly charging for nothing.

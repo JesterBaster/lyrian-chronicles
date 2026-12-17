@@ -413,7 +413,7 @@ export class LyrianCharacter extends LyrianActorBase {
           // succeed. Replaces the old single-roll DC.
           requiredPoints: int(30, { min: 0 }),
           // How many Crafting Dice the craft has to spend on actions.
-          craftingDice: int(4, { min: 0 }),
+          craftingDice: int(5, { min: 0 }),
           // A crafting tool's bonuses: "+1 (or +2) to each crafting dice roll"
           // and "+5 (or +10) once at the end of your craft". Unbounded below
           // so a GM can express a penalty for improvised tools.

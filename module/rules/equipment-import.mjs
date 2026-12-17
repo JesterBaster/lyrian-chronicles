@@ -98,6 +98,9 @@ function flagsWithReference(data) {
   flags["lyrian-chronicles"] ??= {};
   flags["lyrian-chronicles"].officialEquipment = {
     sourceItemId: data._id ?? "",
+    // The stock name, which Item-specific Mods are listed against. A crafted
+    // "Bob's Bow" is still a Bow (Two-Handed) when it comes to fitting Recurve.
+    sourceName: data.name ?? "",
     category: data.system?.category ?? "",
     subType: data.system?.subType ?? "",
     cost: data.system?.cost ?? "",

@@ -49,8 +49,9 @@ test("the restart runs under the same lock as every other craft action", () => {
 
 test("the tab offers the restart exactly when the craft has ended", () => {
   assert.match(TEMPLATE, /\{\{#if project\.status\.finished\}\}[\s\S]{0,400}data-action="restartCraft"/);
-  // and the end button in the other branch, not both at once
-  assert.match(TEMPLATE, /\{\{else\}\}[\s\S]{0,400}data-action="endCraft"/);
+  // and the end button in the other branch, not both at once — and only once
+  // the craft has started, since ending before the first action paid nothing
+  assert.match(TEMPLATE, /\{\{else if project\.started\}\}[\s\S]{0,400}data-action="endCraft"/);
   assert.match(SHEET, /restartCraft: LyrianActorSheet\.#onRestartCraft/);
   assert.match(SHEET, /this\.document\.restartCraft\(Number\(target\.dataset\.projectIndex\)\)/);
 });

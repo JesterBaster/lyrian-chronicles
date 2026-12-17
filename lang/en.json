@@ -1121,5 +1121,9 @@
   "LYRIAN.Mod.SlotTaken": "{target} already has {mod} in Slot {slot}. Remove it first.",
   "LYRIAN.Mod.ReturnOnDelete": "Its installed Mods go back to your Mod Stock: {mods}.",
   "LYRIAN.Mod.ReturnedToStock": "Back in your Mod Stock: {mods}.",
-  "LYRIAN.Craft.ModRefused.slot": "{mod} needs Slot {slot}, which another Mod on this craft already uses."
+  "LYRIAN.Craft.ModRefused.slot": "{mod} needs Slot {slot}, which another Mod on this craft already uses.",
+  "LYRIAN.Warn.CraftNoOutput": "{name}: set what this craft makes first — drop an item on the project, or choose a type to forge.",
+  "LYRIAN.Warn.CraftNotStarted": "Take at least one crafting action before ending the craft.",
+  "LYRIAN.Hint.CraftLocked": "The craft is under way: its target, dice, tools, materials and output stay as they started. Restart to change them.",
+  "LYRIAN.Hint.CraftOutOfDice": "Out of Crafting Dice. Fit any Mods you want, then end the craft."
 }

@@ -361,9 +361,15 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     context.craftingProjects = context.craftingProjects.map((project, projectRow) => {
       const status = craftStatus(project);
       const fitted = new Set((project.installedMods ?? []).map((mod) => mod.itemId));
+      // Once the first die is rolled the materials are paid and the craft is
+      // under way: its target, dice, tools, materials and output stay as they
+      // were until it is restarted.
+      const started = (project.diceSpent ?? 0) > 0;
       return {
         ...project,
         status,
+        started,
+        fieldsLocked: started || !this._mayEditProjects(),
         actions: craftActionOptions(project).map((action) => ({
           ...action,
           label: game.i18n.localize(`LYRIAN.Craft.Action.${action.key}`),
@@ -1222,6 +1228,14 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         row.querySelectorAll("[data-crafting-mod]"),
         (modRow) => ({ itemId: modRow.querySelector("[data-mod-item]")?.value ?? "" })
       );
+      // A craft under way keeps the settings it started with (see fieldsLocked).
+      if ((current.diceSpent ?? 0) > 0) {
+        return normalizeCraftProject({
+          ...current,
+          name: row.querySelector("[data-project-name]")?.value ?? current.name,
+          mods
+        });
+      }
       return normalizeCraftProject({
         ...current,
         name: row.querySelector("[data-project-name]")?.value ?? current.name,
@@ -1309,9 +1323,12 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    */
   static async #onCraftAction(event, target) {
     const index = Number(target.dataset.projectIndex);
-    await this.document.update({
-      "system.crafting.projects": this._readCraftingProjects()
-    });
+    // Flush unsaved edits first, but only for someone allowed to make them.
+    if (this._mayEditProjects()) {
+      await this.document.update({
+        "system.crafting.projects": this._readCraftingProjects()
+      });
+    }
     await this.document.craftAction(index, target.dataset.craftAction);
   }
 

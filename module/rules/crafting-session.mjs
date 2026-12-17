@@ -145,10 +145,11 @@ export function applyCraftAction(session, actionKey, { dieTotal = 0, skillBonus 
   next.points = (next.points ?? 0) + added;
   if (action.ends) next.finished = true;
 
-  // Running out of dice ends the craft on its own: "when you run out of
-  // crafting dice and have no more actions you wish to perform, the crafting
-  // ends" — there is nothing left to perform.
-  if (diceRemaining(next) <= 0) next.finished = true;
+  // Running out of dice does not end the craft by itself: "once you are out
+  // of crafting dice and have no more actions you wish to perform, the
+  // crafting ends". Fitting a Mod is such an action — the rulebook's own
+  // example spends its fifth die on Steady Craft and then fits Recurve — so
+  // the craft stays open until the player ends it.
 
   return { session: next, added, doubled: false };
 }

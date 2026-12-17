@@ -125,20 +125,39 @@ test("an action costing more dice than remain is refused", () => {
   assert.equal(canUseCraftAction(session, "basicCraft").ok, true);
 });
 
-test("running out of dice ends the craft", () => {
+test("running out of dice leaves the craft open until it is ended", () => {
+  // "Once you are out of crafting dice and have no more actions you wish to
+  // perform during crafting, the crafting ends." Fitting a Mod is one.
   let session = newCraftSession({ requiredPoints: 50, craftingDice: 2 });
   session = applyCraftAction(session, "basicCraft", { dieTotal: 4 }).session;
-  assert.equal(session.finished, false);
   session = applyCraftAction(session, "basicCraft", { dieTotal: 4 }).session;
-  assert.equal(session.finished, true, "no dice left, so there is nothing left to perform");
-  assert.deepEqual(canUseCraftAction(session, "basicCraft"), { ok: false, reason: "finished" });
+  assert.equal(session.finished, false, "a Mod can still be fitted");
+  assert.deepEqual(canUseCraftAction(session, "basicCraft"), { ok: false, reason: "dice" });
+  const status = craftStatus(session);
+  assert.equal(status.canAct, false, "no dice actions left to offer");
+  assert.equal(status.finished, false);
 });
 
-test("a finished craft short of its target has failed", () => {
+test("the rulebook example: five dice, then Recurve fitted after the last one", () => {
+  // John: +5 carpentry, Bow needs 30. Basic 6, 7, 4, 3 = 40, Steady Craft 10
+  // = 50 on the fifth die, then Recurve (20) leaves exactly 30.
+  let session = newCraftSession({ requiredPoints: 30, craftingDice: 5 });
+  for (const die of [6, 7, 4, 3]) {
+    session = applyCraftAction(session, "basicCraft", { dieTotal: die, skillBonus: 5 }).session;
+  }
+  session = applyCraftAction(session, "steadyCraft", { skillBonus: 5 }).session;
+  assert.equal(session.points, 50);
+  assert.equal(diceRemaining(session), 0);
+  const fitted = installCraftMod(session, { itemId: "recurve", name: "Recurve", cost: 20 });
+  assert.equal(fitted.refused, "");
+  assert.equal(fitted.session.points, 30);
+  assert.equal(craftStatus(fitted.session).succeeds, true);
+});
+
+test("a craft out of dice and short of its target would fail if ended", () => {
   let session = newCraftSession({ requiredPoints: 50, craftingDice: 1 });
   session = applyCraftAction(session, "basicCraft", { dieTotal: 4, skillBonus: 2 }).session;
   const status = craftStatus(session);
-  assert.equal(status.finished, true);
   assert.equal(status.succeeds, false);
   assert.equal(status.shortfall, 44);
   assert.equal(status.canAct, false);

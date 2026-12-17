@@ -158,10 +158,10 @@ test("naming a craft does not cost it its type", () => {
   assert.match(helper, /converted\.name = data\.name;/, "the chosen label survives");
 
   // Both callers hand it the stock name when the project copies a base.
-  const calls = [...ACTOR.matchAll(/_craftOutputItem\(\s*(?:outputPlan|plan)\.data,/g)];
+  const calls = [...ACTOR.matchAll(/_craftOutputItem\(\s*(?:outputPlan|plan)\.data, stockName\)/g)];
   assert.equal(calls.length, 2, "resolve and the mod pre-check must both pass it");
   assert.equal(
-    [...ACTOR.matchAll(/fromBase \? base\?\.name : ""/g)].length, 2,
+    [...ACTOR.matchAll(/const stockName = (?:outputPlan|plan)\.fromBase \? base\?\.name : "";/g)].length, 2,
     "and both must read it off the linked base"
   );
 
