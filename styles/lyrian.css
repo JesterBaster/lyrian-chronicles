@@ -446,6 +446,13 @@
 
 .lyrian .lyr-tag { font-style: normal; font-size: 0.58rem; font-variant: small-caps; letter-spacing: 0.1em; color: var(--lyr-gold-bright); border: 1px solid var(--lyr-gold-dim); border-radius: 999px; padding: 0 0.4rem; }
 .lyrian .lyr-icon { width: 1.6rem; }
+/* An installed mod: one compact line under the item, its controls inline. */
+.lyrian .lyr-row__mod { display: flex; align-items: center; flex-wrap: wrap; gap: 0.15rem 0.4rem; margin-top: 0.1rem; }
+.lyrian .lyr-row__mod-actions { display: inline-flex; gap: 0.2rem; }
+.lyrian .lyr-row__mod .lyr-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.3rem; height: 1.3rem; min-height: 0; padding: 0; font-size: 0.58rem; flex: 0 0 auto;
+}
 .lyrian .lyr-empty { font-size: 0.74rem; color: var(--lyr-ink-faint); font-style: italic; padding: 0.3rem 0.45rem; }
 .lyrian .lyr-wide { width: 100%; margin-top: 0.35rem; }
 

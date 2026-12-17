@@ -39,12 +39,14 @@
               {{#unless item.system.proficient}} · <em class="lyr-warn">{{localize "LYRIAN.UI.NotProficient"}}</em>{{/unless}}
             </span>
             {{#each (lyrianInstalledMods @root.items.installedMods item.id) as |mod|}}
-              <span class="lyr-row__meta" data-item-id="{{mod.id}}">
-                {{localize "LYRIAN.UI.Mods"}}: {{mod.name}} · {{localize "LYRIAN.UI.SlotValue" slot=(lyrianModSlot mod)}}{{#if (lyrianModEffect mod)}} · <em class="lyr-tag" title="{{localize "LYRIAN.ModEffect.AutoHint"}}">{{lyrianModEffect mod}}</em>{{/if}}
-                <button type="button" class="lyr-icon" data-action="postItem" title="{{localize "LYRIAN.Action.ShowInChat"}}"><i class="fa-solid fa-comment"></i></button>
-                <button type="button" class="lyr-icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
-                <button type="button" class="lyr-icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
-              </span>
+              <div class="lyr-row__mod" data-item-id="{{mod.id}}">
+                <span class="lyr-row__meta">{{localize "LYRIAN.UI.Mods"}}: {{mod.name}} · {{localize "LYRIAN.UI.SlotValue" slot=(lyrianModSlot mod)}}{{#if (lyrianModEffect mod)}} · <em class="lyr-tag" title="{{localize "LYRIAN.ModEffect.AutoHint"}}">{{lyrianModEffect mod}}</em>{{/if}}</span>
+                <span class="lyr-row__mod-actions">
+                  <button type="button" class="lyr-icon" data-action="postItem" title="{{localize "LYRIAN.Action.ShowInChat"}}"><i class="fa-solid fa-comment"></i></button>
+                  <button type="button" class="lyr-icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
+                  <button type="button" class="lyr-icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
+                </span>
+              </div>
             {{/each}}
           </div>
           <div class="lyr-row__actions">
@@ -75,12 +77,14 @@
               {{localize "LYRIAN.Defence.Evasion"}} {{lyrianSigned item.system.evasionPenalty}}
             </span>
             {{#each (lyrianInstalledMods @root.items.installedMods item.id) as |mod|}}
-              <span class="lyr-row__meta" data-item-id="{{mod.id}}">
-                {{localize "LYRIAN.UI.Mods"}}: {{mod.name}} · {{localize "LYRIAN.UI.SlotValue" slot=(lyrianModSlot mod)}}{{#if (lyrianModEffect mod)}} · <em class="lyr-tag" title="{{localize "LYRIAN.ModEffect.AutoHint"}}">{{lyrianModEffect mod}}</em>{{/if}}
-                <button type="button" class="lyr-icon" data-action="postItem" title="{{localize "LYRIAN.Action.ShowInChat"}}"><i class="fa-solid fa-comment"></i></button>
-                <button type="button" class="lyr-icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
-                <button type="button" class="lyr-icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
-              </span>
+              <div class="lyr-row__mod" data-item-id="{{mod.id}}">
+                <span class="lyr-row__meta">{{localize "LYRIAN.UI.Mods"}}: {{mod.name}} · {{localize "LYRIAN.UI.SlotValue" slot=(lyrianModSlot mod)}}{{#if (lyrianModEffect mod)}} · <em class="lyr-tag" title="{{localize "LYRIAN.ModEffect.AutoHint"}}">{{lyrianModEffect mod}}</em>{{/if}}</span>
+                <span class="lyr-row__mod-actions">
+                  <button type="button" class="lyr-icon" data-action="postItem" title="{{localize "LYRIAN.Action.ShowInChat"}}"><i class="fa-solid fa-comment"></i></button>
+                  <button type="button" class="lyr-icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
+                  <button type="button" class="lyr-icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
+                </span>
+              </div>
             {{/each}}
           </div>
           <div class="lyr-row__actions">
@@ -111,12 +115,14 @@
               {{#if item.system.countsAsBurden}} · {{localize "LYRIAN.UI.Burden"}} {{item.system.totalBurden}}{{else}} · {{localize "LYRIAN.UI.Stowed"}}{{/if}}
             </span>
             {{#each (lyrianInstalledMods @root.items.installedMods item.id) as |mod|}}
-              <span class="lyr-row__meta" data-item-id="{{mod.id}}">
-                {{localize "LYRIAN.UI.Mods"}}: {{mod.name}} · {{localize "LYRIAN.UI.SlotValue" slot=(lyrianModSlot mod)}}{{#if (lyrianModEffect mod)}} · <em class="lyr-tag" title="{{localize "LYRIAN.ModEffect.AutoHint"}}">{{lyrianModEffect mod}}</em>{{/if}}
-                <button type="button" class="lyr-icon" data-action="postItem" title="{{localize "LYRIAN.Action.ShowInChat"}}"><i class="fa-solid fa-comment"></i></button>
-                <button type="button" class="lyr-icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
-                <button type="button" class="lyr-icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
-              </span>
+              <div class="lyr-row__mod" data-item-id="{{mod.id}}">
+                <span class="lyr-row__meta">{{localize "LYRIAN.UI.Mods"}}: {{mod.name}} · {{localize "LYRIAN.UI.SlotValue" slot=(lyrianModSlot mod)}}{{#if (lyrianModEffect mod)}} · <em class="lyr-tag" title="{{localize "LYRIAN.ModEffect.AutoHint"}}">{{lyrianModEffect mod}}</em>{{/if}}</span>
+                <span class="lyr-row__mod-actions">
+                  <button type="button" class="lyr-icon" data-action="postItem" title="{{localize "LYRIAN.Action.ShowInChat"}}"><i class="fa-solid fa-comment"></i></button>
+                  <button type="button" class="lyr-icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
+                  <button type="button" class="lyr-icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
+                </span>
+              </div>
             {{/each}}
           </div>
           <div class="lyr-row__actions">
