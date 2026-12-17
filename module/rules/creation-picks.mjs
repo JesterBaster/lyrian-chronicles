@@ -1,0 +1,127 @@
+/**
+ * Pure helpers behind the character creation pick lists.
+ *
+ * The wizard's class, breakthrough and equipment steps used to be flat grids of
+ * image-and-name tiles. These helpers derive what a player needs to choose
+ * well (plain-text requirements, whether an option is for their race, whether
+ * they can still afford it) without touching Foundry, so they can be tested.
+ */
+
+const ENTITIES = Object.freeze({
+  "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&#x27;": "'"
+});
+
+/** Turn a short compendium HTML fragment into one line of plain text. */
+export function plainText(html = "") {
+  return String(html ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&(?:nbsp|amp|lt|gt|quot|#39|#x27);/g, (entity) => ENTITIES[entity])
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** A requirement of "-" or nothing means the option is open to everyone. */
+export function requirementText(html = "") {
+  const text = plainText(html);
+  return /^[-–—\s]*$/.test(text) ? "" : text;
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Match a race name the way the rulebook writes it in prose. "Lamiafolk" is
+ * "a Lamia", "Willo Wisp" is "Willowisp", "Red Pandafolk" is "Red Panda".
+ */
+export function racePattern(name = "") {
+  const base = String(name).trim().replace(/[\s-]*folk$/i, "");
+  if (!base) return null;
+  const words = base.split(/[\s-]+/).filter(Boolean).map(escapeRegExp);
+  return new RegExp(`\\b${words.join("[\\s-]*")}(?:[\\s-]*folk)?\\b`, "i");
+}
+
+/**
+ * Race names (from `raceNames`) that a breakthrough's name or requirement
+ * names, most specific only: "a High Fae" is not every Fae, and "a Raijin
+ * Youkai" is not every Youkai. `raceFamilies` maps an ancestry to its primary.
+ */
+export function racesMentioned(text = "", raceNames = [], raceFamilies = {}) {
+  const haystack = String(text ?? "");
+  const found = raceNames.filter((name) => racePattern(name)?.test(haystack));
+  return found.filter((name) => !found.some((other) => other !== name && (
+    raceFamilies[other] === name || racePattern(name)?.test(other)
+  )));
+}
+
+/**
+ * Describe one breakthrough for the pick list.
+ *
+ * `group` is "yours" when it is a racial breakthrough for one of the
+ * character's races, "other" when it is racial but for someone else, and
+ * "general" otherwise. A character with no race yet has no "yours" group.
+ */
+export function breakthroughProfile(entry = {}, {
+  raceNames = [],
+  raceFamilies = {},
+  characterRaces = [],
+  expLeft = Infinity
+} = {}) {
+  const requirements = requirementText(entry.system?.requirements);
+  const cost = Number(entry.system?.expCost) || 0;
+  // Racial breakthroughs carry the race in their name, "Become Fire
+  // (Salamander)", and in their requirement; either is enough.
+  const races = racesMentioned(`${requirements} ${entry.name ?? ""}`, raceNames, raceFamilies);
+  const mine = new Set(characterRaces.filter(Boolean).map((name) => name.toLowerCase()));
+  const forYou = races.some((name) => mine.has(name.toLowerCase()));
+  const racial = races.length > 0;
+  return {
+    requirements,
+    cost,
+    racial,
+    races,
+    forYou,
+    group: racial ? (forYou ? "yours" : "other") : "general",
+    creationOnly: /character creation/i.test(requirements),
+    gmApproval: /gm approval|\(restricted\)/i.test(`${requirements} ${entry.name ?? ""}`),
+    affordable: cost <= expLeft
+  };
+}
+
+/** Equipment compendium packs, in the order the wizard shows them. */
+export const EQUIPMENT_CATEGORIES = Object.freeze([
+  { pack: "weapons", label: "LYRIAN.Creation.Category.weapons" },
+  { pack: "armor-shields", label: "LYRIAN.Creation.Category.armor-shields" },
+  { pack: "consumables", label: "LYRIAN.Creation.Category.consumables" },
+  { pack: "gear-kits", label: "LYRIAN.Creation.Category.gear-kits" }
+]);
+
+/** The values of a stat array that no stat has taken yet, in array order. */
+export function unusedArrayValues(array = [], used = []) {
+  const remaining = [...used];
+  return array.filter((value) => {
+    const index = remaining.indexOf(value);
+    if (index === -1) return true;
+    remaining.splice(index, 1);
+    return false;
+  });
+}
+
+/**
+ * Space-separated filter tags for one pick-list row. The wizard filters rows
+ * in the DOM by these, so a chip click never re-renders the form.
+ */
+export function filterTags({ category = "", affordable = true, selected = false, group = "" } = {}) {
+  return [
+    category && `cat:${category}`,
+    group && `group:${group}`,
+    (affordable || selected) && "affordable",
+    selected && "selected"
+  ].filter(Boolean).join(" ");
+}
+
+/** True when a row with `tags` passes every active filter in `filters`. */
+export function passesFilters(tags = "", filters = {}) {
+  const own = new Set(String(tags).split(/\s+/).filter(Boolean));
+  return Object.values(filters).every((value) => !value || value === "all" || own.has(value));
+}

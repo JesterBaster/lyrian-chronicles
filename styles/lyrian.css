@@ -632,6 +632,117 @@
 .lyrian .lyr-skill-buy__rank { font-family: var(--lyr-font-num); text-align: center; }
 .lyrian .lyr-budget { font-family: var(--lyr-font-num); color: var(--lyr-gold-bright); font-size: 1.15rem; }
 .lyrian .lyr-creation-footer { display: flex; justify-content: space-between; gap: 0.5rem; border-top: 1px solid var(--lyr-rule); padding-top: 0.6rem; }
+.lyrian .lyr-creation-footer__nav { display: flex; gap: 0.4rem; }
+.lyrian .lyr-creation-footer button { width: auto; padding: 0.3rem 0.8rem; }
+
+/* Step tabs carry a tick, a count or a warning, so progress shows at a glance. */
+.lyrian .lyr-step-btn__mark { display: inline-block; min-width: 0.8rem; font-family: var(--lyr-font-num); color: var(--lyr-ink-faint); }
+.lyrian .lyr-step-btn.is-complete .lyr-step-btn__mark { color: var(--lyr-guard); }
+.lyrian .lyr-step-btn.is-over .lyr-step-btn__mark { color: var(--lyr-hp); }
+
+/* Every budget, on every step: what is left of what. */
+.lyrian .lyr-budget-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.3rem; }
+.lyrian .lyr-budget-chip {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.05rem; width: auto; margin: 0;
+  padding: 0.25rem 0.45rem; text-align: left; line-height: 1.15; cursor: pointer;
+  background: var(--lyr-plate); border: 1px solid var(--lyr-rule); border-radius: var(--lyr-radius); color: var(--lyr-ink-dim);
+}
+.lyrian .lyr-budget-chip__label { font-size: 0.6rem; font-variant: small-caps; letter-spacing: 0.06em; }
+.lyrian .lyr-budget-chip__value { font-family: var(--lyr-font-num); font-size: 0.7rem; }
+.lyrian .lyr-budget-chip__value strong { font-size: 0.95rem; color: var(--lyr-gold-bright); }
+.lyrian .lyr-budget-chip.is-focus { border-color: var(--lyr-gold); background: var(--lyr-raised); }
+.lyrian .lyr-budget-chip.is-over { border-color: var(--lyr-hp); }
+.lyrian .lyr-budget-chip.is-over strong { color: var(--lyr-hp); }
+
+/* Pick lists: one row per option with its cost, requirement and details. */
+.lyrian.lyr-creation .lyr-pick-group { margin: 0 0 0.45rem; }
+.lyrian.lyr-creation .lyr-pick-group__summary {
+  display: flex; align-items: center; gap: 0.4rem; cursor: pointer; padding: 0.3rem 0.1rem;
+  font-family: var(--lyr-font-display); font-variant: small-caps; letter-spacing: 0.08em;
+  font-size: 0.88rem; color: var(--lyr-ink-dim); border-bottom: 1px solid var(--lyr-rule-soft);
+}
+.lyrian.lyr-creation .lyr-count {
+  font-family: var(--lyr-font-num); font-size: 0.65rem; color: var(--lyr-ink-faint);
+  border: 1px solid var(--lyr-rule); border-radius: 999px; padding: 0 0.4rem;
+}
+.lyrian.lyr-creation .lyr-pick-list { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.35rem; }
+.lyrian.lyr-creation .lyr-row { flex-wrap: nowrap; align-items: flex-start; cursor: default; }
+.lyrian.lyr-creation label.lyr-row { cursor: pointer; }
+.lyrian.lyr-creation .lyr-row:hover { border-color: var(--lyr-gold-dim); }
+.lyrian.lyr-creation .lyr-row.is-picked { border-color: var(--lyr-gold); border-left-color: var(--lyr-gold-bright); background: var(--lyr-raised); }
+.lyrian.lyr-creation .lyr-row.is-locked:not(.is-picked) { opacity: 0.55; }
+.lyrian.lyr-creation .lyr-row > input { position: absolute; opacity: 0; pointer-events: none; }
+.lyrian.lyr-creation .lyr-row > img { width: 36px; height: 36px; object-fit: cover; border-radius: var(--lyr-radius); flex: 0 0 auto; }
+.lyrian.lyr-creation .lyr-row__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.12rem; }
+.lyrian.lyr-creation .lyr-row__title { font-size: 0.86rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.lyrian.lyr-creation .lyr-row__req { font-size: 0.66rem; color: var(--lyr-ink-dim); font-style: italic; }
+.lyrian.lyr-creation .lyr-row__side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
+.lyrian.lyr-creation .lyr-row__price { font-family: var(--lyr-font-num); font-size: 0.75rem; color: var(--lyr-gold-bright); white-space: nowrap; }
+.lyrian.lyr-creation .lyr-row__btn { width: auto; min-width: 4.2rem; font-size: 0.68rem; padding: 0.15rem 0.5rem; }
+.lyrian.lyr-creation .lyr-row__btn.is-remove { border-color: var(--lyr-hp); }
+.lyrian.lyr-creation .lyr-row__btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.lyrian.lyr-creation .lyr-row__more > summary { cursor: pointer; font-size: 0.66rem; color: var(--lyr-gold); }
+.lyrian.lyr-creation .lyr-row__more .lyr-pick__description { max-height: 12rem; }
+.lyrian.lyr-creation .lyr-tag.is-gold { background: var(--lyr-gold); color: var(--lyr-void); }
+.lyrian.lyr-creation .lyr-tag.is-warn { color: var(--lyr-hp); border-color: var(--lyr-hp); }
+
+/* The chosen class opens beneath its own row, so the level picker is where
+   the click was rather than scrolled off above the list. */
+.lyrian.lyr-creation .lyr-row-detail {
+  margin: -0.2rem 0 0.2rem 1.2rem; padding: 0.5rem 0.6rem; display: flex; flex-direction: column; gap: 0.35rem;
+  border: 1px solid var(--lyr-gold-dim); border-top: none; border-radius: 0 0 var(--lyr-radius) var(--lyr-radius); background: var(--lyr-void);
+}
+.lyrian.lyr-creation .lyr-level-picker { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; border: none; }
+.lyrian.lyr-creation .lyr-level-picker legend { width: 100%; margin-bottom: 0.2rem; font-size: 0.68rem; font-variant: small-caps; letter-spacing: 0.06em; color: var(--lyr-ink-dim); }
+.lyrian.lyr-creation .lyr-level-pill {
+  position: relative; display: flex; flex-direction: column; align-items: center; min-width: 3.4rem;
+  padding: 0.2rem 0.35rem; cursor: pointer; font-size: 0.74rem;
+  background: var(--lyr-plate); border: 1px solid var(--lyr-rule); border-radius: var(--lyr-radius);
+}
+.lyrian.lyr-creation .lyr-level-pill small { font-family: var(--lyr-font-num); font-size: 0.6rem; color: var(--lyr-ink-dim); }
+.lyrian.lyr-creation .lyr-level-pill input { position: absolute; opacity: 0; pointer-events: none; }
+.lyrian.lyr-creation .lyr-level-pill.is-picked { border-color: var(--lyr-gold); background: var(--lyr-raised); color: var(--lyr-gold-bright); }
+.lyrian.lyr-creation .lyr-level-pill.is-locked { opacity: 0.4; cursor: not-allowed; }
+.lyrian.lyr-creation .lyr-level-pill:focus-within,
+.lyrian.lyr-creation .lyr-row:focus-within,
+.lyrian.lyr-creation .lyr-pick:focus-within { outline: 1px solid var(--lyr-gold-bright); outline-offset: 1px; }
+.lyrian.lyr-creation .lyr-facts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.5rem; margin: 0; font-size: 0.7rem; }
+.lyrian.lyr-creation .lyr-facts dt { font-variant: small-caps; letter-spacing: 0.06em; color: var(--lyr-gold); }
+.lyrian.lyr-creation .lyr-facts dd { margin: 0; color: var(--lyr-ink-dim); }
+.lyrian.lyr-creation .lyr-chosen-line { margin: 0.2rem 0 0.4rem; font-size: 0.78rem; color: var(--lyr-gold-bright); }
+
+/* Filter chips and the strip of what is already chosen. */
+.lyrian.lyr-creation .lyr-chip-row { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: -0.2rem 0 0.45rem; }
+.lyrian.lyr-creation .lyr-chip {
+  width: auto; margin: 0; padding: 0.1rem 0.55rem; font-size: 0.68rem; line-height: 1.4;
+  background: var(--lyr-plate); border: 1px solid var(--lyr-rule); border-radius: 999px; color: var(--lyr-ink-dim); cursor: pointer;
+}
+.lyrian.lyr-creation .lyr-chip.is-active { border-color: var(--lyr-gold); color: var(--lyr-void); background: var(--lyr-gold); }
+.lyrian.lyr-creation .lyr-chosen-strip { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.25rem 0 0.5rem; }
+.lyrian.lyr-creation .lyr-chosen-chip {
+  width: auto; margin: 0; padding: 0.1rem 0.5rem; font-size: 0.7rem; line-height: 1.4;
+  background: var(--lyr-raised); border: 1px solid var(--lyr-gold-dim); border-radius: 999px; color: var(--lyr-gold-bright); cursor: pointer;
+}
+.lyrian.lyr-creation .lyr-chosen-chip:hover { border-color: var(--lyr-hp); }
+.lyrian.lyr-creation .lyr-step:disabled { opacity: 0.35; cursor: not-allowed; }
+.lyrian.lyr-creation .lyr-skill-buy__row.is-picked .lyr-skill-buy__name { color: var(--lyr-gold-bright); }
+
+/* Review: one row per decision, each with a way back to change it. */
+.lyrian.lyr-creation .lyr-review { display: flex; flex-direction: column; gap: 0.25rem; }
+.lyrian.lyr-creation .lyr-review__row {
+  display: grid; grid-template-columns: 7rem 1fr auto; gap: 0.5rem; align-items: start; padding: 0.35rem 0.45rem;
+  background: var(--lyr-plate); border: 1px solid var(--lyr-rule); border-radius: var(--lyr-radius);
+}
+.lyrian.lyr-creation .lyr-review__label { font-variant: small-caps; letter-spacing: 0.06em; font-size: 0.72rem; color: var(--lyr-gold); }
+.lyrian.lyr-creation .lyr-review__value { font-size: 0.78rem; }
+.lyrian.lyr-creation .lyr-review__edit { width: auto; margin: 0; font-size: 0.66rem; padding: 0.1rem 0.5rem; }
+.lyrian.lyr-creation .lyr-check-row { grid-template-columns: 1fr auto auto; }
+
+@container lyrsheet (max-width: 520px) {
+  .lyrian .lyr-budget-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lyrian.lyr-creation .lyr-review__row { grid-template-columns: 1fr auto; }
+  .lyrian.lyr-creation .lyr-review__value { grid-column: 1 / -1; grid-row: 2; }
+}
 
 /* --------------------------------------------------------------------------
    Chat cards
