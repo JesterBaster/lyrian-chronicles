@@ -1,5 +1,6 @@
 import { LYRIAN } from "../config.mjs";
 import { raceSkillGrant } from "../rules/progression.mjs";
+import { artificeCSlots, cSlotsUsedOn, isArtificeHost } from "../rules/mod-installation.mjs";
 
 const { ItemSheetV2 } = foundry.applications.sheets;
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -38,6 +39,11 @@ export class LyrianItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     context.type = item.type;
     context.summaryChips = this.#buildSummaryChips(item);
     context.hasSourceLink = /^https?:\/\//.test(item.system.sourceUrl ?? "");
+    // An artifice's C mod slots, set by the artifice parts it was made from.
+    context.artificeSlots = isArtificeHost(item) ? {
+      capacity: artificeCSlots(item),
+      used: item.actor ? cSlotsUsedOn(item.id, item.actor.items) : 0
+    } : null;
 
     context.enrichedDescription =
       await foundry.applications.ux.TextEditor.implementation.enrichHTML(

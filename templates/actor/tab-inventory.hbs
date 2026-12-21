@@ -126,6 +126,11 @@
             {{/each}}
           </div>
           <div class="lyr-row__actions">
+            {{#with (lookup @root.consumables item.id) as |consumable|}}
+              <button type="button" data-action="useConsumable" title="{{#if consumable.cost}}{{consumable.cost}}{{else}}{{localize "LYRIAN.Hint.ConsumableUse"}}{{/if}}">{{localize "LYRIAN.Action.Use"}}{{#if consumable.cost}} <em>{{consumable.cost}}</em>{{/if}}</button>
+            {{/with}}
+            <button type="button" class="lyr-icon" data-action="adjustQuantity" data-delta="-1" title="{{localize "LYRIAN.Action.QuantityLess"}}" aria-label="{{localize "LYRIAN.Action.QuantityLess"}}"><i class="fa-solid fa-minus"></i></button>
+            <button type="button" class="lyr-icon" data-action="adjustQuantity" data-delta="1" title="{{localize "LYRIAN.Action.QuantityMore"}}" aria-label="{{localize "LYRIAN.Action.QuantityMore"}}"><i class="fa-solid fa-plus"></i></button>
             <button type="button" data-action="postItem">{{localize "LYRIAN.Action.Show"}}</button>
             <button type="button" class="lyr-icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
             <button type="button" class="lyr-icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>

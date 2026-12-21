@@ -37,3 +37,34 @@ export function injuryChangeList(key) {
     .filter((stat) => changes[stat])
     .map((stat) => ({ key: stat, value: changes[stat] }));
 }
+
+/** Whether the character suffers an injury (carried and not suppressed). */
+export function hasActiveInjury(items = [], key = "") {
+  for (const item of items ?? []) {
+    if (item?.type === "injury" && !item.system?.suppressed && item.system?.injuryKey === key) return true;
+  }
+  return false;
+}
+
+/**
+ * Which hands a weapon is held in, for the broken-hand injuries: "Your main
+ * hand becomes broken. You immediately drop whatever you are holding in your
+ * main hand after taking an action with the object you are wielding." A
+ * two-handed weapon is held in both.
+ * @returns {{main:boolean, off:boolean}}
+ */
+export function weaponHands(weapon, equipment = {}) {
+  const id = weapon?.id;
+  const twoHanded = weapon?.system?.hands === "two";
+  const main = Boolean(id && (equipment?.mainHand?.id === id));
+  const off = Boolean(id && (equipment?.offHand?.id === id));
+  return { main: main || (twoHanded && off), off: off || (twoHanded && main) };
+}
+
+/** The broken hand that makes a character drop this weapon, or "". */
+export function injuredHandDrop(weapon, equipment = {}, items = []) {
+  const hands = weaponHands(weapon, equipment);
+  if (hands.main && hasActiveInjury(items, "mainHand")) return "mainHand";
+  if (hands.off && hasActiveInjury(items, "offHand")) return "offHand";
+  return "";
+}

@@ -94,6 +94,8 @@ export class LyrianItem extends Item {
     if (!action.started) {
       ui.notifications.warn(game.i18n.localize(actionLockWarningKey(action.reason)));
     }
+    // A broken hand drops the weapon once the attack is made.
+    if (action.value) await actor._dropFromInjuredHand?.(this);
     return action.value;
   }
 

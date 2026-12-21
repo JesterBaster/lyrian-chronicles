@@ -1,4 +1,5 @@
 import { LYRIAN } from "../config.mjs";
+import { spiritCoreFromExp } from "./progression.mjs";
 
 /**
  * The Skybound Trial hold (rulebook 0.13.3): until the trial is completed,
@@ -51,7 +52,8 @@ export function skyboundTrialViolation(system, changes, limit = LYRIAN.skyboundT
   const after = Number(spent.value);
   if (!Number.isFinite(after) || after <= before) return null;
 
-  const spiritCore = after + Number(system?.ambitionExp ?? 0);
+  const outside = changed(changes, "system.exp.outsideCore");
+  const spiritCore = spiritCoreFromExp(after, outside.found ? outside.value : system?.exp?.outsideCore);
   return spiritCore > limit ? { spiritCore, limit } : null;
 }
 

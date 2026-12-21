@@ -210,3 +210,76 @@ export function stockModData(installed, source = null) {
     flags
   };
 }
+
+/* -------------------------------------------- */
+/*  Artifice C slots                             */
+/* -------------------------------------------- */
+
+/**
+ * How many C mod slots an artifice has when nothing says otherwise. The
+ * crafting guide (Artificing Materials): "Iron Artifice Parts — 1 C mod slot";
+ * the special materials give more (Tamahagane 2, Mithril 3, Orichalcum 4,
+ * Escudo 5).
+ */
+export const DEFAULT_ARTIFICE_C_SLOTS = 1;
+
+const plainText = (value) => String(value ?? "").replace(/<[^>]*>/g, " ");
+
+/** Whether an owned item is an artifice, which is what holds C mods. */
+export function isArtificeHost(item) {
+  const official = item?.getFlag?.(SYSTEM_ID, "officialEquipment")
+    ?? item?.flags?.[SYSTEM_ID]?.officialEquipment;
+  return /artifice/i.test(official?.category ?? "");
+}
+
+/** The C mod slots an artifice has: its own record, or the Iron default. */
+export function artificeCSlots(item) {
+  const raw = item?.getFlag?.(SYSTEM_ID, "artificeSlots") ?? item?.flags?.[SYSTEM_ID]?.artificeSlots;
+  const value = Math.trunc(Number(raw));
+  return raw !== undefined && raw !== null && raw !== "" && Number.isFinite(value) && value >= 0
+    ? value
+    : DEFAULT_ARTIFICE_C_SLOTS;
+}
+
+/**
+ * How many C slots a Mod fills. A C mod fills one. Some Mods in other slots
+ * say they fill more ("Re-usable … This also takes up 2 C slots").
+ */
+export function modCSlotCost(mod) {
+  const flag = installedFlagOf(mod);
+  const slots = modSlotsOf(mod?.system?.modSlot || flag?.slot);
+  let cost = slots.some((slot) => slot.toLowerCase() === "c") ? 1 : 0;
+  const text = `${plainText(mod?.system?.description)} ${plainText(mod?.system?.effect)}`;
+  const extra = text.match(/takes?\s+up\s+(\d+)\s+(?:more\s+|additional\s+)?C[- ]?(?:mod\s+)?slots?/i);
+  if (extra) cost += Number(extra[1]);
+  return cost;
+}
+
+/** The C slots already filled on one owned artifice. */
+export function cSlotsUsedOn(hostId, items) {
+  return modsInstalledOn(hostId, items).reduce((total, mod) => total + modCSlotCost(mod), 0);
+}
+
+/**
+ * Whether a Mod fits in the C slots an artifice has left.
+ * @returns {{needed:number, used:number, capacity:number}|null} null when it fits
+ */
+export function cSlotOverflow(mod, { used = 0, capacity = DEFAULT_ARTIFICE_C_SLOTS } = {}) {
+  const needed = modCSlotCost(mod);
+  if (!needed || used + needed <= capacity) return null;
+  return { needed, used, capacity };
+}
+
+/**
+ * The C mod slots a craft's artifice parts give: the best "N C mod slot"
+ * among the materials, or 0 when none of them says.
+ */
+export function cSlotsFromMaterials(items = []) {
+  let best = 0;
+  for (const item of items ?? []) {
+    const text = `${plainText(item?.system?.description)} ${plainText(item?.system?.effect)}`;
+    const match = text.match(/(\d+)\s+C\s+mod\s+slots?/i);
+    if (match) best = Math.max(best, Number(match[1]));
+  }
+  return best;
+}
