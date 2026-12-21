@@ -50,7 +50,7 @@
             {{/each}}
           </div>
           <div class="lyr-row__actions">
-            <button type="button" class="lyr-icon" data-action="toggleEquip"><i class="fa-solid {{#if item.system.equipped}}fa-hand-fist{{else}}fa-box{{/if}}"></i></button>
+            <button type="button" class="lyr-icon" data-action="toggleEquip" title="{{#if (lookup @root.weaponHeld item.id)}}{{localize "LYRIAN.Action.Stow"}}{{else}}{{localize "LYRIAN.Action.Wield"}}{{/if}}"><i class="fa-solid {{#if (lookup @root.weaponHeld item.id)}}fa-hand-fist{{else}}fa-box{{/if}}"></i></button>
             <button type="button" class="lyr-icon" data-action="postItem" title="{{localize "LYRIAN.Action.ShowInChat"}}"><i class="fa-solid fa-comment"></i></button>
             <button type="button" class="lyr-icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
             <button type="button" class="lyr-icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>

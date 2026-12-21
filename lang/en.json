@@ -1153,5 +1153,10 @@
   "LYRIAN.Injury.Note.spiritCircuit": "no mana regained from food",
   "LYRIAN.Injury.Note.wound": "+1 damage every time you take damage",
   "LYRIAN.Injury.Note.eye": "−10 to sight-related checks",
-  "LYRIAN.Injury.Note.laceration": "1d6 true damage when all AP is used in a turn"
+  "LYRIAN.Injury.Note.laceration": "1d6 true damage when all AP is used in a turn",
+  "LYRIAN.Creation.NotApplied": "{name} was not updated: a change was refused. Check the warning above, then finish the wizard again.",
+  "LYRIAN.Warn.BlankProgressionGmOnly": "Only a GM can add a blank class or breakthrough. Drag one from the compendium so its EXP and requirements are checked.",
+  "LYRIAN.Progression.DeleteNoRefund": "The EXP spent on it is not refunded. A GM can change EXP on the Progression tab.",
+  "LYRIAN.Mod.DeleteInstalled": "This destroys the Mod. It does not go back to your Mod Stock.",
+  "LYRIAN.Warn.CraftOutputType": "Only weapons, armour and gear can be crafted."
 }

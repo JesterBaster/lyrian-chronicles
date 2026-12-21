@@ -29,7 +29,7 @@ import {
   modsInstalledOn,
   stockModData
 } from "../rules/mod-installation.mjs";
-import { hybridAncestryFamily } from "../rules/hybrid-race.mjs";
+import { hybridAncestryFamily, prepareHybridAncestryData } from "../rules/hybrid-race.mjs";
 import { bonusFieldRows } from "../rules/bonus-fields.mjs";
 import { modEffectSummary } from "../rules/mod-effects.mjs";
 import { isHeaderOnlyRender } from "../rules/sheet-refresh.mjs";
@@ -48,7 +48,7 @@ import {
  * actor is switched off; posting to chat is too, since it needs an owner.
  */
 const READONLY_ALLOWED = '[data-action="tab"], [data-action="editItem"]';
-import { withCollapsed } from "../rules/collapsible.mjs";
+import { collapseKey } from "../rules/collapsible.mjs";
 import { weaponsDisplacedBy } from "../rules/weapon-slots.mjs";
 import { pendingDualWieldWeaponId } from "../rules/dual-wield.mjs";
 import { damageTypeChoices } from "../rules/damage-types.mjs";
@@ -73,6 +73,15 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 /**
  * Character and NPC sheet.
  */
+
+/** The race family whose subraces a primary race (or hybrid) must choose from. */
+function expectedAncestryFamily(primaryRace) {
+  const hybrid = primaryRace?.getFlag?.("lyrian-chronicles", "hybridRace");
+  return hybrid?.ancestryPrimaryRace
+    || hybridAncestryFamily(hybrid?.type, primaryRace?.name)
+    || primaryRace?.name;
+}
+
 export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
@@ -373,6 +382,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // project — offering it there would charge twice for one item.
     const committed = new Map();
     context.craftingProjects.forEach((project, row) => {
+      if (project.completed) return;
       for (const mod of project.installedMods ?? []) committed.set(mod.itemId, row);
     });
     context.craftingProjects = context.craftingProjects.map((project, projectRow) => {
@@ -386,6 +396,9 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         ...project,
         status,
         started,
+        // Standard Finish succeeded but the output could not be made (it was
+        // deleted mid-craft). End stays offered once a new output is dropped.
+        awaitingEnd: status.finished && status.succeeds && !project.completed,
         fieldsLocked: started || !this._mayEditProjects(),
         actions: craftActionOptions(project).map((action) => ({
           ...action,
@@ -565,6 +578,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // Whether the universal row's "no weapon equipped" hint is true. It was
     // shown regardless, above the weapons, and read as the main attack.
     context.anyWeaponHeld = buckets.weapons.some((weapon) => heldIds.has(weapon.id));
+    // The inventory's wield button shows what its click does: held or not.
+    context.weaponHeld = Object.fromEntries(buckets.weapons.map((weapon) => [weapon.id, heldIds.has(weapon.id)]));
     context.weaponRows = buckets.weapons.map((weapon) => ({
       item: weapon,
       held: heldIds.has(weapon.id),
@@ -643,9 +658,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       variant,
       displayName: hybrid?.displayName ?? primaryRace.name
     } : null;
-    const expectedAncestryRace = hybrid?.ancestryPrimaryRace
-      || hybridAncestryFamily(hybrid?.type, primaryRace?.name)
-      || primaryRace?.name;
+    const expectedAncestryRace = expectedAncestryFamily(primaryRace);
     const ancestryRule = raceAncestryRequirement(expectedAncestryRace);
     context.ancestryRequirement = ancestryRule ? {
       ...ancestryRule,
@@ -765,12 +778,15 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       // Serialized: folding two sections quickly meant both handlers read the
       // same stored value and the second write dropped the first fold.
       await queueDocumentWrite(game.user, async () => {
-        const state = game.user.getFlag("lyrian-chronicles", "collapsedSections") ?? {};
-        await game.user.setFlag(
-          "lyrian-chronicles",
-          "collapsedSections",
-          withCollapsed(state, collapseScope, collapseId, collapsed)
-        );
+        const key = collapseKey(collapseScope, collapseId);
+        if (!key) return;
+        // setFlag merges objects, so dropping a key from the stored state
+        // never removed it and an opened section folded again on the next
+        // render. Write the one key, and delete it with "-=" when opened.
+        const path = "flags.lyrian-chronicles.collapsedSections";
+        await game.user.update(collapsed
+          ? { [`${path}.${key}`]: true }
+          : { [`${path}.-=${key}`]: null });
       });
     });
 
@@ -837,9 +853,21 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.CraftProjectsGmOnly"));
         return null;
       }
+      // Only equipment can be crafted. A class, race or breakthrough dropped
+      // here would be handed over at End with none of its EXP or checks.
+      if (!["weapon", "armor", "gear", "equipment"].includes(item.type)) {
+        ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.CraftOutputType"));
+        return null;
+      }
       const index = Number(projectRow.dataset.projectIndex);
       const projects = this._readCraftingProjects();
       if (!projects[index]) return null;
+      // A completed craft has made its item: a new output would make another
+      // for nothing.
+      if (projects[index].completed) {
+        ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.CraftOutputLocked"));
+        return null;
+      }
       // Once dice are spent the craft is making what it started with, so a
       // cheap target can't be paid for and an expensive one finished. The one
       // exception is an output that no longer exists (deleted or sold): the
@@ -1234,7 +1262,9 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /** Prompt from the official pack for a valid ancestry belonging to a primary race. */
-  async _selectRequiredAncestry(primary, rule = raceAncestryRequirement(primary?.name)) {
+  async _selectRequiredAncestry(
+    primary, rule = raceAncestryRequirement(primary?.name), family = primary?.name
+  ) {
     if (!rule) return null;
     const pack = game.packs.get("lyrian-chronicles.races");
     if (!pack) {
@@ -1247,10 +1277,10 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     });
     const choices = Array.from(index)
       .filter((entry) => entry.system?.raceKind === "ancestry" &&
-        entry.system?.primaryRace === primary.name)
+        entry.system?.primaryRace === family)
       .sort((a, b) => a.name.localeCompare(b.name));
     if (!choices.length) {
-      ui.notifications.error(game.i18n.format("LYRIAN.Race.NoAncestries", { race: primary.name }));
+      ui.notifications.error(game.i18n.format("LYRIAN.Race.NoAncestries", { race: family }));
       return null;
     }
 
@@ -1259,9 +1289,9 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       `<option value="${entry._id}">${escape(entry.name)}</option>`
     ).join("");
     const selectedId = await foundry.applications.api.DialogV2.prompt({
-      window: { title: game.i18n.format("LYRIAN.Race.ChooseAncestryTitle", { race: primary.name }) },
+      window: { title: game.i18n.format("LYRIAN.Race.ChooseAncestryTitle", { race: family }) },
       content: `<div class="lyrian"><p>${game.i18n.format("LYRIAN.Race.ChooseAncestryHint", {
-        race: primary.name,
+        race: family,
         count: choices.length
       })}</p><label>${game.i18n.localize("LYRIAN.Race.Subrace")}<select name="ancestry">${options}</select></label></div>`,
       ok: { callback: (dialogEvent, button) => button.form.elements.ancestry?.value ?? "" }
@@ -1270,14 +1300,14 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /** Replace the Actor's ancestry with an owned copy of the selected official entry. */
-  async _createSelectedAncestry(source) {
+  async _createSelectedAncestry(source, prepare = (data) => data) {
     const older = this.document.items.filter(
       (entry) => entry.type === "race" && entry.system.raceKind === "ancestry"
     );
     if (older.length) {
       await this.document.deleteEmbeddedDocuments("Item", older.map((entry) => entry.id));
     }
-    const data = source.toObject();
+    const data = prepare(source.toObject());
     delete data._id;
     const [ancestry] = await this.document.createEmbeddedDocuments("Item", [data]);
     return ancestry;
@@ -1454,14 +1484,24 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    */
   static async #onCraftAction(event, target) {
     const index = Number(target.dataset.projectIndex);
-    // Flush unsaved edits first, but only for someone allowed to make them.
-    if (this._mayEditProjects()) {
-      await this.document.update({
-        "system.crafting.projects": this._readCraftingProjects()
-      });
+    // One craft action at a time from this sheet: a second click flushed the
+    // editor's older copy of the projects over the first action's result.
+    if (this.#crafting) return;
+    this.#crafting = true;
+    try {
+      // Flush unsaved edits first, but only for someone allowed to make them.
+      if (this._mayEditProjects()) {
+        await this.document.update({
+          "system.crafting.projects": this._readCraftingProjects()
+        });
+      }
+      await this.document.craftAction(index, target.dataset.craftAction);
+    } finally {
+      this.#crafting = false;
     }
-    await this.document.craftAction(index, target.dataset.craftAction);
   }
+
+  #crafting = false;
 
   static async #onInstallCraftMod(event, target) {
     const index = Number(target.dataset.projectIndex);
@@ -1505,20 +1545,35 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onAddExpertise(event, target) {
     const { group, skill } = target.dataset;
     const path = `system.${group}.${skill}.expertises`;
-    const current = foundry.utils.getProperty(this.document, path) ?? [];
     await this.document.update({
-      [path]: [...current.map((e) => ({ name: e.name, rank: e.rank })), { name: "", rank: 0 }]
+      [path]: [...this.#readExpertises(group, skill), { name: "", rank: 0 }]
     });
   }
 
   static async #onRemoveExpertise(event, target) {
     const { group, skill, index } = target.dataset;
     const path = `system.${group}.${skill}.expertises`;
-    const current = foundry.utils.getProperty(this.document, path) ?? [];
-    const next = current
-      .map((e) => ({ name: e.name, rank: e.rank }))
-      .filter((_, i) => i !== Number(index));
+    const next = this.#readExpertises(group, skill).filter((_, i) => i !== Number(index));
     await this.document.update({ [path]: next });
+  }
+
+  /**
+   * A skill's expertises as the screen shows them. Read from the rows, not the
+   * document: a name typed just before clicking + or × is still being saved,
+   * and building the list from the document would write over it.
+   */
+  #readExpertises(group, skill) {
+    const rows = this.element?.querySelectorAll(
+      `[data-expertise-row][data-group="${group}"][data-skill="${skill}"]`
+    ) ?? [];
+    if (rows.length) {
+      return Array.from(rows).map((row) => ({
+        name: row.querySelector("[data-expertise-name]")?.value ?? "",
+        rank: Number(row.querySelector("[data-expertise-rank]")?.value ?? 0)
+      }));
+    }
+    const current = foundry.utils.getProperty(this.document, `system.${group}.${skill}.expertises`) ?? [];
+    return current.map((e) => ({ name: e.name, rank: e.rank }));
   }
 
   static async #onRollGathering(event, target) {
@@ -1603,7 +1658,22 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onAdjustClassLevel(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     if (!item || item.type !== "class") return;
+    // One level change per class at a time: a double click opened two
+    // dialogs and confirming both charged the EXP twice for one level.
+    if (this.#adjustingClass.has(item.id)) return;
+    this.#adjustingClass.add(item.id);
+    try {
+      await this.#adjustClassLevel(item, target);
+    } finally {
+      this.#adjustingClass.delete(item.id);
+    }
+  }
+
+  #adjustingClass = new Set();
+
+  async #adjustClassLevel(item, target) {
     const delta = Number(target.dataset.delta ?? 0);
+    const before = item.system.abilitiesUnlocked;
     const level = normalizeClassLevel(item.system.abilitiesUnlocked + delta);
     if (level === item.system.abilitiesUnlocked) return;
 
@@ -1626,7 +1696,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         window: { title: game.i18n.format("LYRIAN.Progression.AdvanceTitle", { name: item.name }) },
         content: `<p>${game.i18n.format("LYRIAN.Progression.AdvancePrompt", { exp })}</p>`
       });
-      if (!confirmed) return;
+      if (!confirmed || item.system.abilitiesUnlocked !== before) return;
       const paid = await this.document.spendExp(exp, game.i18n.format("LYRIAN.Progression.ClassLevel", {
         name: item.name,
         level
@@ -1647,13 +1717,40 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const primary = this.document.items.find(
       (item) => item.type === "race" && item.system.raceKind === "primary"
     );
-    const rule = raceAncestryRequirement(primary?.name);
+    // Hybrids take their subrace from the family the alert names, which is
+    // not always the primary race item's own name.
+    const family = expectedAncestryFamily(primary);
+    const rule = raceAncestryRequirement(family);
     if (!primary || !rule) return;
-    const source = await this._selectRequiredAncestry(primary, rule);
+    const source = await this._selectRequiredAncestry(primary, rule, family);
     if (!source) return;
-    const ancestry = await this._createSelectedAncestry(source);
+    // A hybrid's subrace is prepared the way the character creator does it.
+    const hybrid = primary.getFlag("lyrian-chronicles", "hybridRace");
+    let prepare;
+    if (hybrid?.type) {
+      const primaryRace = hybrid.primaryRace ?? primary.name;
+      const faerieFlashLink = await this.#faerieFlashLink(hybrid.type, primaryRace, source.name);
+      prepare = (data) => prepareHybridAncestryData(data, { type: hybrid.type, primaryRace, faerieFlashLink });
+    }
+    const ancestry = await this._createSelectedAncestry(source, prepare);
+    if (hybrid?.type) {
+      await primary.setFlag("lyrian-chronicles", "hybridRace", { ...hybrid, ancestry: source.name });
+    }
     await this._promptRaceSkillAllocation(ancestry);
     await this.document.syncProgressionFeatures();
+  }
+
+  /** The base Faerie Flash a Faerie Chimera's High Fae subrace gets, as the wizard finds it. */
+  async #faerieFlashLink(type, primaryRace, ancestryName) {
+    if (type !== "faerieChimera" || primaryRace !== "Chimera" || ancestryName !== "High Fae") return null;
+    const pack = game.packs.get("lyrian-chronicles.races");
+    if (!pack) return null;
+    const index = await pack.getIndex({ fields: ["system.stableId"] });
+    const entry = index.find((row) => row.system?.stableId === "primary-race--fae");
+    const fae = entry ? await pack.getDocument(entry._id) : null;
+    return fae?.system.relationships?._links?.find(
+      (link) => link.stableId === "ability--faerie-flash"
+    ) ?? null;
   }
 
   static async #onAddProficiency(event, target) {
@@ -1706,25 +1803,32 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const rule = proficiency.sources.flatMap((source) => source.choices).find((entry) => entry.id === id);
     if (!rule || index < 0 || index >= rule.count) return;
 
+    const stored = structuredClone(this.document.system.proficiencyChoiceSelections ?? {});
+    const values = Array.isArray(stored[id]) ? [...stored[id]] : [];
+    const previous = values[index] ?? "";
+    // A refused choice puts the field back to what is saved, so the screen
+    // doesn't show a pick that never happened.
+    const refuse = (message) => {
+      input.value = previous;
+      return ui.notifications.warn(message);
+    };
+
     const raw = input.value.trim();
     const canonical = raw ? canonicalProficiency(raw, rule.kind) : null;
     if (canonical && canonical.kind !== rule.kind) {
-      return ui.notifications.warn(game.i18n.format("LYRIAN.Proficiency.WrongGroup", {
+      return refuse(game.i18n.format("LYRIAN.Proficiency.WrongGroup", {
         name: canonical.name,
         group: game.i18n.localize(`LYRIAN.Proficiency.Group.${canonical.kind}`)
       }));
     }
     if (canonical && !rule.allowCustom && !rule.options.some((option) => proficiencyKey(option) === canonical.key)) {
-      return ui.notifications.warn(game.i18n.format("LYRIAN.Proficiency.NotAllowed", { name: canonical.name }));
+      return refuse(game.i18n.format("LYRIAN.Proficiency.NotAllowed", { name: canonical.name }));
     }
 
-    const stored = structuredClone(this.document.system.proficiencyChoiceSelections ?? {});
-    const values = Array.isArray(stored[id]) ? [...stored[id]] : [];
-    const previous = values[index] ?? "";
     if (canonical && proficiencyKey(previous) !== canonical.key) {
       const duplicate = proficiency.groups[rule.kind].some((entry) => entry.key === canonical.key);
       if (duplicate) {
-        return ui.notifications.warn(game.i18n.format("LYRIAN.Proficiency.Duplicate", {
+        return refuse(game.i18n.format("LYRIAN.Proficiency.Duplicate", {
           name: canonical.name
         }));
       }
@@ -1853,6 +1957,11 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static async #onCreateItem(event, target) {
     const type = target.dataset.type;
+    // A blank class or breakthrough skips the EXP charge and requirement
+    // checks that a drop from the compendium runs, so only a GM makes one.
+    if (["class", "breakthrough"].includes(type) && !game.user.isGM) {
+      return ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.BlankProgressionGmOnly"));
+    }
     const name = game.i18n.format("LYRIAN.New", {
       type: game.i18n.localize(`TYPES.Item.${type}`)
     });
@@ -1867,14 +1976,33 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onDeleteItem(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     if (!item) return;
+    // One delete per item at a time: a second confirmed dialog could stock
+    // the same Mods again while the first delete was still running.
+    if (this.#deleting.has(item.id)) return;
+    this.#deleting.add(item.id);
+    try {
+      await this.#deleteItem(item);
+    } finally {
+      this.#deleting.delete(item.id);
+    }
+  }
+
+  #deleting = new Set();
+
+  async #deleteItem(item) {
     // A weapon or armour with Mods in it gives them back to the Mod Stock.
     const mods = modsInstalledOn(item.id, this.document.items);
     const escape = foundry.utils.escapeHTML;
     const names = mods.map((mod) => escape(mod.name)).join(", ");
+    const installedMod = Boolean(item.getFlag("lyrian-chronicles", "installedMod"));
+    const paidExp = ["class", "breakthrough"].includes(item.type) &&
+      this.document.type === "character";
     const confirmed = await foundry.applications.api.DialogV2.confirm({
       window: { title: game.i18n.localize("LYRIAN.Delete") },
       content: `<p>${game.i18n.format("LYRIAN.DeleteConfirm", { name: escape(item.name) })}</p>` +
-        (mods.length ? `<p>${game.i18n.format("LYRIAN.Mod.ReturnOnDelete", { mods: names })}</p>` : "")
+        (mods.length ? `<p>${game.i18n.format("LYRIAN.Mod.ReturnOnDelete", { mods: names })}</p>` : "") +
+        (paidExp ? `<p>${game.i18n.localize("LYRIAN.Progression.DeleteNoRefund")}</p>` : "") +
+        (installedMod ? `<p>${game.i18n.localize("LYRIAN.Mod.DeleteInstalled")}</p>` : "")
     });
     if (!confirmed) return;
     // Read again after the dialog: a second click may already have deleted
@@ -1918,8 +2046,13 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const item = this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     const delta = Math.trunc(Number(target.dataset.delta) || 0);
     if (!item || item.type !== "gear" || !delta) return;
-    const quantity = Math.max(0, Math.trunc(Number(item.system.quantity) || 0) + delta);
-    await item.update({ "system.quantity": quantity });
+    // Queued and read inside the queue: two quick clicks each read the same
+    // count before, so one of them was lost.
+    await queueDocumentWrite(this.document, async () => {
+      if (!this.document.items.has(item.id)) return;
+      const quantity = Math.max(0, Math.trunc(Number(item.system.quantity) || 0) + delta);
+      await item.update({ "system.quantity": quantity });
+    });
   }
 
   static async #onToggleEquip(event, target) {
@@ -1950,13 +2083,19 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       }
 
       // A shield needs the off hand, which is exactly where the second weapon
-      // of a dual-wielding pair is.
-      const offHand = isShield ? this.document.system.equipment?.offHand : null;
-      if (offHand) {
-        await offHand.update({ "system.equipped": false });
+      // of a dual-wielding pair is, and a Two-Handed weapon needs both hands.
+      const handsFreed = isShield ? this.document.items.filter((other) =>
+        other.type === "weapon" && other.system.equipped &&
+        (other.id === this.document.system.equipment?.offHand?.id || other.system.hands === "two")
+      ) : [];
+      if (handsFreed.length) {
+        await this.document.updateEmbeddedDocuments(
+          "Item",
+          handsFreed.map((other) => ({ _id: other.id, "system.equipped": false }))
+        );
         ui.notifications.info(game.i18n.format("LYRIAN.Msg.EquipmentReplaced", {
           equipped: item.name,
-          stowed: offHand.name
+          stowed: handsFreed.map((other) => other.name).join(", ")
         }));
       }
     }
@@ -1965,6 +2104,15 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // no longer fits is stowed. Two One-Handed weapons stay held together —
     // that is dual wielding — but a Two-Handed weapon takes both hands.
     if (equipping && item.type === "weapon") {
+      // Picking up a Two-Handed weapon puts the shield away.
+      const shield = this.document.system.equipment?.shield;
+      if (item.system.hands === "two" && shield) {
+        await shield.update({ "system.equipped": false });
+        ui.notifications.info(game.i18n.format("LYRIAN.Msg.EquipmentReplaced", {
+          equipped: item.name,
+          stowed: shield.name
+        }));
+      }
       const displaced = weaponsDisplacedBy(item, this.document.items, {
         shieldEquipped: Boolean(this.document.system.equipment?.shield),
         proficientWith: (weapon) => weapon.system?.proficient !== false

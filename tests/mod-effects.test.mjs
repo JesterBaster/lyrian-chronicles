@@ -317,7 +317,10 @@ test("every attack path uses the Mod-aware weapon helpers", () => {
   const abilityAttack = readFileSync("module/rules/ability-attack.mjs", "utf8");
   assert.match(abilityAttack, /getAccuracyBonus\(attackType, \{ basic: false \}\)/);
   const actorDocument = readFileSync("module/documents/actor.mjs", "utf8");
-  assert.match(actorDocument, /LYRIAN\.dodgeBonus \+ \(this\.system\.dodgeModifier \?\? 0\)/);
+  // Defences start from the sheet's Dodge, which already holds the Mods' dodge.
+  assert.match(actorDocument, /dodgeEvasion: \(Number\(this\.system\.dodgeEvasion\) \|\| 0\) \+ \(evasion - \(Number\(this\.system\.evasion\) \|\| 0\)\)/);
+  const actorData = readFileSync("module/data/actor.mjs", "utf8");
+  assert.match(actorData, /this\.dodgeEvasion = this\.evasion \+ LYRIAN\.dodgeBonus \+ gear\.dodge;/);
   const card = readFileSync("templates/chat/attack-card.hbs", "utf8");
   assert.match(card, /modNotes/);
   assert.match(card, /t\.modNotes/);

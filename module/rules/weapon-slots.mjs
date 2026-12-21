@@ -30,12 +30,26 @@ function isUnarmed(weapon) {
  */
 export function equippedWeaponSlots(items = [], {
   shieldEquipped = false,
-  proficientWith = () => true
+  proficientWith = () => true,
+  keepOrder = false
 } = {}) {
   const slots = { mainHand: null, offHand: null, conflicts: [], dualWielding: false, held: [] };
 
-  for (const weapon of items) {
-    if (weapon?.type !== "weapon" || !weapon.system?.equipped) continue;
+  // A weapon marked Off Hand goes to the off hand when there is a choice;
+  // otherwise the order the items were made in decides.
+  const equipped = Array.from(items).filter((weapon) =>
+    weapon?.type === "weapon" && weapon.system?.equipped);
+  const ordered = keepOrder ? equipped : [
+    ...equipped.filter((weapon) => !weapon.system?.offHand),
+    ...equipped.filter((weapon) => weapon.system?.offHand)
+  ];
+
+  for (const weapon of ordered) {
+    // A Two-Handed weapon needs the hand the shield is in.
+    if (shieldEquipped && weapon.system?.hands === "two") {
+      slots.conflicts.push(weapon);
+      continue;
+    }
 
     if (!slots.mainHand) {
       slots.mainHand = weapon;
@@ -78,7 +92,7 @@ export function weaponsDisplacedBy(weapon, items = [], options = {}) {
 
   // Ask the slot rules what would be held with the new weapon in hand first.
   const slots = equippedWeaponSlots([{ ...weapon, system: { ...weapon.system, equipped: true } },
-    ...others], options);
+    ...others], { ...options, keepOrder: true });
   const held = new Set(slots.held.map((item) => item.id));
   return others.filter((item) => !held.has(item.id));
 }

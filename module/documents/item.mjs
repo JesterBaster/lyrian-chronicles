@@ -208,6 +208,10 @@ export class LyrianItem extends Item {
       ui.notifications.warn(game.i18n.localize(actionLockWarningKey(action.reason)));
       return abilityRefused(action.reason ?? "busy");
     }
+    // An ability that strikes with the held weapon drops it from a broken
+    // hand, the same as a basic attack.
+    const weapon = action.value?.attacks?.find((strike) => strike?.weapon)?.weapon;
+    if (weapon) await actor._dropFromInjuredHand?.(weapon);
     return action.value;
   }
 
@@ -387,7 +391,7 @@ export class LyrianItem extends Item {
       modNotes: actor.modReminders?.("attack", { weapon: weaponContext.weapon }) ?? []
     });
 
-    return { attackRoll, damageRoll, isCrit, message };
+    return { attackRoll, damageRoll, isCrit, message, weapon: weaponContext.weapon };
   }
 
   /* -------------------------------------------- */

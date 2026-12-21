@@ -58,7 +58,8 @@ test("the character-creation breakthrough budget is kept out of Spirit Core", ()
 test("the wizard records the breakthrough budget and drops what was not spent", () => {
   // "any exp not spent during this time is removed after the character creation process."
   assert.match(WIZARD, /const fromBreakthroughBudget = Math\.min\(pickedFromBudget, breakthroughBudget\);/);
-  assert.match(WIZARD, /"system\.exp\.total": p\.startingClassExp \+ fromBreakthroughBudget,/);
+  assert.match(WIZARD, /const expBase = p\.startingClassExp \+ fromBreakthroughBudget;/);
+  assert.match(WIZARD, /"system\.exp\.total": expBase \+ earnedSince,/);
   assert.match(WIZARD, /"system\.exp\.outsideCore": fromBreakthroughBudget/);
   for (const key of ["LYRIAN.UI.ExpOutsideCore", "LYRIAN.Hint.ExpOutsideCore"]) assert.ok(LANG[key], key);
 });

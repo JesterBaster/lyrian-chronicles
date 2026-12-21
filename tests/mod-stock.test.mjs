@@ -70,7 +70,10 @@ test("crafting spends the Mods it forges in", () => {
   // Only the Mods actually paid for out of crafting points are fitted, and
   // the stock is consumed — leaving it behind let one Mod be forged into an
   // unlimited number of items.
-  assert.match(ACTOR, /deleteEmbeddedDocuments\("Item", paid\.map\(\(mod\) => mod\.id\)\)/);
+  // One Mod from each stack: a stack of more goes down by one, a single is removed.
+  assert.match(ACTOR, /setProperty\(modData, "system\.quantity", 1\)/);
+  assert.match(ACTOR, /"system\.quantity": Number\(mod\.system\.quantity\) - 1/);
+  assert.match(ACTOR, /deleteEmbeddedDocuments\("Item", used\.map\(\(mod\) => mod\.id\)\)/);
   assert.match(ACTOR, /\(project\.installedMods \?\? \[\]\)[\s\S]{0,200}_craftModFits\(mod, outputData, stockName\)/);
   // The fit check is the shared compatibility rule, also tried under the stock name.
   assert.match(ACTOR, /_craftModFits\(mod, target, stockName = ""\) \{[\s\S]{0,300}isCompatibleModTarget\(mod, \{ \.\.\.target, name: stockName \}\)/);

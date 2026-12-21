@@ -226,6 +226,13 @@
               </p>
             {{/if}}
 
+            {{#if project.awaitingEnd}}
+              <button type="button" class="lyr-craft-attempt" data-action="endCraft"
+                      data-project-index="{{projectIndex}}">
+                <i class="fa-solid fa-hammer"></i>
+                {{localize "LYRIAN.Craft.FinishSuccess"}}
+              </button>
+            {{/if}}
             {{#if project.status.finished}}
               <button type="button" class="lyr-craft-attempt" data-action="restartCraft"
                       data-project-index="{{projectIndex}}">

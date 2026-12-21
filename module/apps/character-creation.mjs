@@ -1297,13 +1297,28 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     for (const [key, value] of Object.entries(s.subAssign)) {
       update[`system.subStats.${key}.value`] = value;
     }
+    // A reopened wizard rebuilds the starting picks: ranks the earlier run
+    // gave and this run did not pick go back to 0, unless they were raised
+    // since (that is later progress, not a creation pick).
+    const previousCreation = actor.getFlag("lyrian-chronicles", "characterCreation") ?? {};
+    // Saved as a list so each run replaces it: a merged object kept the
+    // picks of every earlier run.
+    const previousSkills = Array.isArray(previousCreation.skills) ? previousCreation.skills : [];
+    for (const { key, ranks } of previousSkills) {
+      if (Object.hasOwn(s.skillSpend, key)) continue;
+      if (Number(actor.system.skills?.[key]?.rank) === Number(ranks)) {
+        update[`system.skills.${key}.rank`] = 0;
+      }
+    }
     for (const [key, ranks] of Object.entries(s.skillSpend)) {
       update[`system.skills.${key}.rank`] = ranks;
     }
+    update["flags.lyrian-chronicles.characterCreation.skills"] = Object.entries(s.skillSpend)
+      .map(([key, ranks]) => ({ key, ranks }));
 
-    // Starting budgets. The EXP total is settled below, once the breakthroughs
-    // bought from the creation budget are known.
-    update["system.exp.total"] = p.startingClassExp + p.startingBreakthroughExp;
+    // Starting budgets. The EXP is settled in one update below, once the
+    // breakthroughs bought from the creation budget are known, so a refused
+    // update can't leave the total and the spent EXP out of step.
     update["system.interlude.points"] = p.startingInterludePoints;
     update["system.clim"] = equipmentPlan.clim;
     update["flags.lyrian-chronicles.characterCreation.applied"] = true;
@@ -1314,7 +1329,11 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     update["system.hp.value"] = 20 + tough * 10;
     update["system.mana.value"] = 6 + power;
 
-    await actor.update(update);
+    // `diff: false` so an update that changes nothing still comes back: only
+    // a refused one returns nothing.
+    if (!(await actor.update(update, { diff: false }))) {
+      return ui.notifications.warn(game.i18n.format("LYRIAN.Creation.NotApplied", { name: actor.name }));
+    }
 
     // Replace the race selection cleanly when the wizard is reopened. Generated
     // traits are removed by the synchronization pass below.
@@ -1355,11 +1374,20 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       .filter(Boolean)
       .reduce((total, doc) => total + Math.max(0, Number(doc.system?.expCost) || 0), 0);
     const fromBreakthroughBudget = Math.min(pickedFromBudget, breakthroughBudget);
-    await actor.update({
-      "system.exp.total": p.startingClassExp + fromBreakthroughBudget,
+    // EXP earned after an earlier creation run is kept on a rebuild.
+    const expBase = p.startingClassExp + fromBreakthroughBudget;
+    const earnedSince = Number.isFinite(Number(previousCreation.expBase))
+      ? Math.max(0, (Number(actor.system.exp.total) || 0) - Number(previousCreation.expBase))
+      : 0;
+    const expApplied = await actor.update({
+      "system.exp.total": expBase + earnedSince,
       "system.exp.spent": classExp + breakthroughExp,
-      "system.exp.outsideCore": fromBreakthroughBudget
-    });
+      "system.exp.outsideCore": fromBreakthroughBudget,
+      "flags.lyrian-chronicles.characterCreation.expBase": expBase
+    }, { diff: false });
+    if (!expApplied) {
+      return ui.notifications.warn(game.i18n.format("LYRIAN.Creation.NotApplied", { name: actor.name }));
+    }
 
     // Race bonuses may change HP and mana maxima; start the new character full.
     await actor.update({
