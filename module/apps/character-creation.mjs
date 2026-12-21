@@ -1348,8 +1348,13 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     // removed after the character creation process." So what was spent from
     // that budget is kept out of Spirit Core, and the rest is not carried over
     // as spendable EXP. Class EXP is spent EXP like any other and is core.
+    // Only what this wizard picked from the budget counts, not breakthroughs
+    // bought later with earned EXP (a reopened wizard still owns those).
     const breakthroughBudget = Math.max(0, Number(s.breakthroughBudget ?? p.startingBreakthroughExp) || 0);
-    const fromBreakthroughBudget = Math.min(breakthroughExp, breakthroughBudget);
+    const pickedFromBudget = [...breakthroughDocs, hybridBreakthroughDoc]
+      .filter(Boolean)
+      .reduce((total, doc) => total + Math.max(0, Number(doc.system?.expCost) || 0), 0);
+    const fromBreakthroughBudget = Math.min(pickedFromBudget, breakthroughBudget);
     await actor.update({
       "system.exp.total": p.startingClassExp + fromBreakthroughBudget,
       "system.exp.spent": classExp + breakthroughExp,

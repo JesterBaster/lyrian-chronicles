@@ -43,17 +43,19 @@ export function skyboundTrialBlocksSpend(system, exp, limit = LYRIAN.skyboundTri
  * @returns {{spiritCore: number, limit: number}|null}
  */
 export function skyboundTrialViolation(system, changes, limit = LYRIAN.skyboundTrial.spiritCoreLimit) {
+  // Spirit Core moves with EXP spent and with the creation budget kept out of it.
   const spent = changed(changes, "system.exp.spent");
-  if (!spent.found) return null;
+  const outside = changed(changes, "system.exp.outsideCore");
+  if (!spent.found && !outside.found) return null;
   const trial = changed(changes, "system.skyboundTrial");
   if (trial.found ? Boolean(trial.value) : Boolean(system?.skyboundTrial)) return null;
 
-  const before = Number(system?.exp?.spent ?? 0);
-  const after = Number(spent.value);
-  if (!Number.isFinite(after) || after <= before) return null;
-
-  const outside = changed(changes, "system.exp.outsideCore");
-  const spiritCore = spiritCoreFromExp(after, outside.found ? outside.value : system?.exp?.outsideCore);
+  const before = spiritCoreFromExp(system?.exp?.spent ?? 0, system?.exp?.outsideCore);
+  const spiritCore = spiritCoreFromExp(
+    spent.found ? spent.value : system?.exp?.spent ?? 0,
+    outside.found ? outside.value : system?.exp?.outsideCore
+  );
+  if (!Number.isFinite(spiritCore) || spiritCore <= before) return null;
   return spiritCore > limit ? { spiritCore, limit } : null;
 }
 

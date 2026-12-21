@@ -79,7 +79,9 @@ export function skillCapViolations(system, changes, caps = LYRIAN.skillCaps) {
 
   // A GM lowering Spirit Core must explicitly approve keeping ranks that are
   // now over the lower cap. Normal EXP spending can only raise the cap.
-  const spentChanged = Object.hasOwn(flat, "system.exp.spent");
+  // Either field moves Spirit Core.
+  const spentChanged = Object.hasOwn(flat, "system.exp.spent")
+    || Object.hasOwn(flat, "system.exp.outsideCore");
   const previousCap = skillCapForSpiritCore(system?.spiritCore ?? 0, caps);
   if (spentChanged && mainCap < previousCap) {
     for (const [skill, data] of Object.entries(system?.skills ?? {})) {

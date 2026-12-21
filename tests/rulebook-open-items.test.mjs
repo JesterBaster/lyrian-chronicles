@@ -57,7 +57,7 @@ test("the character-creation breakthrough budget is kept out of Spirit Core", ()
 
 test("the wizard records the breakthrough budget and drops what was not spent", () => {
   // "any exp not spent during this time is removed after the character creation process."
-  assert.match(WIZARD, /const fromBreakthroughBudget = Math\.min\(breakthroughExp, breakthroughBudget\);/);
+  assert.match(WIZARD, /const fromBreakthroughBudget = Math\.min\(pickedFromBudget, breakthroughBudget\);/);
   assert.match(WIZARD, /"system\.exp\.total": p\.startingClassExp \+ fromBreakthroughBudget,/);
   assert.match(WIZARD, /"system\.exp\.outsideCore": fromBreakthroughBudget/);
   for (const key of ["LYRIAN.UI.ExpOutsideCore", "LYRIAN.Hint.ExpOutsideCore"]) assert.ok(LANG[key], key);
@@ -209,4 +209,27 @@ test("every injury effect has a reminder or a number on its row", () => {
   for (const key of ["LYRIAN.Injury.LacerationTriggered", "LYRIAN.Injury.Dropped.mainHand", "LYRIAN.Injury.Dropped.offHand"]) {
     assert.ok(LANG[key], key);
   }
+});
+
+test("plural expertise names match their item however the plural is formed", () => {
+  const axes = [{ name: "Axes", total: 5 }];
+  assert.equal(matchingCraftExpertise(axes, ["Axe (One-Handed)"])?.name, "Axes");
+  assert.equal(matchingCraftExpertise([{ name: "Pickaxes", total: 5 }], ["Pickaxe (Two-Handed)"])?.name, "Pickaxes");
+  assert.equal(matchingCraftExpertise([{ name: "Staves", total: 5 }], ["Staff"])?.name, "Staves");
+  assert.equal(matchingCraftExpertise([{ name: "Glass", total: 5 }], ["Bow"]), null);
+});
+
+test("the wizard counts only its own breakthrough picks as the creation budget", () => {
+  assert.match(WIZARD, /const pickedFromBudget = \[\.\.\.breakthroughDocs, hybridBreakthroughDoc\]/);
+  assert.match(WIZARD, /const fromBreakthroughBudget = Math\.min\(pickedFromBudget, breakthroughBudget\);/);
+});
+
+test("changing the creation budget alone is checked against the caps", async () => {
+  const { skyboundTrialViolation } = await import("../module/rules/skybound-trial.mjs");
+  const held = { exp: { spent: 10200, outsideCore: 300 }, spiritCore: 9900, skyboundTrial: false };
+  assert.ok(skyboundTrialViolation(held, { "system.exp.outsideCore": 0 }), "lowering it lifts Spirit Core past 9999");
+  assert.equal(skyboundTrialViolation(held, { "system.exp.outsideCore": 300 }), null);
+  const capped = { exp: { spent: 5100, outsideCore: 0 }, spiritCore: 5100, skills: { athletics: { rank: 18, expertises: [] } } };
+  assert.ok(skillCapViolations(capped, { system: { exp: { outsideCore: 300 } } }).length > 0,
+    "raising it lowers the cap, which needs the GM's say-so");
 });
