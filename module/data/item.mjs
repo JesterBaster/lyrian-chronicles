@@ -300,7 +300,12 @@ export class LyrianAbility extends LyrianItemBase {
 
   prepareDerivedData() {
     this.isRapid = this.keywords?.has("rapid") ?? false;
-    this.isSecretArt = (this.keywords?.has("secretArt") ?? false) || this.timing === "secretArt";
+    // "Only 1 ability with this keyword or with the Secret Art keyword per
+    // encounter" (Esoteric Art): the two share one allowance. The build keeps
+    // it as a plain label, so it is read from the printed keywords.
+    const esotericArt = /\besoteric art\b/i.test(this.rawKeywords ?? "")
+      || Array.from(this.keywords ?? []).some((key) => /^esoteric ?art$/i.test(key));
+    this.isSecretArt = (this.keywords?.has("secretArt") ?? false) || this.timing === "secretArt" || esotericArt;
     // "This ability counts as your dual wield attack for the turn."
     this.isDualWield = this.keywords?.has("dualWield") ?? false;
     this.isReaction = this.rpCost > 0 && this.apCost === 0;

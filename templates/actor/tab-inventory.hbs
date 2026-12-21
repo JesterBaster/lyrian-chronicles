@@ -195,10 +195,9 @@
     </details>
   {{/if}}
 
-  {{#if isCharacter}}
-    <div class="lyr-purse">
-      <label>{{localize "LYRIAN.UI.Clim"}} <input type="number" name="system.clim" value="{{system.clim}}" /></label>
-      <span class="lyr-note">{{localize "LYRIAN.UI.BurdenSummary" burden=system.burden limit=config.burdenLimit}}</span>
-    </div>
-  {{/if}}
+  {{!-- An NPC merchant keeps a purse too, for the coin a trade pays it. --}}
+  <div class="lyr-purse">
+    <label>{{localize "LYRIAN.UI.Clim"}} <input type="number" name="system.clim" value="{{system.clim}}" /></label>
+    {{#if isCharacter}}<span class="lyr-note">{{localize "LYRIAN.UI.BurdenSummary" burden=system.burden limit=config.burdenLimit}}</span>{{/if}}
+  </div>
 </section>

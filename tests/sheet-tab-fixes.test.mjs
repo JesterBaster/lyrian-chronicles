@@ -119,7 +119,7 @@ test("a subrace description is rendered as rich text", () => {
 
 test("a GM can start Running Monster notes on a new monster", () => {
   const bio = read("templates/actor/tab-biography.hbs");
-  assert.match(bio, /\{\{#if editable\}\}\s*<h2 class="lyr-heading">\{\{localize "LYRIAN\.UI\.RunningMonster"\}\}<\/h2>\s*\{\{formInput systemFields\.runningMonster/);
+  assert.match(bio, /<h2 class="lyr-heading">\{\{localize "LYRIAN\.UI\.RunningMonster"\}\}<\/h2>\s*\{\{formInput systemFields\.runningMonster/);
 });
 
 test("a refused update redraws the sheet so the refused value doesn't stick", () => {

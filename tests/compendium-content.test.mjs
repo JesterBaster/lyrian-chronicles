@@ -96,7 +96,7 @@ test("compiled packs have reviewed counts and stable unique IDs", () => {
       assert.ok(!seedKeys.has(flags.seedKey), `${pack} duplicate seedKey ${flags.seedKey}`);
       seedKeys.add(flags.seedKey);
       assert.equal(flags.rulebookVersion, "0.13.3");
-      assert.equal(flags.contentBuild, pack === "races" ? "0.5.1" : "0.5.0");
+      assert.equal(flags.contentBuild, { races: "0.5.1", monsters: "0.6.63", "monster-abilities": "0.6.63" }[pack] ?? "0.5.0");
       assert.match(flags.sourceUrl, /^https:\/\/rpg\.angelssword\.com\/game\/0\.13\.3\//);
       assert.match(flags.sourceHash, /^[a-f0-9]{64}$/);
     }

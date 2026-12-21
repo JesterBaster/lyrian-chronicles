@@ -680,22 +680,29 @@ export class LyrianNPC extends LyrianActorBase {
     super.prepareDerivedData();
 
     if (this.official.enabled) {
-      this.hp.max = this.official.hp;
-      this.mana.max = this.official.mana;
+      // The printed numbers replace what stats and gear would give (the stat
+      // block already counts its gear), but the Bonuses panel, Active Effects
+      // and injuries still apply on top, as they do for any other creature.
+      const injury = this.injuryPenalty ?? {};
+      const defences = this.defences;
+      this.hp.max = this.official.hp + (this.hp.maxBonus ?? 0);
+      this.mana.max = Math.max(0, this.official.mana + (this.mana.maxBonus ?? 0));
       this.hp.over = this.hp.value > this.hp.max;
       this.mana.over = this.mana.value > this.mana.max;
-      this.ap.max = this.official.ap;
-      this.rp.max = this.official.rp;
-      this.guard = this.official.guard;
-      this.blockGuard = this.official.blockGuard;
-      this.evasion = this.official.evasion;
-      this.dodgeEvasion = this.official.dodgeEvasion;
-      this.initiative.value = this.official.initiative;
-      this.movement.total = this.official.movement;
-      // The statblock replaces the Focus part; an effect's bonus still applies.
+      this.ap.max = Math.max(0, this.official.ap + this.ap.bonus + (injury.ap ?? 0));
+      this.rp.max = Math.max(0, this.official.rp + this.rp.bonus + (injury.rp ?? 0));
+      this.guard = Math.max(0, this.official.guard + defences.guardBonus);
+      this.blockGuard = Math.max(0, this.official.blockGuard + defences.blockBonus);
+      const evasionShift = defences.evasionBonus + (injury.evasion ?? 0);
+      this.evasion = this.official.evasion + evasionShift;
+      this.dodgeEvasion = this.official.dodgeEvasion + evasionShift;
+      this.initiative.value = Math.max(0, this.official.initiative + this.initiative.bonus);
+      this.movement.total = Math.max(0, this.official.movement + this.movement.bonus + (injury.speed ?? 0));
+      // The statblock replaces the Focus part; an effect's bonus and an
+      // injury still apply.
       const printed = statblockAccuracy(this.official, this.stats.focus.total);
       if (printed) {
-        const bonus = this.defences.accuracyBonus;
+        const bonus = defences.accuracyBonus + (injury.accuracy ?? 0);
         this.accuracy = { standard: printed.standard + bonus, precise: printed.precise + bonus };
       }
       this._finishPools(this.hp, this.mana);

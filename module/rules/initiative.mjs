@@ -11,8 +11,16 @@
  * actor is set, which is the right answer for the ordinary case of exactly
  * one, and a predictable one for duplicates.
  */
-export function initiativeTargets({ combatants = [], actorId = "", controlledTokenIds = [] } = {}) {
+export function initiativeTargets({
+  combatants = [], actorId = "", controlledTokenIds = [], tokenId = ""
+} = {}) {
   if (!actorId) return [];
+
+  // An unlinked token's sheet shares its base actor's id with every copy of
+  // that monster, so it is matched by its own token instead.
+  if (tokenId) {
+    return Array.from(combatants).filter((combatant) => combatant?.tokenId === tokenId);
+  }
 
   const mine = Array.from(combatants).filter((combatant) => combatant?.actorId === actorId);
   if (mine.length < 2) return mine;

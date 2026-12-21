@@ -37,9 +37,10 @@ export function universalAttackProfile({
 export function availableUniversalAttacks({
   actorType,
   attackTypes = {},
-  apTotal = 0
+  apTotal = 0,
+  allowed = actorType === "character"
 } = {}) {
-  if (actorType !== "character") return [];
+  if (!allowed) return [];
   return Object.entries(attackTypes).map(([type, profile]) => ({
     type,
     sourceKind: "universal",
