@@ -1090,6 +1090,7 @@ export class LyrianActor extends Actor {
     const targets = initiativeTargets({
       combatants: game.combat?.combatants ?? [],
       actorId: this.id,
+      tokenId: this.isToken ? (this.token?.id ?? "") : "",
       controlledTokenIds: canvas?.tokens?.controlled?.map((token) => token.id) ?? []
     });
     const writable = targets.filter((combatant) => combatant.isOwner);
@@ -1126,7 +1127,7 @@ export class LyrianActor extends Actor {
       ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.NoWeapon"));
       return null;
     }
-    if (!weapon && this.type !== "character") {
+    if (!weapon && !this.usesUniversalAttacks) {
       ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.NoWeapon"));
       return null;
     }
@@ -1164,9 +1165,25 @@ export class LyrianActor extends Actor {
     return { ...payload, results };
   }
 
+  /**
+   * Whether this actor rolls basic attacks from its stats. A monster on its
+   * official stat block uses the printed attacks instead; a hand-made one,
+   * with the stat block off, has nothing else to attack with.
+   */
+  get usesUniversalAttacks() {
+    if (this.type === "character") return true;
+    return (this.type === "npc" || this.type === "monster") && !this.system.official?.enabled;
+  }
+
+  /** What the Bonuses panel and injuries add to a printed attack's accuracy. */
+  get statblockAccuracyShift() {
+    return (Number(this.system.defences?.accuracyBonus) || 0)
+      + (Number(this.system.injuryPenalty?.accuracy) || 0);
+  }
+
   /** Roll a basic Light, Heavy, or Precise attack without an equipped weapon. */
   async rollUniversalAttack(attackType = "light", options = {}) {
-    if (this.type !== "character") return null;
+    if (!this.usesUniversalAttacks) return null;
     if (!requireActorActionPermission(this)) return null;
     if (!["light", "heavy", "precise"].includes(attackType)) return null;
 
@@ -1242,7 +1259,8 @@ export class LyrianActor extends Actor {
 
   async _rollMonsterAttack(attackType, options) {
     const key = attackType === "heavy" ? "heavyAttack" : "lightAttack";
-    const profileText = this.system.official?.[key] ?? "";
+    // With the stat block switched off its printed attacks are off too.
+    const profileText = this.system.official?.enabled ? (this.system.official?.[key] ?? "") : "";
     const profile = parseMonsterAttackProfile(profileText);
     if (!profile) {
       return ui.notifications.warn(game.i18n.format("LYRIAN.Warn.NoAttackProfile", {
@@ -1256,7 +1274,9 @@ export class LyrianActor extends Actor {
       if (!paid) return null;
     }
 
-    const attackRoll = await new Roll(`1d20 + ${profile.accuracy}`).evaluate();
+    // The printed accuracy, plus the Bonuses panel and injuries: the same
+    // shift the stat block's derived accuracy carries.
+    const attackRoll = await new Roll(`1d20 + ${profile.accuracy + this.statblockAccuracyShift}`).evaluate();
     // A statblock attack crits like any other: a natural 20 that hits deals
     // maximum damage and gains half-pierce, and Block can still turn it — the
     // card has to say so for the defence buttons to know. This path used to

@@ -48,6 +48,7 @@ import {
  * actor is switched off; posting to chat is too, since it needs an owner.
  */
 const READONLY_ALLOWED = '[data-action="tab"], [data-action="editItem"]';
+import { parseMonsterAttackProfile } from "../rules/monster-attack.mjs";
 import { collapseKey } from "../rules/collapsible.mjs";
 import { weaponsDisplacedBy } from "../rules/weapon-slots.mjs";
 import { pendingDualWieldWeaponId } from "../rules/dual-wield.mjs";
@@ -557,7 +558,14 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }));
     // Always offered. An ability can call for an unarmed strike while a weapon
     // is held, and hiding the row left no way to roll one.
-    context.showUniversalAttacks = context.isCharacter;
+    context.showUniversalAttacks = Boolean(actor.usesUniversalAttacks);
+    // A printed attack only gets a Roll button when it can be rolled ("None"
+    // is text too).
+    const official = context.isNPC ? context.system.official : null;
+    context.monsterAttackRollable = {
+      light: Boolean(official?.enabled && parseMonsterAttackProfile(official.lightAttack)),
+      heavy: Boolean(official?.enabled && parseMonsterAttackProfile(official.heavyAttack))
+    };
     context.heldWeapons = context.system.equipment?.weapons ?? [];
     context.weaponConflicts = context.system.equipment?.weaponConflicts ?? [];
     context.dualWielding = Boolean(context.system.equipment?.dualWielding);
@@ -913,6 +921,15 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // equipment, charging EXP for a class or breakthrough) may run again, and
     // the sort hands back the siblings it moved, not a new item.
     if (item.parent === this.document) return super._onDropItem(event, item);
+
+    // A monster has no class, breakthrough or race: those would be stored but
+    // shown nowhere, and a race would quietly change its stats.
+    if (this.document.type !== "character" && ["class", "breakthrough", "race"].includes(item.type)) {
+      ui.notifications.warn(game.i18n.format("LYRIAN.Warn.CharacterOnlyItem", {
+        type: game.i18n.localize(`TYPES.Item.${item.type}`)
+      }));
+      return null;
+    }
 
     const result = await super._onDropItem(event, item);
     const owned = Array.isArray(result) ? result[0] : result;
@@ -1866,6 +1883,14 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (control.closest(".window-header")) continue;
       control.disabled = !control.matches(READONLY_ALLOWED);
     }
+    // The header's roll boxes are not buttons, so `disabled` does nothing for
+    // them: a viewer clicked one and was told they don't own the actor.
+    for (const box of this.element.querySelectorAll('[role="button"][data-action]')) {
+      if (box.matches(READONLY_ALLOWED)) continue;
+      box.removeAttribute("data-action");
+      box.setAttribute("aria-disabled", "true");
+      box.tabIndex = -1;
+    }
   }
 
   /**
@@ -1907,6 +1932,15 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const escape = (value) => foundry.utils.escapeHTML?.(String(value)) ??
       Handlebars.escapeExpression(String(value));
     const everyone = sharedWithEveryone(actor.ownership, levels);
+    // While "All players" is on, a player box is ticked only for someone
+    // shared with by name. Ticked through "All players" too, unticking it
+    // alone changed nothing: every box still said "share".
+    const observer = levels?.OBSERVER ?? 2;
+    const ticked = (row) => {
+      if (!everyone) return row.viewer;
+      const own = actor.ownership?.[row.id];
+      return Number.isFinite(own) && own >= observer;
+    };
     const content = `
       <p class="lyr-note">${game.i18n.format("LYRIAN.Share.Hint", { name: escape(actor.name) })}</p>
       <label class="lyr-share-row lyr-share-row--all">
@@ -1918,7 +1952,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         ${rows.map((row) => `
           <label class="lyr-share-row">
             <input type="checkbox" name="viewer" value="${escape(row.id)}"
-              ${row.viewer ? "checked" : ""} ${row.owner ? "disabled" : ""} />
+              ${row.owner || ticked(row) ? "checked" : ""} ${row.owner ? "disabled" : ""} />
             ${escape(row.name)}${row.owner ? ` <em>(${game.i18n.localize("LYRIAN.Share.Owner")})</em>` : ""}
           </label>`).join("")}
       </fieldset>`;
@@ -1932,6 +1966,16 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           viewers: Array.from(button.form.querySelectorAll('input[name="viewer"]:checked:not(:disabled)'))
             .map((input) => input.value)
         })
+      },
+      // "All players" overrides the list, so the list is off while it is on.
+      render: (event, dialog) => {
+        const root = dialog?.element ?? event?.target?.element;
+        const all = root?.querySelector('input[name="everyone"]');
+        const list = root?.querySelector(".lyr-share-list");
+        if (!all || !list) return;
+        const sync = () => { list.disabled = all.checked; };
+        all.addEventListener("change", sync);
+        sync();
       },
       rejectClose: false
     });

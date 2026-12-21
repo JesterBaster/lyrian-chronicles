@@ -3,9 +3,16 @@ export function parseMonsterAttackProfile(profile) {
   const text = String(profile ?? "").trim();
   if (!text || /^none$/i.test(text)) return null;
 
-  const accuracyMatch = text.match(/[+-]?\d+/);
   const damageMatch = text.match(/\d+d\d+(?:\s*[+-]\s*\d+)?/i);
-  if (!accuracyMatch || !damageMatch) return null;
+  if (!damageMatch) return null;
+  // A number labelled as accuracy wins, wherever it sits; otherwise the first
+  // number that is not part of the damage. "2d4+3, +5 Accuracy" used to read
+  // its accuracy as 2, from the dice.
+  const rest = text.replace(damageMatch[0], " ");
+  const labelled = rest.match(/([+-]?\d+)\s*(?:accuracy|to hit)\b/i)
+    ?? rest.match(/\b(?:accuracy|to hit)\s*:?\s*([+-]?\d+)/i);
+  const accuracyMatch = labelled ? [labelled[1]] : rest.match(/[+-]?\d+/);
+  if (!accuracyMatch) return null;
 
   return {
     accuracy: Number(accuracyMatch[0]),

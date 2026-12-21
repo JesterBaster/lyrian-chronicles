@@ -14,14 +14,17 @@
     </select>
   {{/inline}}
 
-  {{#if system.official.enabled}}
+  {{#if isNPC}}
     <div class="lyr-reference-overview lyr-monster-overview">
       <section class="lyr-reference-card">
         <h3>{{localize "LYRIAN.UI.CombatProfile"}}</h3>
         <dl class="lyr-facts">
-          {{#if system.official.lightAttack}}<div><dt>{{localize "LYRIAN.Attack.Light"}}</dt><dd>{{system.official.lightAttack}} <button type="button" data-action="monsterAttack" data-attack-type="light" title="{{localize "LYRIAN.Hint.FreeRoll"}}">{{localize "LYRIAN.Action.Roll"}}</button></dd></div>{{/if}}
-          {{#if system.official.heavyAttack}}<div><dt>{{localize "LYRIAN.Attack.Heavy"}}</dt><dd>{{system.official.heavyAttack}} <button type="button" data-action="monsterAttack" data-attack-type="heavy" title="{{localize "LYRIAN.Hint.FreeRoll"}}">{{localize "LYRIAN.Action.Roll"}}</button></dd></div>{{/if}}
-          {{#if isNPC}}<div><dt>{{localize "LYRIAN.UI.DamageType"}}</dt><dd>{{> damageTypePicker scope="universal" choices=universalDamageTypeChoices name=actor.name}}</dd></div>{{/if}}
+          {{#if system.official.enabled}}
+          {{#if system.official.lightAttack}}<div><dt>{{localize "LYRIAN.Attack.Light"}}</dt><dd>{{system.official.lightAttack}} {{#if monsterAttackRollable.light}}<button type="button" data-action="monsterAttack" data-attack-type="light" title="{{localize "LYRIAN.Hint.FreeRoll"}}">{{localize "LYRIAN.Action.Roll"}}</button>{{/if}}</dd></div>{{/if}}
+          {{#if system.official.heavyAttack}}<div><dt>{{localize "LYRIAN.Attack.Heavy"}}</dt><dd>{{system.official.heavyAttack}} {{#if monsterAttackRollable.heavy}}<button type="button" data-action="monsterAttack" data-attack-type="heavy" title="{{localize "LYRIAN.Hint.FreeRoll"}}">{{localize "LYRIAN.Action.Roll"}}</button>{{/if}}</dd></div>{{/if}}
+          <div><dt>{{localize "LYRIAN.UI.DamageType"}}</dt><dd>{{> damageTypePicker scope="universal" choices=universalDamageTypeChoices name=actor.name}}</dd></div>
+          {{/if}}
+          <div><dt>{{localize "LYRIAN.UI.Size"}}</dt><dd>{{lyrianLocalizeKey "creatureSizes" system.size}}</dd></div>
           {{#if system.official.notableSkills}}<div><dt>{{localize "LYRIAN.UI.NotableSkills"}}</dt><dd>{{system.official.notableSkills}}</dd></div>{{/if}}
           {{#if system.details.recommended}}<div><dt>{{localize "LYRIAN.UI.Recommended"}}</dt><dd>{{system.details.recommended}}</dd></div>{{/if}}
         </dl>
@@ -63,6 +66,24 @@
         <label>{{localize "LYRIAN.Attack.Light"}} <input type="text" name="system.official.lightAttack" value="{{system.official.lightAttack}}" placeholder="{{localize "LYRIAN.Placeholder.MonsterAttack"}}" /></label>
         <label>{{localize "LYRIAN.Attack.Heavy"}} <input type="text" name="system.official.heavyAttack" value="{{system.official.heavyAttack}}" placeholder="{{localize "LYRIAN.Placeholder.MonsterAttack"}}" /></label>
         <label>{{localize "LYRIAN.UI.NotableSkills"}} <input type="text" name="system.official.notableSkills" value="{{system.official.notableSkills}}" /></label>
+      </details>
+      <details class="lyr-fold lyr-statblock" data-collapse-scope="main" data-collapse-id="monster-details"
+               {{{lyrianSectionOpen "main" "monster-details"}}}>
+        <summary class="lyr-heading">{{localize "LYRIAN.UI.MonsterDetails"}}</summary>
+        <div class="lyr-field-grid">
+          <label>{{localize "LYRIAN.UI.Size"}}
+            <select name="system.size">
+              {{#each config.creatureSizes as |sz key|}}
+                <option value="{{key}}" {{#if (eq ../system.size key)}}selected{{/if}}>{{localize sz.label}}</option>
+              {{/each}}
+            </select>
+          </label>
+          <label>{{localize "LYRIAN.UI.Recommended"}} <input type="text" name="system.details.recommended" value="{{system.details.recommended}}" /></label>
+        </div>
+        <label>{{localize "LYRIAN.UI.StrongAgainst"}} <input type="text" name="system.details.strongAgainst" value="{{system.details.strongAgainst}}" /></label>
+        <label>{{localize "LYRIAN.UI.WeakAgainst"}} <input type="text" name="system.details.weakAgainst" value="{{system.details.weakAgainst}}" /></label>
+        <label>{{localize "LYRIAN.UI.Appearance"}} <input type="text" name="system.details.appearance" value="{{system.details.appearance}}" /></label>
+        <label>{{localize "LYRIAN.UI.Habitat"}} <input type="text" name="system.details.habitat" value="{{system.details.habitat}}" /></label>
       </details>
     {{/if}}
   {{/if}}

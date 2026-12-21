@@ -51,9 +51,11 @@ export const LyrianAPI = {
     const universalAttacks = availableUniversalAttacks({
       actorType: actor.type,
       attackTypes: LYRIAN.attackTypes,
-      apTotal: actor.system.ap.total
+      apTotal: actor.system.ap.total,
+      allowed: Boolean(actor.usesUniversalAttacks)
     });
-    const monsterAttacks = (actor.type === "npc" || actor.type === "monster")
+    // With the stat block off its printed attacks are off too.
+    const monsterAttacks = (actor.type === "npc" || actor.type === "monster") && actor.system.official?.enabled
       ? ["light", "heavy"].flatMap((type) => {
           const sourceProfile = actor.system.official?.[`${type}Attack`] ?? "";
           const profile = parseMonsterAttackProfile(sourceProfile);
@@ -62,7 +64,7 @@ export const LyrianAPI = {
           return [{
             type,
             sourceProfile,
-            accuracy: profile.accuracy,
+            accuracy: profile.accuracy + (actor.statblockAccuracyShift ?? 0),
             damageFormula: profile.damageFormula,
             apCost,
             affordable: actor.system.ap.total >= apCost
@@ -179,7 +181,7 @@ export const LyrianAPI = {
   },
 
   async rollUniversalAttack(actor, attackType = "light", options = {}) {
-    if (actor?.type !== "character" || !actor?.rollUniversalAttack) {
+    if (!actor?.usesUniversalAttacks || !actor?.rollUniversalAttack) {
       throw new Error(`Lyrian API: ${actor?.name ?? "actor"} cannot make a universal attack`);
     }
     return actor.rollUniversalAttack(attackType, options);

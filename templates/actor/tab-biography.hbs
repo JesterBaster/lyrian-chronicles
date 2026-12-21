@@ -6,21 +6,24 @@
     <div class="lyr-rich-text">{{{enrichedBiography}}}</div>
   {{/if}}
 
+  {{!-- Tactics and Running Monster are notes for whoever runs the monster.
+       A player the sheet is shared with sees the lore, not the GM's plan. --}}
   {{#if isNPC}}
-    <h2 class="lyr-heading">{{localize "LYRIAN.UI.Tactics"}}</h2>
     {{#if editable}}
+      <h2 class="lyr-heading">{{localize "LYRIAN.UI.Tactics"}}</h2>
       {{formInput systemFields.tactics value=system.tactics enriched=enrichedTactics toggled=true}}
-    {{else}}
-      <div class="lyr-rich-text">{{{enrichedTactics}}}</div>
-    {{/if}}
 
-    {{!-- The editor shows even while the notes are empty, or a new monster could never get any. --}}
-    {{#if editable}}
+      {{!-- The editor shows even while the notes are empty, or a new monster could never get any. --}}
       <h2 class="lyr-heading">{{localize "LYRIAN.UI.RunningMonster"}}</h2>
       {{formInput systemFields.runningMonster value=system.runningMonster enriched=enrichedRunningMonster toggled=true}}
-    {{else if enrichedRunningMonster}}
-      <h2 class="lyr-heading">{{localize "LYRIAN.UI.RunningMonster"}}</h2>
-      <div class="lyr-rich-text">{{{enrichedRunningMonster}}}</div>
+    {{else if isGM}}
+      {{!-- A locked compendium is not editable even for the GM, who still reads it. --}}
+      <h2 class="lyr-heading">{{localize "LYRIAN.UI.Tactics"}}</h2>
+      <div class="lyr-rich-text">{{{enrichedTactics}}}</div>
+      {{#if enrichedRunningMonster}}
+        <h2 class="lyr-heading">{{localize "LYRIAN.UI.RunningMonster"}}</h2>
+        <div class="lyr-rich-text">{{{enrichedRunningMonster}}}</div>
+      {{/if}}
     {{/if}}
 
     {{#if editable}}

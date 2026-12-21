@@ -756,7 +756,7 @@
   "LYRIAN.Hint.DualWielding": "Dual wielding: once on your turn, a basic light attack lets you make another light attack with the second weapon for 0 AP.",
   "LYRIAN.UI.OfficialStatBlock": "Official Stat Block",
   "LYRIAN.UI.UseOfficialStatBlock": "Use the official stat block instead of derived values",
-  "LYRIAN.Hint.OfficialStatBlock": "Compendium monsters ship with these filled in. Turn this off to derive HP, defences and action economy from the stats below instead.",
+  "LYRIAN.Hint.OfficialStatBlock": "Compendium monsters ship with these filled in. Bonuses, effects and injuries still apply on top. Turn this off to work out HP, defences, action economy and basic attacks from the stats below instead.",
   "LYRIAN.Placeholder.MonsterAttack": "+2 Accuracy, 2d4+3",
   "LYRIAN.UI.OfTotal": "of {total}",
   "LYRIAN.UI.OffHand": "Off Hand",
@@ -844,7 +844,7 @@
   "LYRIAN.UI.OverBurdened": "Burden {burden} of {limit} — you are Rooted until you drop something.",
   "LYRIAN.UI.Damage": "Damage",
   "LYRIAN.UI.DamageMaximised": "Damage (maximised)",
-  "LYRIAN.Empty.MonsterWeapons": "Use the official basic attacks above, or add a weapon from Inventory.",
+  "LYRIAN.Empty.MonsterWeapons": "Use the basic attacks, or add a weapon from Inventory.",
   "LYRIAN.Empty.CharacterWeapons": "No weapons yet. Add one from the Inventory tab.",
   "LYRIAN.Attack.FullCover": "In full cover — cannot be targeted",
   "LYRIAN.Attack.HitsEvasion": "Hits Evasion {evasion}",
@@ -1158,5 +1158,10 @@
   "LYRIAN.Warn.BlankProgressionGmOnly": "Only a GM can add a blank class or breakthrough. Drag one from the compendium so its EXP and requirements are checked.",
   "LYRIAN.Progression.DeleteNoRefund": "The EXP spent on it is not refunded. A GM can change EXP on the Progression tab.",
   "LYRIAN.Mod.DeleteInstalled": "This destroys the Mod. It does not go back to your Mod Stock.",
-  "LYRIAN.Warn.CraftOutputType": "Only weapons, armour and gear can be crafted."
+  "LYRIAN.Warn.CraftOutputType": "Only weapons, armour and gear can be crafted.",
+  "LYRIAN.UI.MonsterDetails": "Monster Details",
+  "LYRIAN.Warn.CharacterOnlyItem": "Only characters can have a {type}. Monsters and NPCs use the stat block and abilities instead.",
+  "LYRIAN.Trade.TokenPartner": "{name} (token on this scene)",
+  "LYRIAN.Trade.TokenTargeted": "{name} (your target)",
+  "LYRIAN.Trade.TokenDown": "{name} (down)"
 }

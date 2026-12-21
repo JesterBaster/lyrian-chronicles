@@ -14,6 +14,14 @@ const OUTPUT = process.argv[3] || path.join(ROOT, "content");
 const SYSTEM_ID = "lyrian-chronicles";
 const CONTENT_BUILD = "0.5.0";
 const RACE_CONTENT_BUILD = "0.5.1";
+// Raise a category's build when the builder's output changes but the upstream
+// source hash does not: the seeder only rewrites a document when one differs.
+const MONSTER_CONTENT_BUILD = "0.6.63";
+const CONTENT_BUILDS = {
+  races: RACE_CONTENT_BUILD,
+  monsters: MONSTER_CONTENT_BUILD,
+  "monster-abilities": MONSTER_CONTENT_BUILD
+};
 let ENTRY_BY_STABLE_ID = new Map();
 let STABLE_ID_BY_SOURCE_ID = new Map();
 
@@ -229,7 +237,7 @@ function flags(entry, remoteImage = "") {
       sourceUrl: entry.source_url,
       sourceHash: entry.source_hash,
       rulebookVersion: entry.rulebook_version,
-      contentBuild: entry.category === "races" ? RACE_CONTENT_BUILD : CONTENT_BUILD,
+      contentBuild: CONTENT_BUILDS[entry.category] ?? CONTENT_BUILD,
       ...(remoteImage ? { remoteImage } : {}),
     },
   };
@@ -467,7 +475,12 @@ function buildEquipment(entry) {
 function buildMonsterAbility(entry) {
   const data = entry.data;
   const kind = entry.relationships.kind ?? "passive";
-  const description = data.description ?? data.descriptions ?? "";
+  // Active actions carry two fields: `description` is only the KEYWORDS /
+  // RANGE / COST header and `descriptions` is the rules text. Taking the
+  // first one alone shipped every active action with no effect at all.
+  const description = [data.descriptions, data.description]
+    .filter((part) => typeof part === "string" && part.trim())
+    .join("");
   return baseDocument(entry, "monsterAbility", fallbackIcons.monsterAbility, {
     ...provenance(entry, description),
     kind,

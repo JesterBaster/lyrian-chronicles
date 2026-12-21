@@ -147,7 +147,8 @@ export function registerTokenActionHud() {
       }
 
       #buildUniversalAttacks() {
-        const isCharacter = this.actor.type === "character";
+        // A hand-made monster, its stat block off, strikes as a character does.
+        const isCharacter = this.actor.type === "character" || Boolean(this.actor.usesUniversalAttacks);
         // A monster's official profile has no precise attack, so offering one
         // would be a button that declines every time it is pressed.
         const types = isCharacter ? ["light", "heavy", "precise"] : ["light", "heavy"];
@@ -303,7 +304,7 @@ export function registerTokenActionHud() {
           case "item":
             return actor.items.get(id)?.postToChat();
           case "attack":
-            return actor.type === "character"
+            return actor.type === "character" || actor.usesUniversalAttacks
               ? actor.rollUniversalAttack(id, { free: this.isShift })
               : actor.rollMonsterAttack(id);
           case "stat":

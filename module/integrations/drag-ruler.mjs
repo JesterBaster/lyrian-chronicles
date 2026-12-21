@@ -60,7 +60,8 @@ export function registerDragRuler() {
         if (!system) return [];
         return movementRanges({
           speed: system.movement?.total,
-          ap: system.ap?.value,
+          // What spending checks: AP plus temporary AP.
+          ap: system.ap?.total ?? system.ap?.value,
           fly: system.movement?.fly,
           swim: system.movement?.swim
         });

@@ -47,6 +47,7 @@ test("the public action set exposes official monster profile attacks", () => {
     items: [],
     system: {
       official: {
+        enabled: true,
         lightAttack: "+3 Accuracy, 2d4+2",
         heavyAttack: "None"
       },

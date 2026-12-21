@@ -46,13 +46,34 @@ export class LyrianTradeOffer extends HandlebarsApplicationMixin(ApplicationV2) 
   async _prepareContext() {
     // Only actors somebody can actually answer for. An unowned NPC still
     // qualifies, because a GM answers for it — that is how shop trade works.
-    const partners = game.actors
-      .filter((actor) => actor.id !== this.actor.id
+    // Unlinked tokens on the current scene are their own copies: looting a
+    // slain Goblin takes from that Goblin, not from every Goblin placed later.
+    // A player is only offered tokens they can see right now: listing one that
+    // is hidden, or behind a wall or fog, would give away an ambush.
+    const tokenNames = new Map();
+    const targeted = new Set(Array.from(game.user.targets ?? [], (target) => target.document?.id ?? target.id));
+    const copies = new Map();
+    for (const token of game.scenes?.viewed?.tokens ?? []) {
+      if (token.actorLink || !token.actor) continue;
+      if (!game.user.isGM && (token.hidden || !token.object?.visible)) continue;
+      const name = token.name || token.actor.name;
+      const copy = (copies.get(name) ?? 0) + 1;
+      copies.set(name, copy);
+      // Five Goblins read alike, so say which is targeted or already down.
+      const key = targeted.has(token.id) ? "TokenTargeted"
+        : token.actor.statuses?.has?.("dead") || token.actor.statuses?.has?.("downed") ? "TokenDown"
+          : "TokenPartner";
+      tokenNames.set(token.actor, game.i18n.format(`LYRIAN.Trade.${key}`, {
+        name: copy > 1 ? `${name} ${copy}` : name
+      }));
+    }
+    const partners = [...game.actors, ...tokenNames.keys()]
+      .filter((actor) => actor.uuid !== this.actor.uuid
         && ["character", "npc", "monster"].includes(actor.type)
         && respondersFor(actor, game.users).length > 0)
       .map((actor) => ({
         uuid: actor.uuid,
-        name: actor.name,
+        name: tokenNames.get(actor) ?? actor.name,
         img: actor.img,
         isNPC: actor.type !== "character",
         selected: actor.uuid === this.targetUuid

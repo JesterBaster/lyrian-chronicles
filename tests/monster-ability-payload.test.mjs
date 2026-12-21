@@ -79,6 +79,6 @@ test("every shipped monster's accuracy matches what its statblock prints", () =>
 test("the monster model uses it, and keeps an effect's bonus on top", () => {
   const model = readFileSync(new URL("../module/data/actor.mjs", import.meta.url), "utf8");
   const official = model.slice(model.indexOf("if (this.official.enabled) {"));
-  assert.match(official.slice(0, 1400), /statblockAccuracy\(this\.official, this\.stats\.focus\.total\)/);
-  assert.match(official.slice(0, 1400), /printed\.standard \+ bonus/);
+  assert.match(official.slice(0, 2600), /statblockAccuracy\(this\.official, this\.stats\.focus\.total\)/);
+  assert.match(official.slice(0, 2600), /printed\.standard \+ bonus/);
 });

@@ -202,5 +202,5 @@ test("the sheet marks which weapons are held", () => {
   assert.match(source, /context\.weaponRows = /);
   assert.match(source, /weaponsDisplacedBy/);
   // Unarmed stays available while armed.
-  assert.match(source, /context\.showUniversalAttacks = context\.isCharacter;/);
+  assert.match(source, /context\.showUniversalAttacks = Boolean\(actor\.usesUniversalAttacks\);/);
 });
