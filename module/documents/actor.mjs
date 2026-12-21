@@ -524,8 +524,13 @@ export class LyrianActor extends Actor {
     let spent = [];
     // An artifice gets its C mod slots from the artifice parts it is made of,
     // read before they are used up.
+    // Only lines that are actually paid for count: a line at quantity 0, or a
+    // used-up stack, gave its slots for free.
     const startSlots = project.diceSpent ? null : cSlotsFromMaterials(
-      (project.materials ?? []).map((line) => this.items.get(line.itemId)).filter(Boolean)
+      (project.materials ?? [])
+        .filter((line) => Number(line.quantity) > 0)
+        .map((line) => this.items.get(line.itemId))
+        .filter((item) => item && (item.system?.quantity ?? 1) > 0)
     );
     if (!project.diceSpent) {
       const materialPlan = planCraftMaterials({
@@ -606,8 +611,10 @@ export class LyrianActor extends Actor {
     }
     const official = base?.getFlag?.("lyrian-chronicles", "officialEquipment") ?? {};
     const armorCategory = base?.type === "armor" ? `${base.system?.category ?? ""} armor` : "";
+    // Not the custom name: naming a dagger "Bob's Longsword" must not pick
+    // the Longsword expertise.
     return [
-      project.outputName, project.customName, project.customType,
+      project.outputName, project.customType,
       base?.name, base?.system?.category, base?.system?.subType, armorCategory,
       official.sourceName, official.category
     ].filter((part) => typeof part === "string" && part);
@@ -684,7 +691,10 @@ export class LyrianActor extends Actor {
     // One physical stack, one craft. Two projects could otherwise each pay for
     // the same Mod, and whichever resolved first would consume it — leaving
     // the other charged for a Mod that is no longer there to fit.
+    // A completed craft has already used its Mod; what is left of the stack
+    // is free again.
     const committedElsewhere = projects.some((other, row) => row !== index
+      && !other.completed
       && (other.installedMods ?? []).some((entry) => entry.itemId === mod.id));
     if (committedElsewhere) {
       ui.notifications.warn(game.i18n.format("LYRIAN.Craft.ModRefused.committed", {
@@ -928,6 +938,10 @@ export class LyrianActor extends Actor {
         await this.createEmbeddedDocuments("Item", paid.map((mod) => {
           const modData = mod.toObject();
           delete modData._id;
+          // One Mod from the stack is fitted, not the whole stack.
+          if (foundry.utils.hasProperty(modData, "system.quantity")) {
+            foundry.utils.setProperty(modData, "system.quantity", 1);
+          }
           foundry.utils.setProperty(
             modData,
             "flags.lyrian-chronicles.installedMod",
@@ -935,7 +949,14 @@ export class LyrianActor extends Actor {
           );
           return modData;
         }));
-        await this.deleteEmbeddedDocuments("Item", paid.map((mod) => mod.id));
+        const stacks = paid.filter((mod) => (Number(mod.system?.quantity) || 1) > 1);
+        if (stacks.length) {
+          await this.updateEmbeddedDocuments("Item", stacks.map((mod) => ({
+            _id: mod.id, "system.quantity": Number(mod.system.quantity) - 1
+          })));
+        }
+        const used = paid.filter((mod) => !stacks.includes(mod));
+        if (used.length) await this.deleteEmbeddedDocuments("Item", used.map((mod) => mod.id));
       }
       installed = paid;
     }
@@ -944,6 +965,9 @@ export class LyrianActor extends Actor {
       ...project,
       finished: true,
       completed: status.succeeds,
+      // A failed craft fitted nothing, so its Mods are free for another
+      // project again.
+      installedMods: status.succeeds ? project.installedMods : [],
       attempts: project.attempts + 1
     };
     await this.update({ "system.crafting.projects": projects });
@@ -1223,7 +1247,7 @@ export class LyrianActor extends Actor {
     if (!profile) {
       return ui.notifications.warn(game.i18n.format("LYRIAN.Warn.NoAttackProfile", {
         name: this.name,
-        attack: game.i18n.localize(`LYRIAN.Attack.${attackType}`)
+        attack: game.i18n.localize(attackType === "heavy" ? "LYRIAN.Attack.Heavy" : "LYRIAN.Attack.Light")
       }));
     }
 
@@ -1661,7 +1685,9 @@ export class LyrianActor extends Actor {
 
     return {
       evasion,
-      dodgeEvasion: evasion + LYRIAN.dodgeBonus + (this.system.dodgeModifier ?? 0),
+      // The sheet's Dodge, moved by cover and size like Evasion. A monster's
+      // printed Dodge is not always Evasion + 13, so it is not rebuilt here.
+      dodgeEvasion: (Number(this.system.dodgeEvasion) || 0) + (evasion - (Number(this.system.evasion) || 0)),
       downed,
       guard,
       blockGuard: this.system.blockGuard + c.guard,

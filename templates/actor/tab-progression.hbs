@@ -51,7 +51,7 @@
 
   <div class="lyr-section-head">
     <h2 class="lyr-heading">{{localize "LYRIAN.UI.Classes"}}</h2>
-    <button type="button" data-action="createItem" data-type="class">{{localize "LYRIAN.Action.AddClass"}}</button>
+    {{#if isGM}}<button type="button" data-action="createItem" data-type="class">{{localize "LYRIAN.Action.AddClass"}}</button>{{/if}}
   </div>
   <ul class="lyr-list">
     {{#each items.classes as |item|}}
@@ -76,7 +76,7 @@
 
   <div class="lyr-section-head">
     <h2 class="lyr-heading">{{localize "LYRIAN.UI.Breakthroughs"}}</h2>
-    <button type="button" data-action="createItem" data-type="breakthrough">{{localize "LYRIAN.Action.AddBreakthrough"}}</button>
+    {{#if isGM}}<button type="button" data-action="createItem" data-type="breakthrough">{{localize "LYRIAN.Action.AddBreakthrough"}}</button>{{/if}}
   </div>
   <ul class="lyr-list">
     {{#each items.breakthroughs as |item|}}

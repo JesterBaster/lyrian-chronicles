@@ -27,12 +27,26 @@ function addViolation(violations, { path, group, skill, expertiseIndex = null, v
   violations.push({ path, group, skill, expertiseIndex, value: amount, cap });
 }
 
-function validateExpertiseArray(violations, path, group, skill, expertises, cap) {
+function validateExpertiseArray(violations, path, group, skill, expertises, cap, previous = []) {
   if (!Array.isArray(expertises) || !Number.isFinite(cap)) return;
-  expertises.forEach((expertise, index) => addViolation(violations, {
-    path: `${path}.${index}.rank`, group, skill, expertiseIndex: index,
-    value: expertise?.rank, cap
-  }));
+  // The sheet writes the whole array, so an over-cap rank that was already
+  // there (a GM override) stays allowed while other expertises change.
+  const kept = new Map();
+  for (const entry of Array.isArray(previous) ? previous : []) {
+    const rank = Number(entry?.rank);
+    if (rank > cap) kept.set(rank, (kept.get(rank) ?? 0) + 1);
+  }
+  expertises.forEach((expertise, index) => {
+    const rank = Number(expertise?.rank);
+    if (kept.get(rank) > 0) {
+      kept.set(rank, kept.get(rank) - 1);
+      return;
+    }
+    addViolation(violations, {
+      path: `${path}.${index}.rank`, group, skill, expertiseIndex: index,
+      value: expertise?.rank, cap
+    });
+  });
 }
 
 /**
@@ -64,7 +78,10 @@ export function skillCapViolations(system, changes, caps = LYRIAN.skillCaps) {
     match = path.match(/^system\.(skills|artisan)\.([^.]+)\.expertises$/);
     if (match) {
       const [, group, skill] = match;
-      validateExpertiseArray(violations, path, group, skill, value, groupCaps[group]);
+      validateExpertiseArray(
+        violations, path, group, skill, value, groupCaps[group],
+        system?.[group]?.[skill]?.expertises
+      );
       continue;
     }
 
