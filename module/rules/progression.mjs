@@ -147,6 +147,20 @@ export function raceAttributeBonuses(attributes = "") {
   };
 }
 
+/**
+ * Spirit Core from a character's EXP. Rulebook 0.13.3, Rules, Derived Stats:
+ * "Your spirit core value is equal to your total EXP spent. It starts at 0."
+ * The one exception is the character-creation breakthrough budget: "This EXP
+ * is not added to your spirit core", so what was spent from it is left out.
+ * A race's ambition EXP (the Human's extra 100) is ordinary EXP: it counts
+ * once it is spent, like any other, and not before.
+ * @param {number} spent         All EXP spent, system.exp.spent.
+ * @param {number} [outsideCore] EXP spent from the creation breakthrough budget.
+ */
+export function spiritCoreFromExp(spent = 0, outsideCore = 0) {
+  return Math.max(0, (Number(spent) || 0) - Math.max(0, Number(outsideCore) || 0));
+}
+
 export function raceAmbitionExp(ambition = "") {
   const match = String(ambition).match(/additional\s+(\d+)\s+exp/i);
   return match ? Number(match[1]) : 0;

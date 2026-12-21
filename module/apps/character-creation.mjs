@@ -1301,8 +1301,8 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       update[`system.skills.${key}.rank`] = ranks;
     }
 
-    // Starting budgets. Spirit core is EXP spent, so a fresh character with a
-    // class purchased already has a small core.
+    // Starting budgets. The EXP total is settled below, once the breakthroughs
+    // bought from the creation budget are known.
     update["system.exp.total"] = p.startingClassExp + p.startingBreakthroughExp;
     update["system.interlude.points"] = p.startingInterludePoints;
     update["system.clim"] = equipmentPlan.clim;
@@ -1342,7 +1342,24 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const breakthroughExp = actor.items
       .filter((item) => item.type === "breakthrough")
       .reduce((total, item) => total + item.system.expCost, 0);
-    await actor.update({ "system.exp.spent": classExp + breakthroughExp });
+    // Rulebook 0.13.3, Rules, step 3 (Breakthroughs): "Each character starts
+    // with 300 exp that can only be used on breakthroughs. This EXP is not
+    // added to your spirit core and any exp not spent during this time is
+    // removed after the character creation process." So what was spent from
+    // that budget is kept out of Spirit Core, and the rest is not carried over
+    // as spendable EXP. Class EXP is spent EXP like any other and is core.
+    // Only what this wizard picked from the budget counts, not breakthroughs
+    // bought later with earned EXP (a reopened wizard still owns those).
+    const breakthroughBudget = Math.max(0, Number(s.breakthroughBudget ?? p.startingBreakthroughExp) || 0);
+    const pickedFromBudget = [...breakthroughDocs, hybridBreakthroughDoc]
+      .filter(Boolean)
+      .reduce((total, doc) => total + Math.max(0, Number(doc.system?.expCost) || 0), 0);
+    const fromBreakthroughBudget = Math.min(pickedFromBudget, breakthroughBudget);
+    await actor.update({
+      "system.exp.total": p.startingClassExp + fromBreakthroughBudget,
+      "system.exp.spent": classExp + breakthroughExp,
+      "system.exp.outsideCore": fromBreakthroughBudget
+    });
 
     // Race bonuses may change HP and mana maxima; start the new character full.
     await actor.update({

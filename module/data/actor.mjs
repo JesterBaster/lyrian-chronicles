@@ -8,6 +8,7 @@ import { statblockAccuracy } from "../rules/monster-attack.mjs";
 import { injuryPenalties } from "../rules/injuries.mjs";
 import {
   raceAmbitionExp,
+  spiritCoreFromExp,
   selectedRaceBonuses,
   selectedRaceSkillBonuses
 } from "../rules/progression.mjs";
@@ -362,7 +363,10 @@ export class LyrianCharacter extends LyrianActorBase {
 
     schema.exp = new fields.SchemaField({
       total: int(0),
-      spent: int(0)
+      spent: int(0),
+      // EXP spent from the character-creation breakthrough budget, which the
+      // rulebook keeps out of Spirit Core. Part of `spent`, not on top of it.
+      outsideCore: int(0, { min: 0 })
     });
 
     // Rulebook 0.13.3: Spirit Core is held at 9999 until this is ticked.
@@ -424,6 +428,8 @@ export class LyrianCharacter extends LyrianActorBase {
           requiredPoints: int(30, { min: 0 }),
           // How many Crafting Dice the craft has to spend on actions.
           craftingDice: int(5, { min: 0 }),
+          // C mod slots the craft's artifice parts give (Iron 1 … Escudo 5).
+          artificeSlots: int(0, { min: 0 }),
           // A crafting tool's bonuses: "+1 (or +2) to each crafting dice roll"
           // and "+5 (or +10) once at the end of your craft". Unbounded below
           // so a GM can express a penalty for improvised tools.
@@ -520,12 +526,13 @@ export class LyrianCharacter extends LyrianActorBase {
   prepareDerivedData() {
     super.prepareDerivedData();
 
-    // Spirit core is exactly the EXP you have spent.
+    // Spirit core is the EXP you have spent (less the creation breakthrough
+    // budget). Ambition EXP is extra EXP to spend, counted once it is spent.
     const primaryRace = this.parent?.items?.find(
       (item) => item.type === "race" && item.system.raceKind === "primary"
     );
     this.ambitionExp = primaryRace?.system.ambitionExp || raceAmbitionExp(primaryRace?.system.ambition);
-    this.spiritCore = this.exp.spent + this.ambitionExp;
+    this.spiritCore = spiritCoreFromExp(this.exp.spent, this.exp.outsideCore);
     this.exp.available = this.exp.total + this.ambitionExp - this.exp.spent;
 
     // Skill caps loosen as your spirit core grows.

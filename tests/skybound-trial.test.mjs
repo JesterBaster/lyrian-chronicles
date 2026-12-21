@@ -33,8 +33,14 @@ test("the update check covers flattened and nested writes to spent EXP", () => {
     { spiritCore: 10000, limit: 9999 });
   assert.ok(skyboundTrialViolation(character(), { system: { exp: { spent: 10100 } } }));
   assert.equal(skyboundTrialViolation(character(), { "system.exp.spent": 9999 }), null);
-  // Ambition EXP is part of Spirit Core.
-  assert.ok(skyboundTrialViolation(character({ ambitionExp: 50 }), { "system.exp.spent": 9950 }));
+  // Ambition EXP is EXP to spend: it is part of Spirit Core once spent, and
+  // not added again on top (rulebook: Spirit Core equals total EXP spent).
+  assert.equal(skyboundTrialViolation(character({ ambitionExp: 50 }), { "system.exp.spent": 9950 }), null);
+  // The creation breakthrough budget is kept out of Spirit Core.
+  assert.equal(skyboundTrialViolation(character({ exp: { spent: 9000, outsideCore: 300 } }),
+    { "system.exp.spent": 10200 }), null);
+  assert.ok(skyboundTrialViolation(character({ exp: { spent: 9000, outsideCore: 300 } }),
+    { "system.exp.spent": 10400 }));
 });
 
 test("the hold refuses rises only, and ticking the trial in the same update lifts it", () => {

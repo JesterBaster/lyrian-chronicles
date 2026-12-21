@@ -17,8 +17,12 @@ import { convertOfficialEquipment } from "../rules/equipment-import.mjs";
 import { confirmItemRequirements } from "../rules/requirements.mjs";
 import { skyboundTrialBlocksSpend, skyboundTrialStatus } from "../rules/skybound-trial.mjs";
 import {
+  artificeCSlots,
   compatibleModTargets,
+  cSlotOverflow,
+  cSlotsUsedOn,
   installedModFlag,
+  isArtificeHost,
   isCompatibleModTarget,
   isCraftingMod,
   modInSlot,
@@ -57,6 +61,7 @@ import {
 } from "../rules/character-transfer.mjs";
 import { VERSIONS as MIGRATION_VERSIONS } from "../../migrations/migrate.mjs";
 import { injuryChangeList } from "../rules/injuries.mjs";
+import { activationCostOf, isConsumable } from "../rules/consumables.mjs";
 import {
   CUSTOM_OUTPUT_TYPES,
   normalizeCraftProject
@@ -103,6 +108,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       editItem: LyrianActorSheet.#onEditItem,
       deleteItem: LyrianActorSheet.#onDeleteItem,
       toggleEquip: LyrianActorSheet.#onToggleEquip,
+      useConsumable: LyrianActorSheet.#onUseConsumable,
+      adjustQuantity: LyrianActorSheet.#onAdjustQuantity,
       adjustResource: LyrianActorSheet.#onAdjustResource,
       refreshTurn: LyrianActorSheet.#onRefreshTurn,
       startEncounter: LyrianActorSheet.#onStartEncounter,
@@ -513,13 +520,20 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
 
     context.items = buckets;
-    // What each injury takes off, so the row says more than its name.
-    context.injuryEffects = Object.fromEntries(buckets.injuries.map((injury) => [
-      injury.id,
-      injuryChangeList(injury.system.injuryKey)
-        .map(({ key, value }) => game.i18n.format(`LYRIAN.Injury.Change.${key}`, { value }))
-        .join(", ")
+    // Potions, elixirs, flasks and poisons get a Use button showing their cost.
+    context.consumables = Object.fromEntries(buckets.gear.filter(isConsumable).map((item) => [
+      item.id, { cost: activationCostOf(item) }
     ]));
+    // What each injury takes off, so the row says more than its name.
+    // Effects that are not a number on the sheet get a reminder of their own.
+    context.injuryEffects = Object.fromEntries(buckets.injuries.map((injury) => {
+      const key = injury.system.injuryKey;
+      const parts = injuryChangeList(key)
+        .map(({ key: stat, value }) => game.i18n.format(`LYRIAN.Injury.Change.${stat}`, { value }));
+      const noteKey = `LYRIAN.Injury.Note.${key}`;
+      if (key && game.i18n.has?.(noteKey)) parts.push(game.i18n.localize(noteKey));
+      return [injury.id, parts.join(", ")];
+    }));
 
     // Manual bonuses, and what installed Mods already apply on their own.
     const actor = this.document;
@@ -818,7 +832,11 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const outputDrop = event.target?.closest?.("[data-craft-output-drop]");
     const projectRow = outputDrop?.closest?.("[data-crafting-project]");
     if (projectRow && this.document.type === "character") {
-      if (!this._mayEditProjects()) return null;
+      // Said out loud: a drop that silently does nothing looks like a bug.
+      if (!this._mayEditProjects()) {
+        ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.CraftProjectsGmOnly"));
+        return null;
+      }
       const index = Number(projectRow.dataset.projectIndex);
       const projects = this._readCraftingProjects();
       if (!projects[index]) return null;
@@ -1166,6 +1184,20 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         mod: occupied.item.name,
         slot: occupied.slot
       }));
+    }
+
+    // An artifice has as many C slots as its artifice parts give (Iron 1, up
+    // to Escudo 5), and some Mods fill more than one.
+    if (isArtificeHost(target)) {
+      const full = cSlotOverflow(mod, {
+        used: cSlotsUsedOn(target.id, this.document.items),
+        capacity: artificeCSlots(target)
+      });
+      if (full) {
+        return ui.notifications.warn(game.i18n.format("LYRIAN.Mod.CSlotsFull", {
+          target: target.name, mod: mod.name, ...full
+        }));
+      }
     }
 
     const proficiencies = this.document.type === "character"
@@ -1873,6 +1905,21 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     } catch {
       return null;
     }
+  }
+
+  /** Use one of a consumable: pay its cost, show it in chat, use one up. */
+  static async #onUseConsumable(event, target) {
+    const itemId = target.closest("[data-item-id]")?.dataset.itemId;
+    await this.document.useConsumable(itemId);
+  }
+
+  /** Add or take away one of a stack of gear. */
+  static async #onAdjustQuantity(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId);
+    const delta = Math.trunc(Number(target.dataset.delta) || 0);
+    if (!item || item.type !== "gear" || !delta) return;
+    const quantity = Math.max(0, Math.trunc(Number(item.system.quantity) || 0) + delta);
+    await item.update({ "system.quantity": quantity });
   }
 
   static async #onToggleEquip(event, target) {

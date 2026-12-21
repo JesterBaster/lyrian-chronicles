@@ -16,6 +16,7 @@
     <div class="lyr-spirit__exp">
       <label>{{localize "LYRIAN.UI.ExpEarned"}} <input type="number" name="system.exp.total" value="{{system.exp.total}}" /></label>
       <label>{{localize "LYRIAN.UI.ExpSpent"}} <input type="number" name="system.exp.spent" value="{{system.exp.spent}}" /></label>
+      {{#if @root.isGM}}<label title="{{localize "LYRIAN.Hint.ExpOutsideCore" exp=system.exp.outsideCore}}">{{localize "LYRIAN.UI.ExpOutsideCore"}} <input type="number" name="system.exp.outsideCore" value="{{system.exp.outsideCore}}" min="0" /></label>{{else if system.exp.outsideCore}}<span class="lyr-note">{{localize "LYRIAN.Hint.ExpOutsideCore" exp=system.exp.outsideCore}}</span>{{/if}}
       {{#if system.ambitionExp}}<span class="lyr-note">{{localize "LYRIAN.Hint.AmbitionExp" exp=system.ambitionExp}}</span>{{/if}}
       <span class="lyr-note">{{localize "LYRIAN.UI.Unspent"}}: <strong>{{system.exp.available}}</strong></span>
       <label class="lyr-check lyr-spirit__trial"><input type="checkbox" name="system.skyboundTrial" {{checked system.skyboundTrial}} /> {{localize "LYRIAN.UI.SkyboundTrial"}}</label>

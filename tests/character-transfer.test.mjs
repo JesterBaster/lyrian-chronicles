@@ -181,11 +181,13 @@ test("an import is held to its own skill caps, not the replaced character's", as
   }, { targetType: "character" });
   assert.equal(plan.ambitionExp, 100);
 
-  // 4,950 spent + 100 ambition = 5,050 Spirit Core: the cap is 20, not 15.
-  const changes = { system: { exp: { spent: 4950 }, skills: { athletics: { rank: 18, expertises: [] } } } };
+  // 5,050 spent (the 100 ambition EXP among it) = 5,050 Spirit Core: the cap
+  // is 20, not 15. Ambition EXP counts once spent, not on top of what is spent.
+  const changes = { system: { exp: { spent: 5050 }, skills: { athletics: { rank: 18, expertises: [] } } } };
   assert.deepEqual(skillCapViolations(importCapBaseline(changes, { ambitionExp: 100 }), changes), []);
-  // Read against a blank character's own data, the same file was refused.
-  assert.ok(skillCapViolations({ exp: { spent: 0 }, ambitionExp: 0, spiritCore: 0, skills: {} }, changes).length > 0);
+  // Unspent ambition EXP doesn't raise the cap: 4,950 spent is still under 5,000.
+  const short = { system: { exp: { spent: 4950 }, skills: { athletics: { rank: 18, expertises: [] } } } };
+  assert.ok(skillCapViolations(importCapBaseline(short, { ambitionExp: 100 }), short).length > 0);
 
   // Re-importing a lower-EXP backup is not checked against the ranks being thrown away.
   const backup = { system: { exp: { spent: 1000 }, skills: { athletics: { rank: 10, expertises: [] } } } };

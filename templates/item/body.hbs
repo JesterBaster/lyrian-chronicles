@@ -340,6 +340,11 @@
   <p class="lyr-note">{{localize "LYRIAN.Hint.InjuryRecovery"}}</p>
 {{/if}}
 
+{{#if artificeSlots}}
+  <label>{{localize "LYRIAN.UI.ArtificeCSlots"}} <input type="number" name="flags.lyrian-chronicles.artificeSlots" value="{{artificeSlots.capacity}}" min="0" /></label>
+  <p class="lyr-note">{{localize "LYRIAN.Hint.ArtificeCSlots" used=artificeSlots.used capacity=artificeSlots.capacity}}</p>
+{{/if}}
+
 <label>{{localize "LYRIAN.UI.Source"}} <input type="text" name="system.source" value="{{system.source}}" placeholder="{{localize "LYRIAN.Placeholder.Source"}}" /></label>
 {{/if}}
 </section>

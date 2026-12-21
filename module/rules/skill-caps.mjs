@@ -1,4 +1,5 @@
 import { LYRIAN } from "../config.mjs";
+import { spiritCoreFromExp } from "./progression.mjs";
 
 function flattenObject(value, prefix = "", output = {}) {
   for (const [key, entry] of Object.entries(value ?? {})) {
@@ -42,7 +43,8 @@ function validateExpertiseArray(violations, path, group, skill, expertises, cap)
 export function skillCapViolations(system, changes, caps = LYRIAN.skillCaps) {
   const flat = flattenObject(changes);
   const proposedSpent = flat["system.exp.spent"] ?? system?.exp?.spent ?? 0;
-  const spiritCore = Number(proposedSpent) + Number(system?.ambitionExp ?? 0);
+  const proposedOutside = flat["system.exp.outsideCore"] ?? system?.exp?.outsideCore ?? 0;
+  const spiritCore = spiritCoreFromExp(proposedSpent, proposedOutside);
   const mainCap = skillCapForSpiritCore(spiritCore, caps);
   const groupCaps = {
     skills: mainCap,
@@ -77,7 +79,9 @@ export function skillCapViolations(system, changes, caps = LYRIAN.skillCaps) {
 
   // A GM lowering Spirit Core must explicitly approve keeping ranks that are
   // now over the lower cap. Normal EXP spending can only raise the cap.
-  const spentChanged = Object.hasOwn(flat, "system.exp.spent");
+  // Either field moves Spirit Core.
+  const spentChanged = Object.hasOwn(flat, "system.exp.spent")
+    || Object.hasOwn(flat, "system.exp.outsideCore");
   const previousCap = skillCapForSpiritCore(system?.spiritCore ?? 0, caps);
   if (spentChanged && mainCap < previousCap) {
     for (const [skill, data] of Object.entries(system?.skills ?? {})) {
@@ -111,6 +115,12 @@ export function formatSkillCapViolation(violation, labels = {}) {
  */
 export function importCapBaseline(changes, imported) {
   const spent = Number(changes?.system?.exp?.spent ?? changes?.["system.exp.spent"]) || 0;
+  const outsideCore = Number(changes?.system?.exp?.outsideCore ?? changes?.["system.exp.outsideCore"]) || 0;
   const ambitionExp = Number(imported?.ambitionExp) || 0;
-  return { exp: { spent }, ambitionExp, spiritCore: spent + ambitionExp, skills: {} };
+  return {
+    exp: { spent, outsideCore },
+    ambitionExp,
+    spiritCore: spiritCoreFromExp(spent, outsideCore),
+    skills: {}
+  };
 }

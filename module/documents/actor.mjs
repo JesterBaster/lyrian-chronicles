@@ -27,6 +27,8 @@ import {
 import { skyboundTrialBlocksSpend, skyboundTrialViolation } from "../rules/skybound-trial.mjs";
 import { schemaVersionForCreation } from "../rules/schema-versioning.mjs";
 import { requireActorActionPermission } from "../rules/action-permissions.mjs";
+import { activationCostOf, isConsumable, parseActivationCost } from "../rules/consumables.mjs";
+import { hasActiveInjury, injuredHandDrop } from "../rules/injuries.mjs";
 import { isUnarmedProficient } from "../rules/proficiencies.mjs";
 import { downedTransition, guardForDamage } from "../rules/damage.mjs";
 import { healedHp } from "../rules/healing.mjs";
@@ -39,11 +41,21 @@ import {
 } from "../rules/multi-attack.mjs";
 import {
   buildCraftPayload,
+  matchingCraftExpertise,
   normalizeCraftProject,
   planCraftMaterials,
   resolveCraftOutput
 } from "../rules/crafting.mjs";
-import { installedModFlag, isCompatibleModTarget, sharedExclusiveSlot } from "../rules/mod-installation.mjs";
+import {
+  artificeCSlots,
+  cSlotOverflow,
+  cSlotsFromMaterials,
+  installedModFlag,
+  isArtificeHost,
+  isCompatibleModTarget,
+  modCSlotCost,
+  sharedExclusiveSlot
+} from "../rules/mod-installation.mjs";
 import { modReminders } from "../rules/mod-effects.mjs";
 import {
   CRAFT_ACTIONS,
@@ -510,6 +522,11 @@ export class LyrianActor extends Actor {
     // Materials go in as the craft begins, and are not returned.
     const consumesMaterials = game.settings.get("lyrian-chronicles", "craftingConsumesMaterials");
     let spent = [];
+    // An artifice gets its C mod slots from the artifice parts it is made of,
+    // read before they are used up.
+    const startSlots = project.diceSpent ? null : cSlotsFromMaterials(
+      (project.materials ?? []).map((line) => this.items.get(line.itemId)).filter(Boolean)
+    );
     if (!project.diceSpent) {
       const materialPlan = planCraftMaterials({
         materials: project.materials,
@@ -533,8 +550,13 @@ export class LyrianActor extends Actor {
 
     // The skill bonus is needed apart from the die: Beginners Luck drops it,
     // and Steady Craft replaces the die but keeps it.
+    // Only the expertise for what is being made applies ("crafting a
+    // longsword … Blacksmithing 5 and Longsword 10 … +15"), not whichever is
+    // highest: an Axes expertise does nothing for a bow.
     const skill = this.system.artisan?.[project.skill];
-    const { bonus, suffix } = this._resolveExpertise(skill ?? {}, { useBest: true });
+    const expertise = matchingCraftExpertise(skill?.expertises, await this._craftOutputWords(project));
+    const expertiseIndex = expertise ? (skill?.expertises ?? []).indexOf(expertise) : -1;
+    const { bonus, suffix } = this._resolveExpertise(skill ?? {}, expertiseIndex >= 0 ? { expertiseIndex } : {});
 
     const definition = CRAFT_ACTIONS[actionKey];
     let roll = null;
@@ -547,7 +569,11 @@ export class LyrianActor extends Actor {
     const applied = applyCraftAction(project, actionKey, { dieTotal, skillBonus: bonus });
     if (applied.refused) return null;
 
-    projects[index] = { ...project, ...applied.session };
+    projects[index] = {
+      ...project,
+      ...applied.session,
+      ...(startSlots === null ? {} : { artificeSlots: startSlots })
+    };
     await this.update({ "system.crafting.projects": projects });
 
     const status = craftStatus(projects[index]);
@@ -568,6 +594,23 @@ export class LyrianActor extends Actor {
     // not: Mods can still be fitted, and End Craft settles it.
     if (status.finished) return this._resolveCraft(index);
     return { project: projects[index], status, roll, added: applied.added };
+  }
+
+  /** Names, categories and types that describe what a craft makes. */
+  async _craftOutputWords(project) {
+    let base = null;
+    try {
+      base = project.outputUuid ? await fromUuid(project.outputUuid) : null;
+    } catch {
+      base = null;
+    }
+    const official = base?.getFlag?.("lyrian-chronicles", "officialEquipment") ?? {};
+    const armorCategory = base?.type === "armor" ? `${base.system?.category ?? ""} armor` : "";
+    return [
+      project.outputName, project.customName, project.customType,
+      base?.name, base?.system?.category, base?.system?.subType, armorCategory,
+      official.sourceName, official.category
+    ].filter((part) => typeof part === "string" && part);
   }
 
   /** Spend accumulated crafting points on one of the project's Mods. */
@@ -618,6 +661,24 @@ export class LyrianActor extends Actor {
     if (clash) {
       ui.notifications.warn(game.i18n.format("LYRIAN.Craft.ModRefused.slot", { mod: mod.name, slot: clash }));
       return null;
+    }
+
+    // C slots on an artifice: as many as its artifice parts give.
+    if (target && isArtificeHost(target)) {
+      const used = (project.installedMods ?? [])
+        .map((entry) => this.items.get(entry.itemId))
+        .filter(Boolean)
+        .reduce((total, fitted) => total + modCSlotCost(fitted), 0);
+      const full = cSlotOverflow(mod, {
+        used,
+        capacity: project.artificeSlots || artificeCSlots(target)
+      });
+      if (full) {
+        ui.notifications.warn(game.i18n.format("LYRIAN.Mod.CSlotsFull", {
+          target: target.name, mod: mod.name, ...full
+        }));
+        return null;
+      }
     }
 
     // One physical stack, one craft. Two projects could otherwise each pay for
@@ -820,6 +881,10 @@ export class LyrianActor extends Actor {
     // conversion a drop into the inventory does.
     const stockName = outputPlan.fromBase ? base?.name : "";
     const outputData = this._craftOutputItem(outputPlan.data, stockName);
+    // The artifice keeps the C slots its artifice parts gave it.
+    if (outputData && project.artificeSlots && isArtificeHost(outputData)) {
+      foundry.utils.setProperty(outputData, "flags.lyrian-chronicles.artificeSlots", project.artificeSlots);
+    }
 
     // The Book Price of what was made, by the source spreadsheet's rule:
     // base item cost + 25 Clim per crafting point of every Mod + materials.
@@ -1050,6 +1115,7 @@ export class LyrianActor extends Actor {
     if (!action.started) {
       ui.notifications.warn(game.i18n.localize(actionLockWarningKey(action.reason)));
     }
+    if (action.value && weapon) await this._dropFromInjuredHand(weapon);
     return action.value;
   }
 
@@ -1246,6 +1312,46 @@ export class LyrianActor extends Actor {
    * Attempt to pay AP, RP and mana. Returns false and warns if you cannot.
    */
   async spendResources({ ap = 0, rp = 0, mana = 0 } = {}) {
+    const spent = await this.#spendResources({ ap, rp, mana });
+    // Laceration Injury: "If you use all of your available AP in a turn you
+    // immediately receive 1d6 true damage." Outside the transaction above,
+    // since taking damage queues one of its own.
+    if (spent?.ap && (this.system.ap.value + (this.system.ap.temp ?? 0)) <= 0
+      && hasActiveInjury(this.items, "laceration")) {
+      await this._lacerationDamage();
+    }
+    return spent;
+  }
+
+  /** Laceration: 1d6 true damage for spending the last AP. */
+  async _lacerationDamage() {
+    const roll = await new Roll("1d6").evaluate();
+    await roll.toMessage({
+      speaker: ChatMessage.getSpeaker({ actor: this }),
+      flavor: game.i18n.format("LYRIAN.Injury.LacerationTriggered", { name: this.name })
+    });
+    await this.applyDamage(roll.total, { trueDamage: true });
+    return roll.total;
+  }
+
+  /**
+   * Main Hand and Off Hand Injuries: "You immediately drop whatever you are
+   * holding in your main hand after taking an action with the object you are
+   * wielding." Called once the action with the weapon is done.
+   */
+  async _dropFromInjuredHand(weapon) {
+    if (!weapon || weapon.type !== "weapon" || !weapon.system?.equipped) return false;
+    const hand = injuredHandDrop(weapon, this.system.equipment ?? {}, this.items);
+    if (!hand) return false;
+    await weapon.update({ "system.equipped": false });
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: this }),
+      content: `<p>${game.i18n.format(`LYRIAN.Injury.Dropped.${hand}`, { name: this.name, weapon: weapon.name })}</p>`
+    });
+    return true;
+  }
+
+  async #spendResources({ ap = 0, rp = 0, mana = 0 } = {}) {
     return queueActorTransaction(this, async () => {
       const s = this.system;
       const costs = normalizeResourceCosts({ ap, rp, mana });
@@ -1408,6 +1514,10 @@ export class LyrianActor extends Actor {
       final = Math.max(floor, final);
     }
 
+    // Wound Injury: "Everytime you take damage, you take an additional 1 damage."
+    const wounded = final > 0 && hasActiveInjury(this.items, "wound");
+    if (wounded) final += 1;
+
     // Temp HP absorbs first, and true damage bypasses it.
     let temp = s.hp.temp;
     if (!trueDamage && temp > 0) {
@@ -1423,7 +1533,7 @@ export class LyrianActor extends Actor {
     await this.update(update);
     await this._checkDowned(newHp, previousHp);
 
-    const result = { applied: final, guardUsed, hp: newHp };
+    const result = { applied: final, guardUsed, hp: newHp, wounded };
     Hooks.callAll("lyrianDamage", this, result, options);
     return result;
   }
@@ -1661,6 +1771,53 @@ export class LyrianActor extends Actor {
       });
     }
     return true;
+  }
+
+  /**
+   * Use one of a consumable (a potion, elixir, flask or poison): pay what it
+   * lists to use ("1 AP", "0 AP, 2 Mana"), show it in chat, and use one up.
+   * @param {string} itemId
+   */
+  async useConsumable(itemId) {
+    if (!requireActorActionPermission(this)) return null;
+    const action = await runExclusiveActorAction(this, () => this._useConsumable(itemId));
+    if (!action.started) {
+      ui.notifications.warn(game.i18n.localize(actionLockWarningKey(action.reason)));
+    }
+    return action.value;
+  }
+
+  async _useConsumable(itemId) {
+    const item = this.items.get(String(itemId ?? ""));
+    if (!item || !isConsumable(item)) return null;
+    const quantity = Math.trunc(Number(item.system.quantity) || 0);
+    if (quantity < 1) {
+      ui.notifications.warn(game.i18n.format("LYRIAN.Warn.ConsumableEmpty", { name: item.name }));
+      return null;
+    }
+
+    let costText = activationCostOf(item);
+    if (!costText) {
+      // Dropped before the cost was kept on the item: read the compendium entry.
+      const sourceId = item.getFlag("lyrian-chronicles", "officialEquipment")?.sourceItemId;
+      let entry = null;
+      try {
+        entry = sourceId ? await game.packs.get("lyrian-chronicles.consumables")?.getDocument(sourceId) : null;
+      } catch {
+        entry = null;
+      }
+      costText = String(entry?.system?.activationCost ?? "");
+    }
+    const cost = parseActivationCost(costText);
+    if (cost.ap || cost.mana) {
+      const paid = await this.spendResources({ ap: cost.ap, mana: cost.mana });
+      if (!paid) return null;
+    }
+
+    await item.postToChat();
+    if (quantity > 1) await item.update({ "system.quantity": quantity - 1 });
+    else await item.delete();
+    return { item, cost, remaining: quantity - 1 };
   }
 
   /**

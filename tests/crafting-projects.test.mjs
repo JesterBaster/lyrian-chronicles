@@ -30,6 +30,7 @@ test("crafting projects normalize nested schema values", () => {
     skill: "blacksmith",
     requiredPoints: 40,
     craftingDice: 5,
+    artificeSlots: 0,
     diceBonus: 0,
     finishBonus: 0,
     points: 0,

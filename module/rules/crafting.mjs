@@ -24,6 +24,9 @@ export function normalizeCraftProject(project = {}) {
     requiredPoints: Math.max(0, whole(required, 30)),
     // "By default, when you initiate crafting you are given 5 Crafting Dice."
     craftingDice: Math.max(0, whole(project.craftingDice, 5)),
+    // C mod slots the craft's artifice parts give, recorded as the materials
+    // go in (0 when none of them says).
+    artificeSlots: Math.max(0, whole(project.artificeSlots, 0)),
     // A crafting tool's two bonuses: one on every crafting roll, one applied
     // once when the craft is settled. Signed, because a GM may want a penalty.
     diceBonus: whole(project.diceBonus, 0),
@@ -228,4 +231,56 @@ export function buildCraftPayload({
     mods: Array.from(mods ?? [], ({ id, name }) => ({ itemId: id, name })),
     attempts: project.attempts
   };
+}
+
+/* -------------------------------------------- */
+/*  Crafting expertise                           */
+/* -------------------------------------------- */
+
+const IRREGULAR_SINGULARS = { staves: "staff", knives: "knife", greaves: "greave" };
+
+/**
+ * The forms a word may take, singular or plural: "axes" is "axe", "boxes" is
+ * "box", "bows" is "bow". Both sides are expanded, so a match on any form
+ * counts and no single guess at the singular can miss.
+ */
+function wordForms(word) {
+  const forms = new Set([word]);
+  if (IRREGULAR_SINGULARS[word]) forms.add(IRREGULAR_SINGULARS[word]);
+  if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) forms.add(word.slice(0, -1));
+  if (word.length > 4 && word.endsWith("es")) forms.add(word.slice(0, -2));
+  return forms;
+}
+
+function craftWords(text) {
+  return String(text ?? "")
+    .toLowerCase()
+    .replace(/<[^>]*>/g, " ")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
+/**
+ * The expertise that applies to a craft, or null.
+ *
+ * Rulebook 0.13.3, Rules, Crafting: "D10 + Crafting Skill (+Expertise) +
+ * Modifiers. For example if you are crafting a longsword and you have
+ * Blacksmithing 5 and Longsword 10, then your crafting bonus would be +15."
+ * The expertise is the one for what is being made, so it counts only when
+ * every word of it names the output ("Bows" for a Bow (Two-Handed), "Light
+ * Armor" for Armor (Light)). Of several that do, the highest applies.
+ * @param {Array<{name:string, rank?:number, total?:number}>} expertises
+ * @param {string[]} describing   Names, categories and types of the output.
+ */
+export function matchingCraftExpertise(expertises = [], describing = []) {
+  const output = new Set(craftWords(describing.join(" ")).flatMap((word) => [...wordForms(word)]));
+  if (!output.size) return null;
+  let best = null;
+  for (const expertise of expertises ?? []) {
+    const words = craftWords(expertise?.name);
+    if (!words.length || !words.every((word) => [...wordForms(word)].some((form) => output.has(form)))) continue;
+    const score = Number(expertise.total ?? expertise.rank ?? 0);
+    if (!best || score > Number(best.total ?? best.rank ?? 0)) best = expertise;
+  }
+  return best;
 }

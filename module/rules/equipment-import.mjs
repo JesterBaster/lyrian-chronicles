@@ -104,7 +104,9 @@ function flagsWithReference(data) {
     category: data.system?.category ?? "",
     subType: data.system?.subType ?? "",
     cost: data.system?.cost ?? "",
-    burden: data.system?.burden ?? ""
+    burden: data.system?.burden ?? "",
+    // What it costs to use ("1 AP", "0 AP, 2 Mana"). Gear has no field for it.
+    activationCost: data.system?.activationCost ?? ""
   };
   return flags;
 }
