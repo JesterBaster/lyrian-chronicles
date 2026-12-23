@@ -58,7 +58,7 @@ test("the character-creation breakthrough budget is kept out of Spirit Core", ()
 test("the wizard records the breakthrough budget and drops what was not spent", () => {
   // "any exp not spent during this time is removed after the character creation process."
   assert.match(WIZARD, /const fromBreakthroughBudget = Math\.min\(pickedFromBudget, breakthroughBudget\);/);
-  assert.match(WIZARD, /const expBase = p\.startingClassExp \+ fromBreakthroughBudget;/);
+  assert.match(WIZARD, /const expBase = context\.expBudget \+ fromBreakthroughBudget;/);
   assert.match(WIZARD, /"system\.exp\.total": expBase \+ earnedSince,/);
   assert.match(WIZARD, /"system\.exp\.outsideCore": fromBreakthroughBudget/);
   for (const key of ["LYRIAN.UI.ExpOutsideCore", "LYRIAN.Hint.ExpOutsideCore"]) assert.ok(LANG[key], key);
@@ -221,7 +221,7 @@ test("plural expertise names match their item however the plural is formed", () 
 });
 
 test("the wizard counts only its own breakthrough picks as the creation budget", () => {
-  assert.match(WIZARD, /const pickedFromBudget = \[\.\.\.breakthroughDocs, hybridBreakthroughDoc\]/);
+  assert.match(WIZARD, /const pickedFromBudget = \[\s+\.\.\.breakthroughDocs\.flatMap[^;]+hybridBreakthroughDoc/);
   assert.match(WIZARD, /const fromBreakthroughBudget = Math\.min\(pickedFromBudget, breakthroughBudget\);/);
 });
 

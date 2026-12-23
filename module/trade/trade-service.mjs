@@ -188,6 +188,11 @@ async function moveGoods(giver, receiver, side) {
   if (!side.hosts.length && !side.sourceDeletes.length && !side.sourceUpdates.length) return;
 
   for (const host of side.hosts) {
+    // Only a character's proficiency is worked out from their sheet; anyone
+    // else is taken to know how to use what they are handed.
+    if (receiver.type !== "character" && host.data.system && "proficient" in host.data.system) {
+      host.data.system.proficient = true;
+    }
     const [created] = await receiver.createEmbeddedDocuments("Item", [host.data]);
     if (!created || !host.mods.length) continue;
     // The Mod names its host by id, and the copy has a new one.

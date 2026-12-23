@@ -7,6 +7,8 @@
  * they can still afford it) without touching Foundry, so they can be tested.
  */
 
+import { LYRIAN } from "../config.mjs";
+
 const ENTITIES = Object.freeze({
   "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&#x27;": "'"
 });
@@ -91,6 +93,31 @@ export function breakthroughProfile(entry = {}, {
     gmApproval: /gm approval|\(restricted\)/i.test(`${requirements} ${entry.name ?? ""}`),
     affordable: cost <= expLeft
   };
+}
+
+/** Whether the Mirane campaign rules bar a breakthrough at character creation. */
+export function isMiraneRestrictedBreakthrough(entry = {}, { gmApproval = false } = {}) {
+  const name = String(entry.name ?? "");
+  return gmApproval || LYRIAN.mirane.restrictedBreakthroughs.some((barred) =>
+    name === barred || name.startsWith(`${barred} (`));
+}
+
+/** Whether the Mirane campaign rules bar a class at character creation. */
+export function isMiraneRestrictedClass(entry = {}) {
+  return LYRIAN.mirane.restrictedClasses.includes(String(entry.name ?? ""));
+}
+
+/** The main skills a class's own skill text names, for "suits your class". */
+export function skillsNamedBy(text = "") {
+  const plain = plainText(text);
+  return Object.entries(LYRIAN.skills)
+    .filter(([key]) => new RegExp(`\\b${skillWords(key)}\\b`, "i").test(plain))
+    .map(([key]) => key);
+}
+
+/** "animalHusbandry" -> "animal\\s+husbandry", the way class text writes it. */
+function skillWords(key) {
+  return key.replace(/([A-Z])/g, " $1").trim().replace(/\s+/g, "\\s+");
 }
 
 /** Equipment compendium packs, in the order the wizard shows them. */

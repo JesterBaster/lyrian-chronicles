@@ -316,8 +316,8 @@ test("wizard: Wide Circuits III needs Wide Circuits II, not itself", () => {
 
 test("wizard: Become Lightning (Raijin) is another race's pick for a Kitsune Youkai", () => {
   const kitsune = wizardState("Become Lightning (Raijin)", { races: KITSUNE });
-  // The checker's own race check passes on "Youkai"; the profile knows better.
-  assert.equal(kitsune.result.status, "pass");
+  // "a Raijin Youkai" is the Raijin, not any Youkai, for both checks.
+  assert.equal(kitsune.result.status, "fail");
   assert.deepEqual(kitsune.profile.races, ["Raijin"]);
   assert.equal(kitsune.state.locked, true);
   assert.equal(kitsune.state.wrongRace, true);

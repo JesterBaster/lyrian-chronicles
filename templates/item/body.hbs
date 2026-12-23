@@ -156,7 +156,11 @@
     <label>{{localize "LYRIAN.UI.Burden"}} <input type="number" name="system.burden" value="{{system.burden}}" /></label>
     <label>{{localize "LYRIAN.UI.ValueClim"}} <input type="number" name="system.value" value="{{system.value}}" /></label>
     <label class="lyr-check"><input type="checkbox" name="system.equipped" {{checked system.equipped}} /> {{localize "LYRIAN.UI.Equipped"}}</label>
-    <label class="lyr-check"><input type="checkbox" name="system.proficient" {{checked system.proficient}} /> {{localize "LYRIAN.UI.Proficient"}}</label>
+    {{#if system.proficientByCharacter}}
+      <label class="lyr-check" title="{{localize "LYRIAN.Hint.ProficientByCharacter"}}"><input type="checkbox" checked disabled /> {{localize "LYRIAN.UI.Proficient"}}</label>
+    {{else}}
+      <label class="lyr-check"><input type="checkbox" name="system.proficient" {{checked system.proficient}} /> {{localize "LYRIAN.UI.Proficient"}}</label>
+    {{/if}}
     <label class="lyr-check"><input type="checkbox" name="system.offHand" {{checked system.offHand}} /> {{localize "LYRIAN.UI.OffHand"}}</label>
   </div>
   <p class="lyr-note">
@@ -184,7 +188,11 @@
     <label>{{localize "LYRIAN.UI.Burden"}} <input type="number" name="system.burden" value="{{system.burden}}" /></label>
     <label>{{localize "LYRIAN.UI.ValueClim"}} <input type="number" name="system.value" value="{{system.value}}" /></label>
     <label class="lyr-check"><input type="checkbox" name="system.equipped" {{checked system.equipped}} /> {{localize "LYRIAN.UI.Equipped"}}</label>
-    <label class="lyr-check"><input type="checkbox" name="system.proficient" {{checked system.proficient}} /> {{localize "LYRIAN.UI.Proficient"}}</label>
+    {{#if system.proficientByCharacter}}
+      <label class="lyr-check" title="{{localize "LYRIAN.Hint.ProficientByCharacter"}}"><input type="checkbox" checked disabled /> {{localize "LYRIAN.UI.Proficient"}}</label>
+    {{else}}
+      <label class="lyr-check"><input type="checkbox" name="system.proficient" {{checked system.proficient}} /> {{localize "LYRIAN.UI.Proficient"}}</label>
+    {{/if}}
   </div>
   <label>{{localize "LYRIAN.UI.Modification"}} <input type="text" name="system.modification" value="{{system.modification}}" /></label>
   <p class="lyr-note">

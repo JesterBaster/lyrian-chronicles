@@ -1,6 +1,9 @@
 import { LYRIAN } from "../config.mjs";
-import { normalizeClassLevel, raceSkillGrant, startingClim as tableStartingClim }
-  from "../rules/progression.mjs";
+import {
+  classFeatureGrants, normalizeClassLevel, raceSkillGrant, repeatedBreakthroughCost, selectedRaceBonuses,
+  wizardStartingClim
+} from "../rules/progression.mjs";
+import { breakthroughNeedsChoice } from "../rules/breakthrough-effects.mjs";
 import { convertOfficialEquipment } from "../rules/equipment-import.mjs";
 import { captureScroll, measureAnchor, restoreAnchor, restoreScroll } from "../rules/scroll-state.mjs";
 import { matchesSearch } from "../rules/search-filter.mjs";
@@ -12,9 +15,11 @@ import {
   classRequirementState,
   equipmentQuantity,
   filterTags,
-  isStackablePack,
+  isMiraneRestrictedBreakthrough,
+  isMiraneRestrictedClass,
   passesFilters,
   requirementText,
+  skillsNamedBy,
   unusedArrayValues
 } from "../rules/creation-picks.mjs";
 import { evaluateRequirement } from "../rules/requirements.mjs";
@@ -59,7 +64,9 @@ export function officialEquipmentSourceId(item = {}) {
  * Existing official selections are retained, not duplicated or charged again.
  * A stacking item the character already owns is topped up when the wizard now
  * asks for more of it (`raised`), and only the extra units are charged; asking
- * for fewer leaves what they own alone.
+ * for fewer leaves what they own alone. Weapons and armour don't stack: more of
+ * one already owned is `extras`, that many new items. `freeOwned` counts copies
+ * that were a gift (the Mirane kit), which are not the player's purchase.
  */
 export function wizardEquipmentPlan({
   actorItems = [],
@@ -67,7 +74,8 @@ export function wizardEquipmentPlan({
   currentClim = 0,
   startingClim = 0,
   previouslyApplied = false,
-  quantities = {}
+  quantities = {},
+  freeOwned = {}
 } = {}) {
   const existingSourceIds = new Set(
     itemList(actorItems).map(officialEquipmentSourceId).filter(Boolean)
@@ -81,17 +89,26 @@ export function wizardEquipmentPlan({
     const wanted = Math.max(1, Math.trunc(Number(quantities[doc.id]) || 1));
     const item = owned.find((candidate) =>
       officialEquipmentSourceId(candidate) === doc.id && candidate.type === "gear");
-    const have = Math.max(0, Number(item?.system?.quantity) || 0);
+    const free = Math.max(0, Number(freeOwned[doc.id]) || 0);
+    const have = Math.max(0, (Number(item?.system?.quantity) || 0) - free);
     if (!item || wanted <= have) return [];
-    return [{ item, quantity: wanted, cost: numberFrom(doc.system?.cost) * (wanted - have) }];
+    return [{ item, quantity: wanted + free, cost: numberFrom(doc.system?.cost) * (wanted - have) }];
   });
-  const raisedCost = raised.reduce((total, entry) => total + entry.cost, 0);
+  const extras = selectedAlreadyOwned.flatMap((doc) => {
+    const wanted = Math.max(1, Math.trunc(Number(quantities[doc.id]) || 1));
+    const have = owned.filter((candidate) => officialEquipmentSourceId(candidate) === doc.id &&
+      ["weapon", "armor"].includes(candidate.type)).length;
+    if (!have || wanted <= have) return [];
+    return [{ doc, count: wanted - have, cost: numberFrom(doc.system?.cost) * (wanted - have) }];
+  });
+  const raisedCost = [...raised, ...extras].reduce((total, entry) => total + entry.cost, 0);
   const rerun = Boolean(previouslyApplied) || selectedAlreadyOwned.length > 0;
   const baseClim = rerun ? Number(currentClim) || 0 : Number(startingClim) || 0;
   return {
     newDocs,
     selectedAlreadyOwned,
     raised,
+    extras,
     newCost,
     raisedCost,
     rerun,
@@ -139,8 +156,28 @@ export function applyCreationInput(state, target = {}) {
   if (name.startsWith("mainAssign.") || name.startsWith("subAssign.")) {
     const [bucket, key] = name.split(".");
     if (!key) return false;
-    if (!value) delete state[bucket][key];
-    else state[bucket][key] = Number(value);
+    if (!value) {
+      delete state[bucket][key];
+      return true;
+    }
+    // Every value of the array can be picked at any time: one that another
+    // stat holds is swapped with it, so nothing has to be cleared first.
+    const wanted = Number(value);
+    const array = bucket === "mainAssign" ? LYRIAN.mainStatArray : LYRIAN.subStatArray;
+    const copies = array.filter((entry) => entry === wanted).length;
+    const previous = state[bucket][key];
+    const holders = Object.keys(state[bucket])
+      .filter((other) => other !== key && state[bucket][other] === wanted);
+    if (copies && previous !== wanted && holders.length >= copies) {
+      if (previous === undefined) delete state[bucket][holders.at(-1)];
+      else state[bucket][holders.at(-1)] = previous;
+    }
+    state[bucket][key] = wanted;
+    return true;
+  }
+
+  if (name === "mirane") {
+    state.mirane = Boolean(target.checked);
     return true;
   }
 
@@ -235,6 +272,14 @@ export function applyCreationInput(state, target = {}) {
   return false;
 }
 
+/** What each chosen copy of a breakthrough costs, first copy first. */
+export function breakthroughCopies(entry, quantities = {}) {
+  const wanted = Math.max(1, Math.trunc(Number(quantities[entry.id]) || 1));
+  const count = entry.system.repeatable ? wanted : 1;
+  return Array.from({ length: count }, (_, owned) => Math.max(0,
+    repeatedBreakthroughCost(entry.system.expCost, entry.system.description, owned)));
+}
+
 /**
  * Guided character creation.
  *
@@ -253,7 +298,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     this.searchQueries = { classes: "", breakthroughs: "", equipment: "" };
     // Chip filters and fold-out state are view-only in the same way.
     this.pickFilters = {
-      classes: { show: "all" },
+      classes: { show: "all", role: "all", difficulty: "all" },
       breakthroughs: { show: "all" },
       equipment: { category: "all", show: "all" }
     };
@@ -274,8 +319,10 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       raceVariant: "",
       classPicks: [],        // [{ id, level }] in the order they were chosen
       breakthroughIds: [],
+      breakthroughQty: {},   // id -> copies of a repeatable one
       equipmentIds: [],
-      equipmentQty: {},      // "pack:id" -> how many of a stacking item
+      equipmentQty: {},      // "pack:id" -> how many to buy
+      mirane: Boolean(actor?.getFlag?.("lyrian-chronicles", "characterCreation")?.mirane),
       skillPoints: p.startingSkillPoints,
       skillSpend: {},        // skill key -> ranks bought
       raceSkillSpend: {},    // race compendium ID -> skill bonuses
@@ -300,6 +347,9 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       nextStep: LyrianCharacterCreation.#onNextStep,
       previousStep: LyrianCharacterCreation.#onPreviousStep,
       adjustSkill: LyrianCharacterCreation.#onAdjustSkill,
+      adjustBreakthrough: LyrianCharacterCreation.#onAdjustBreakthrough,
+      clearSkills: LyrianCharacterCreation.#onClearSkills,
+      toggleClass: LyrianCharacterCreation.#onToggleClass,
       adjustRaceSkill: LyrianCharacterCreation.#onAdjustRaceSkill,
       toggleBreakthrough: LyrianCharacterCreation.#onToggleBreakthrough,
       toggleEquipment: LyrianCharacterCreation.#onToggleEquipment,
@@ -337,6 +387,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
           entry.system.primaryRace === ancestryPrimaryRace)
       : [];
     const selectedAncestry = ancestries.find((entry) => entry.id === s.ancestryId) ?? null;
+    this.#restoreCreationPicks(breakthroughEntries);
     const selectedHybridBreakthrough = breakthroughEntries.find(
       (entry) => entry.system.stableId === hybrid?.breakthroughStableId
     ) ?? null;
@@ -395,9 +446,16 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const hybridExpSpent = s.raceMode === "hybrid" ? Number(hybrid?.cost ?? 0) : 0;
     const breakthroughSpent = breakthroughEntries
       .filter((entry) => s.breakthroughIds.includes(entry.id))
-      .reduce((total, entry) => total + (Number(entry.system.expCost) || 0), 0);
+      .reduce((total, entry) => total + breakthroughCopies(entry, s.breakthroughQty)
+        .reduce((sum, cost) => sum + cost, 0), 0);
     const breakthroughExpSpent = hybridExpSpent + breakthroughSpent;
     const breakthroughExpLeft = s.breakthroughBudget - breakthroughExpSpent;
+    // Slow Starter is paid for here: 200 less EXP for classes.
+    const slowStarter = breakthroughEntries.some((entry) =>
+      s.breakthroughIds.includes(entry.id) && entry.system.stableId === LYRIAN.slowStarter.stableId);
+    const expBudget = Math.max(0, s.expBudget - (slowStarter ? LYRIAN.slowStarter.creationExpPenalty : 0));
+    const richParents = breakthroughEntries.some((entry) =>
+      s.breakthroughIds.includes(entry.id) && entry.system.stableId === LYRIAN.richParents.stableId);
     const raceNames = raceEntries.map((entry) => entry.name);
     const raceFamilies = Object.fromEntries(raceEntries
       .filter((entry) => entry.system.raceKind === "ancestry")
@@ -430,15 +488,27 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         const requirement = breakthroughRequirementState(
           breakthroughStates.get(entry.id), profile, entry.system.requirements
         );
-        const available = profile.affordable && !requirement.locked;
+        const barred = s.mirane && isMiraneRestrictedBreakthrough(entry, profile);
+        const requirementLocked = requirement.locked || barred;
+        const available = profile.affordable && !requirementLocked;
+        const copies = breakthroughCopies(entry, s.breakthroughQty);
+        const nextCost = repeatedBreakthroughCost(
+          entry.system.expCost, entry.system.description, copies.length
+        );
         return {
           ...entry,
           ...profile,
+          quantity: selected ? copies.length : 1,
+          lineCost: selected ? copies.reduce((sum, cost) => sum + cost, 0) : profile.cost,
+          repeatable: Boolean(entry.system.repeatable),
+          canLower: selected && copies.length > 1,
+          canRaise: selected && Boolean(entry.system.repeatable) && nextCost <= breakthroughExpLeft,
+          barred,
           selected,
           // A pick stays removable even if a later change broke its
           // prerequisite; that shows on the row and in Review instead.
           locked: !selected && !available,
-          requirementLocked: requirement.locked,
+          requirementLocked,
           blockers: [
             ...(requirement.wrongRace
               ? [game.i18n.format("LYRIAN.Requirement.Check.BeRace", { names: requirement.races.join(" / ") })]
@@ -447,7 +517,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
           ],
           warnings: requirement.warnings.map(label),
           manual: requirement.manual,
-          requirementsMet: !requirement.locked,
+          requirementsMet: !requirementLocked,
           tags: filterTags({ affordable: available, selected, group: profile.group })
         };
       })
@@ -470,33 +540,33 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       return { ...group, entries, open: group.open || entries.some((entry) => entry.selected) };
     }).filter((group) => group.entries.length);
 
-    const equipmentClimTotal = tableStartingClim();
-    // Potions and kits stack: one row, bought several times over.
-    const quantityOf = (pack, id) =>
-      equipmentQuantity(s.equipmentQty, `${pack}:${id}`, isStackablePack(pack));
+    const equipmentClimTotal = wizardStartingClim(s.mirane) + (richParents ? LYRIAN.richParents.extraClim : 0);
+    // Everything can be bought several times over from its one row.
+    const quantityOf = (pack, id) => equipmentQuantity(s.equipmentQty, `${pack}:${id}`);
     const equipmentSpent = equipmentGroups.flatMap((entries, index) => entries
       .filter((entry) => s.equipmentIds.includes(`${EQUIPMENT_PACKS[index]}:${entry.id}`))
       .map((entry) => numberFrom(entry.system.cost) * quantityOf(EQUIPMENT_PACKS[index], entry.id)))
       .reduce((total, cost) => total + cost, 0);
-    const equipmentClimLeft = tableStartingClim() - equipmentSpent;
+    const equipmentClimLeft = equipmentClimTotal - equipmentSpent;
+    const miraneKit = s.mirane ? equipmentGroups.flat().find(
+      (entry) => entry.system.stableId === LYRIAN.mirane.kitStableId
+    ) ?? null : null;
     const equipmentCategories = EQUIPMENT_CATEGORIES.map((category, index) => {
       const entries = (equipmentGroups[index] ?? []).map((entry) => {
         const key = `${category.pack}:${entry.id}`;
         const selected = s.equipmentIds.includes(key);
         const cost = numberFrom(entry.system.cost);
         const affordable = cost <= equipmentClimLeft;
-        const stackable = isStackablePack(category.pack);
         const quantity = selected ? quantityOf(category.pack, entry.id) : 1;
         return {
           ...entry,
           key,
           packName: category.pack,
           cost,
-          stackable,
           quantity,
           lineCost: cost * quantity,
-          canLower: selected && stackable && quantity > 1,
-          canRaise: selected && stackable && quantity < MAX_EQUIPMENT_QUANTITY && affordable,
+          canLower: selected && quantity > 1,
+          canRaise: selected && quantity < MAX_EQUIPMENT_QUANTITY && affordable,
           burden: numberFrom(entry.system.burden),
           kind: entry.system.subType || entry.system.category || "",
           selected,
@@ -509,7 +579,8 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const equipment = equipmentCategories.flatMap((category) => category.entries);
     const selectedEquipment = equipment.filter((entry) => entry.selected)
       .sort((a, b) => a.name.localeCompare(b.name));
-    const equipmentBurden = selectedEquipment.reduce((total, entry) => total + entry.burden * entry.quantity, 0);
+    const equipmentBurden = selectedEquipment.reduce((total, entry) => total + entry.burden * entry.quantity, 0) +
+      numberFrom(miraneKit?.system.burden);
     const equipmentCount = selectedEquipment.reduce((total, entry) => total + entry.quantity, 0);
     const skillPointsLeft = s.skillPoints -
       Object.values(s.skillSpend).reduce((a, b) => a + b, 0);
@@ -518,7 +589,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const classCost = pickedClasses.reduce(
       (total, { pick, entry }) => total + creationClassCost(entry.system, pick.level), 0
     );
-    const classExpLeft = s.expBudget - classCost;
+    const classExpLeft = expBudget - classCost;
     const requirementStates = this._classRequirementStates(classes, {
       classes: pickedClasses.map(({ pick, entry }) => ({
         name: entry.name,
@@ -540,7 +611,9 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       const unlockCost = creationClassCost(entry.system, 1);
       const requirement = requirementStates.get(entry.id) ?? classRequirementState();
       const affordable = selected || unlockCost <= classExpLeft;
-      const available = affordable && !requirement.locked;
+      const barred = s.mirane && isMiraneRestrictedClass(entry);
+      const available = affordable && !requirement.locked && !barred;
+      const abilities = this._classAbilities(entry.system);
       const otherSpend = classCost - (selected ? cost : 0);
       return {
         ...entry,
@@ -553,16 +626,22 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         // A picked class stays changeable even if a later edit broke its
         // prerequisite; that shows as a warning on the row and in Review.
         locked: !selected && !available,
-        requirementLocked: requirement.locked,
+        barred,
+        requirementLocked: requirement.locked || barred,
+        abilities,
         blockers: requirement.blockers.map(label),
         warnings: requirement.warnings.map(label),
         manual: requirement.manual,
         unlocked: tier > 1 && requirement.unlocked,
-        requirementsMet: !requirement.locked && !requirement.warnings.length,
+        requirementsMet: !requirement.locked && !barred && !requirement.warnings.length,
         roles: [entry.system.role1, entry.system.role2].filter(Boolean).join(" · "),
         difficulty: Number(entry.system.difficulty) || 0,
         requirements: requirementText(entry.system.requirements),
-        tags: filterTags({ affordable: available, selected }),
+        tags: [
+          filterTags({ affordable: available, selected }),
+          ...[entry.system.role1, entry.system.role2].filter(Boolean).map((role) => `role:${role}`),
+          Number(entry.system.difficulty) ? `difficulty:${Number(entry.system.difficulty)}` : ""
+        ].filter(Boolean).join(" "),
         levels: selected
           ? Array.from({ length: p.maxClassLevel }, (_, index) => {
             const choice = index + 1;
@@ -571,7 +650,8 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
               level: choice,
               cost: choiceCost,
               mastered: choice === p.maxClassLevel,
-              affordable: otherSpend + choiceCost <= s.expBudget
+              affordable: otherSpend + choiceCost <= expBudget,
+              gains: abilities.filter((ability) => ability.level === choice).map((ability) => ability.name).join(", ")
             };
           })
           : []
@@ -600,6 +680,33 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const classRequirementsMet = classPicksView.every((entry) => entry.requirementsMet);
     const statsComplete =
       Object.keys(s.mainAssign).length === 4 && Object.keys(s.subAssign).length === 5;
+    const skillBase = this._subStatTotals(selectedRace, selectedAncestry);
+    const suited = new Set(pickedClasses.flatMap(({ entry }) => skillsNamedBy(entry.system.skills)));
+    const skills = Object.entries(LYRIAN.skills).map(([key, def]) => {
+      const ranks = s.skillSpend[key] ?? 0;
+      const racial = raceSkillPools.reduce(
+        (total, pool) => total + (pool.skills.find((skill) => skill.key === key)?.ranks ?? 0), 0
+      );
+      return {
+        key,
+        group: def.stat,
+        label: game.i18n.localize(def.label),
+        hint: `LYRIAN.Creation.SkillHint.${key}`,
+        stat: game.i18n.localize(LYRIAN.subStats[def.stat]),
+        ranks,
+        racial,
+        total: skillBase[def.stat] + ranks + racial,
+        suited: suited.has(key),
+        canLower: ranks > 0,
+        canRaise: skillPointsLeft > 0
+      };
+    });
+    const skillGroups = Object.entries(LYRIAN.subStats).map(([key, statLabel]) => ({
+      key,
+      label: game.i18n.localize(statLabel),
+      base: skillBase[key],
+      skills: skills.filter((skill) => skill.group === key)
+    }));
     const raceComplete = !!selectedRace &&
       (!selectedRace.system.attributeBonuses?.chooseMain || !!s.raceMainChoice) &&
       (!selectedRace.system.attributeBonuses?.chooseSub || !!s.raceSubChoice) &&
@@ -608,7 +715,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       (s.raceMode !== "hybrid" || (hybridValidation?.valid && !!selectedHybridBreakthrough));
     const creationChecks = [
       { key: "race", step: "race", label: game.i18n.localize("LYRIAN.Creation.Check.Race"), complete: raceComplete },
-      { key: "classes", step: "classes", label: game.i18n.localize("LYRIAN.Creation.Check.Classes"), complete: classPicksView.length > 0 && classCost <= s.expBudget },
+      { key: "classes", step: "classes", label: game.i18n.localize("LYRIAN.Creation.Check.Classes"), complete: classPicksView.length > 0 && classCost <= expBudget },
       { key: "classRequirements", step: "classes", label: game.i18n.localize("LYRIAN.Creation.Check.ClassRequirements"), complete: classRequirementsMet },
       { key: "breakthroughs", step: "breakthroughs", label: game.i18n.localize("LYRIAN.Creation.Check.Breakthroughs"), complete: breakthroughExpLeft >= 0 },
       { key: "breakthroughRequirements", step: "breakthroughs", label: game.i18n.localize("LYRIAN.Creation.Check.BreakthroughRequirements"), complete: selectedBreakthroughs.every((entry) => entry.requirementsMet) },
@@ -645,7 +752,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       key, step, label, left, total, over: left < 0, focus: step === s.step
     });
     const budgets = [
-      budget("class", "classes", "LYRIAN.Creation.Budget.class", s.expBudget - classCost, s.expBudget),
+      budget("class", "classes", "LYRIAN.Creation.Budget.class", classExpLeft, expBudget),
       budget("breakthrough", "breakthroughs", "LYRIAN.Creation.Budget.breakthrough",
         breakthroughExpLeft, s.breakthroughBudget),
       budget("skills", "stats", "LYRIAN.Creation.Budget.skills", skillPointsLeft, s.skillPoints),
@@ -666,20 +773,18 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       mainStats: Object.entries(LYRIAN.mainStats).map(([key, label]) => ({
         key,
         label: game.i18n.localize(label),
+        hint: `LYRIAN.Creation.StatHint.${key}`,
         assigned: s.mainAssign[key] ?? null,
-        // Each array value is used once, so offer only what is still free.
-        options: LYRIAN.mainStatArray.filter(
-          (v, i) => !usedMain.includes(v) || s.mainAssign[key] === v ||
-            LYRIAN.mainStatArray.filter((x) => x === v).length >
-            usedMain.filter((x) => x === v).length
-        )
+        // Every value, once: picking one another stat holds swaps the two.
+        options: [...new Set(LYRIAN.mainStatArray)]
       })),
 
       subStats: Object.entries(LYRIAN.subStats).map(([key, label]) => ({
         key,
         label: game.i18n.localize(label),
+        hint: `LYRIAN.Creation.StatHint.${key}`,
         assigned: s.subAssign[key] ?? null,
-        options: LYRIAN.subStatArray.filter((v) => !usedSub.includes(v) || s.subAssign[key] === v)
+        options: [...LYRIAN.subStatArray]
       })),
 
       statsComplete,
@@ -723,14 +828,19 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       equipmentClimLeft,
       equipmentClimTotal,
 
-      skills: Object.entries(LYRIAN.skills).map(([key, def]) => ({
-        key,
-        label: game.i18n.localize(def.label),
-        stat: game.i18n.localize(LYRIAN.subStats[def.stat]),
-        ranks: s.skillSpend[key] ?? 0,
-        canLower: (s.skillSpend[key] ?? 0) > 0,
-        canRaise: skillPointsLeft > 0
-      })),
+      expBudget,
+      slowStarter,
+      miraneKit,
+      miraneExtraClim: LYRIAN.mirane.extraClim,
+      classRoles: [...new Set(classes.flatMap((entry) => [entry.system.role1, entry.system.role2]))]
+        .filter(Boolean).sort((a, b) => a.localeCompare(b)),
+      classDifficulties: [...new Set(classes.map((entry) => Number(entry.system.difficulty) || 0))]
+        .filter(Boolean).sort((a, b) => a - b),
+
+      skills,
+      skillGroups,
+      skillPips: Array.from({ length: s.skillPoints }, (_, index) => index < s.skillPoints - skillPointsLeft),
+      canClearSkills: skillPointsLeft < s.skillPoints,
       skillPointsLeft,
       skillsComplete,
       raceSkillPools,
@@ -907,12 +1017,34 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         atCharacterCreation: true,
         catalog,
         // A class cannot be its own prerequisite.
-        actor: { ...chosen, classes: chosen.classes.filter((pick) => pick.name !== entry.name) }
+        actor: { ...chosen, classes: chosen.classes.filter((pick) => pick.name !== entry.name) },
+        subject: entry.name
       }),
       entry.system.requirements
     )]));
     this.#requirementCache = { key, states };
     return states;
+  }
+
+  #picksRestored = false;
+
+  /**
+   * A reopened wizard starts with the breakthroughs its last run bought, so
+   * finishing again only drops one the player took off.
+   */
+  #restoreCreationPicks(entries) {
+    if (this.#picksRestored || !entries.length) return;
+    this.#picksRestored = true;
+    const s = this.creationState;
+    if (s.breakthroughIds.length) return;
+    for (const entry of entries) {
+      const copies = itemList(this.actor?.items).filter((item) => item.type === "breakthrough" &&
+        item.getFlag?.("lyrian-chronicles", "creationPick") &&
+        item.system.stableId === entry.system.stableId).length;
+      if (!copies) continue;
+      s.breakthroughIds.push(entry.id);
+      if (copies > 1) s.breakthroughQty[entry.id] = copies;
+    }
   }
 
   /** The last requirement pass, keyed by what it was checked against. */
@@ -952,6 +1084,28 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
 
   /* -------------------------------------------- */
 
+  /** Each sub stat as the finished character will have it, race included. */
+  _subStatTotals(race, ancestry) {
+    const s = this.creationState;
+    const bonuses = [race, ancestry].filter(Boolean).map((entry) => selectedRaceBonuses({
+      ...entry.system,
+      selectedMainStat: entry === race ? s.raceMainChoice : "",
+      selectedSubStat: entry === race ? s.raceSubChoice : ""
+    }).sub);
+    return Object.fromEntries(Object.keys(LYRIAN.subStats).map((key) => [
+      key,
+      (s.subAssign[key] ?? 0) + bonuses.reduce((total, bonus) => total + (Number(bonus[key]) || 0), 0)
+    ]));
+  }
+
+  /** The abilities a class teaches, each with the class level that grants it. */
+  _classAbilities(system = {}) {
+    const names = new Map((system.relationships?._links ?? []).map((link) => [link.stableId, link.name]));
+    return classFeatureGrants(system, LYRIAN.progression.maxClassLevel)
+      .map((grant) => ({ level: grant.requiredLevel, name: names.get(grant.stableId) }))
+      .filter((ability) => ability.name);
+  }
+
   /** Read a compendium's index; returns [] when the pack has no content yet. */
   async _packIndex(packName) {
     const pack = game.packs.get(`lyrian-chronicles.${packName}`);
@@ -963,7 +1117,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       "system.stableId", "system.expCost", "system.requirements", "system.relationships",
       "system.cost", "system.burden", "system.category", "system.subType", "system.quantity",
       "system.role1", "system.role2", "system.difficulty", "system.heart", "system.soul",
-      "system.skills"
+      "system.skills", "system.repeatable"
     ] });
     return index.map((e) => ({
       id: e._id, uuid: e.uuid, name: e.name, img: e.img, system: e.system ?? {}
@@ -1022,12 +1176,38 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     this.render();
   }
 
+  /** Hand every starting skill point back. Racial points stay where they are. */
+  static async #onClearSkills() {
+    this.creationState.skillSpend = {};
+    this.render();
+  }
+
+  static async #onToggleClass(event, target) {
+    const id = target.dataset.id;
+    const picked = this.creationState.classPicks.some((pick) => pick.id === id);
+    if (!picked) {
+      const context = await this._prepareContext();
+      const entry = context.classGroups.flatMap((group) => group.classes)
+        .find((candidate) => candidate.id === id);
+      if (!entry) return;
+      if (entry.requirementLocked) {
+        return ui.notifications.warn(game.i18n.format("LYRIAN.Creation.RequirementNotMetNamed", { name: entry.name }));
+      }
+      if (!entry.affordable) {
+        return ui.notifications.warn(game.i18n.localize("LYRIAN.Creation.CannotAfford"));
+      }
+    }
+    applyCreationInput(this.creationState, { name: "classPick", value: id, checked: !picked });
+    this.render();
+  }
+
   static async #onToggleBreakthrough(event, target) {
     const id = target.dataset.id;
     const cost = Number(target.dataset.cost) || 0;
     const selected = this.creationState.breakthroughIds;
     if (selected.includes(id)) {
       this.creationState.breakthroughIds = selected.filter((entryId) => entryId !== id);
+      delete this.creationState.breakthroughQty[id];
     } else {
       const context = await this._prepareContext();
       if (context.breakthroughExpLeft < cost) {
@@ -1039,6 +1219,17 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       }
       this.creationState.breakthroughIds = [...selected, id];
     }
+    this.render();
+  }
+
+  /** Take one more, or one fewer, copy of a repeatable breakthrough. */
+  static async #onAdjustBreakthrough(event, target) {
+    const id = target.dataset.id;
+    const delta = Number(target.dataset.delta) || 0;
+    const context = await this._prepareContext();
+    const entry = context.breakthroughs.find((candidate) => candidate.id === id);
+    if (!entry?.selected || (delta > 0 ? !entry.canRaise : !entry.canLower)) return;
+    this.creationState.breakthroughQty[id] = entry.quantity + Math.sign(delta);
     this.render();
   }
 
@@ -1059,14 +1250,12 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     this.render();
   }
 
-  /** Buy one more, or one fewer, of a stacking item such as a potion. */
+  /** Buy one more, or one fewer, of a chosen item. */
   static async #onAdjustEquipmentQty(event, target) {
     const key = target.dataset.key;
     const delta = Math.sign(Number(target.dataset.delta) || 0);
     const s = this.creationState;
     if (!delta || !s.equipmentIds.includes(key)) return;
-    const pack = key.slice(0, key.indexOf(":"));
-    if (!isStackablePack(pack)) return;
     const current = equipmentQuantity(s.equipmentQty, key);
     const next = Math.max(1, Math.min(MAX_EQUIPMENT_QUANTITY, current + delta));
     if (next === current) return;
@@ -1118,13 +1307,15 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     this.creationState.raceVariant = "";
     this.creationState.classPicks = [];
     this.creationState.breakthroughIds = [];
+    this.creationState.breakthroughQty = {};
     this.creationState.equipmentIds = [];
     this.creationState.equipmentQty = {};
+    this.creationState.mirane = false;
     // The view starts over as well: a "Chosen" filter left on would show an
     // empty list straight after the reset.
     this.searchQueries = { classes: "", breakthroughs: "", equipment: "" };
     this.pickFilters = {
-      classes: { show: "all" },
+      classes: { show: "all", role: "all", difficulty: "all" },
       breakthroughs: { show: "all" },
       equipment: { category: "all", show: "all" }
     };
@@ -1239,15 +1430,35 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       });
     }
 
+    // Copies an earlier run of this wizard bought are its picks to replace:
+    // the ones chosen again are kept with their choices, the others go.
+    const wizardBought = itemList(actor.items).filter((item) =>
+      item.type === "breakthrough" && item.getFlag?.("lyrian-chronicles", "creationPick"));
+    const keptPicks = new Set();
     for (const doc of breakthroughDocs) {
-      const alreadyOwned = actor.items.find(
-        (item) => item.type === "breakthrough" && item.system.stableId === doc.system.stableId
-      );
-      if (alreadyOwned) continue;
-      const breakthroughData = doc.toObject();
-      delete breakthroughData._id;
-      toCreate.push(breakthroughData);
+      const same = itemList(actor.items).filter((item) =>
+        item.type === "breakthrough" && item.system.stableId === doc.system.stableId);
+      const picked = same.filter((item) => wizardBought.includes(item));
+      const costs = breakthroughCopies(doc, s.breakthroughQty);
+      // An older character's picks carry no mark, so there any copy counts,
+      // and is marked now so the next run counts it the same way.
+      const have = picked.length && doc.system.repeatable ? picked : same;
+      for (const item of have.slice(0, costs.length)) {
+        keptPicks.add(item.id);
+        if (!picked.includes(item)) await item.update({ "flags.lyrian-chronicles.creationPick": true });
+      }
+      for (const expCost of costs.slice(have.length)) {
+        const breakthroughData = doc.toObject();
+        delete breakthroughData._id;
+        breakthroughData.system.expCost = expCost;
+        breakthroughData.flags ??= {};
+        breakthroughData.flags["lyrian-chronicles"] = {
+          ...breakthroughData.flags["lyrian-chronicles"], creationPick: true
+        };
+        toCreate.push(breakthroughData);
+      }
     }
+    const droppedPicks = wizardBought.filter((item) => !keptPicks.has(item.id));
 
     if (hybridBreakthroughDoc) {
       const breakthroughData = hybridBreakthroughDoc.toObject();
@@ -1264,27 +1475,65 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       Boolean(actor.items.find((item) => item.type === "class"));
     const equipmentQuantities = Object.fromEntries(s.equipmentIds.map((key, index) => [
       equipmentDocs[index].id,
-      equipmentQuantity(s.equipmentQty, key, isStackablePack(key.slice(0, key.indexOf(":"))))
+      equipmentQuantity(s.equipmentQty, key)
     ]));
+    const previousCreation = actor.getFlag("lyrian-chronicles", "characterCreation") ?? {};
+    const previouslyApplied = Boolean(previousCreation.applied || hasWizardCore);
+    // What Mirane and Rich Parents add. Reopened with either changed, the
+    // purse gains or loses the difference once, on top of what is there now.
+    // Measured from the table's figure at the first run, so changing that
+    // setting later doesn't move a finished character's purse.
+    const tableClim = wizardStartingClim(false);
+    const climBase = Number(previousCreation.climBase ?? tableClim);
+    const richClim = context.equipmentClimTotal - wizardStartingClim(s.mirane);
+    const wantedBonus = wizardStartingClim(s.mirane, climBase) - climBase + richClim;
+    const paidBonus = Number(previousCreation.climBonus) || 0;
+    // Only what the purse really held can be taken back; the rest stays
+    // recorded as paid, or ticking the box again would pay it twice.
+    const climShift = previouslyApplied
+      ? Math.max(wantedBonus - paidBonus, -Math.max(0, Number(actor.system.clim) || 0))
+      : wantedBonus - paidBonus;
+    const climBonus = paidBonus + climShift;
+    const kitId = context.miraneKit?.id ?? "";
+    const giveKit = Boolean(kitId) && !previousCreation.miraneKit;
     const equipmentPlan = wizardEquipmentPlan({
       actorItems: actor.items,
       equipmentDocs,
       quantities: equipmentQuantities,
-      currentClim: actor.system.clim,
-      startingClim: tableStartingClim(),
-      previouslyApplied: Boolean(
-        actor.getFlag("lyrian-chronicles", "characterCreation")?.applied || hasWizardCore
-      )
+      currentClim: (Number(actor.system.clim) || 0) + climShift,
+      startingClim: context.equipmentClimTotal,
+      previouslyApplied,
+      freeOwned: previousCreation.miraneKit ? { [previousCreation.miraneKit]: 1 } : {}
     });
-    for (const doc of equipmentPlan.newDocs) {
+    // Weapons and armour are one item each, so they can be worn and modded
+    // apart; everything else is one row with a quantity.
+    const addEquipment = (doc, count) => {
       const equipmentData = convertOfficialEquipment(doc.toObject());
-      if (!equipmentData) continue;
+      if (!equipmentData) return;
       // A compendium entry that already comes as a bundle keeps its bundle size.
       if (equipmentData.type === "gear") {
-        equipmentData.system.quantity =
-          (Number(equipmentData.system.quantity) || 1) * (equipmentQuantities[doc.id] ?? 1);
+        equipmentData.system.quantity = (Number(equipmentData.system.quantity) || 1) * count;
+        toCreate.push(equipmentData);
+        return;
       }
-      toCreate.push(equipmentData);
+      for (let index = 0; index < count; index += 1) toCreate.push(structuredClone(equipmentData));
+    };
+    for (const doc of equipmentPlan.newDocs) addEquipment(doc, equipmentQuantities[doc.id] ?? 1);
+    for (const { doc, count } of equipmentPlan.extras) addEquipment(doc, count);
+    if (giveKit) {
+      // The free kit joins the row of any kit bought or already owned.
+      const bought = toCreate.find((data) => officialEquipmentSourceId(data) === kitId);
+      const raised = equipmentPlan.raised.find(({ item }) => officialEquipmentSourceId(item) === kitId);
+      const owned = itemList(actor.items).find((item) =>
+        item.type === "gear" && officialEquipmentSourceId(item) === kitId);
+      if (bought) bought.system.quantity += 1;
+      else if (raised) raised.quantity += 1;
+      else if (owned) {
+        equipmentPlan.raised.push({ item: owned, quantity: (Number(owned.system.quantity) || 0) + 1, cost: 0 });
+      } else {
+        const kitDoc = await game.packs.get("lyrian-chronicles.gear-kits")?.getDocument(kitId);
+        if (kitDoc) addEquipment(kitDoc, 1);
+      }
     }
     for (const { item, quantity } of equipmentPlan.raised) {
       await item.update({ "system.quantity": quantity });
@@ -1300,7 +1549,6 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     // A reopened wizard rebuilds the starting picks: ranks the earlier run
     // gave and this run did not pick go back to 0, unless they were raised
     // since (that is later progress, not a creation pick).
-    const previousCreation = actor.getFlag("lyrian-chronicles", "characterCreation") ?? {};
     // Saved as a list so each run replaces it: a merged object kept the
     // picks of every earlier run.
     const previousSkills = Array.isArray(previousCreation.skills) ? previousCreation.skills : [];
@@ -1322,6 +1570,10 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     update["system.interlude.points"] = p.startingInterludePoints;
     update["system.clim"] = equipmentPlan.clim;
     update["flags.lyrian-chronicles.characterCreation.applied"] = true;
+    update["flags.lyrian-chronicles.characterCreation.mirane"] = s.mirane;
+    update["flags.lyrian-chronicles.characterCreation.climBonus"] = climBonus;
+    update["flags.lyrian-chronicles.characterCreation.climBase"] = climBase;
+    if (giveKit) update["flags.lyrian-chronicles.characterCreation.miraneKit"] = kitId;
 
     // Refill pools to the new maxima.
     const tough = s.mainAssign.toughness ?? 3;
@@ -1340,6 +1592,10 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const existingRaces = actor.items.filter((item) => item.type === "race");
     if (existingRaces.length) {
       await actor.deleteEmbeddedDocuments("Item", existingRaces.map((item) => item.id));
+    }
+
+    if (droppedPicks.length) {
+      await actor.deleteEmbeddedDocuments("Item", droppedPicks.map((item) => item.id));
     }
 
     const existingHybridBreakthroughs = actor.items.filter(
@@ -1370,12 +1626,13 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     // Only what this wizard picked from the budget counts, not breakthroughs
     // bought later with earned EXP (a reopened wizard still owns those).
     const breakthroughBudget = Math.max(0, Number(s.breakthroughBudget ?? p.startingBreakthroughExp) || 0);
-    const pickedFromBudget = [...breakthroughDocs, hybridBreakthroughDoc]
-      .filter(Boolean)
-      .reduce((total, doc) => total + Math.max(0, Number(doc.system?.expCost) || 0), 0);
+    const pickedFromBudget = [
+      ...breakthroughDocs.flatMap((doc) => breakthroughCopies(doc, s.breakthroughQty)),
+      Math.max(0, Number(hybridBreakthroughDoc?.system?.expCost) || 0)
+    ].reduce((total, cost) => total + cost, 0);
     const fromBreakthroughBudget = Math.min(pickedFromBudget, breakthroughBudget);
     // EXP earned after an earlier creation run is kept on a rebuild.
-    const expBase = p.startingClassExp + fromBreakthroughBudget;
+    const expBase = context.expBudget + fromBreakthroughBudget;
     const earnedSince = Number.isFinite(Number(previousCreation.expBase))
       ? Math.max(0, (Number(actor.system.exp.total) || 0) - Number(previousCreation.expBase))
       : 0;
@@ -1398,6 +1655,9 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     ui.notifications.info(
       game.i18n.format("LYRIAN.Creation.Done", { name: actor.name })
     );
+    if (actor.items.some((item) => breakthroughNeedsChoice(item))) {
+      ui.notifications.info(game.i18n.localize("LYRIAN.Creation.BreakthroughChoicesLeft"));
+    }
     this.close();
     actor.sheet.render(true);
   }

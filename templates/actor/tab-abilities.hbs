@@ -59,6 +59,14 @@
         </ul>
       </details>
     {{/each}}
+
+    {{#if breakthroughFeatures.length}}
+      <details class="lyr-feature-section lyr-fold" data-collapse-scope="abilities"
+               data-collapse-id="breakthroughs" {{{lyrianSectionOpen "abilities" "breakthroughs"}}}>
+        <summary class="lyr-feature-heading">{{localize "LYRIAN.UI.BreakthroughAbilities"}}</summary>
+        <ul class="lyr-feature-list">{{#each breakthroughFeatures}}{{> grantRow}}{{/each}}</ul>
+      </details>
+    {{/if}}
   {{/if}}
 
   <h3 class="lyr-subheading">{{#if isCharacter}}{{localize "LYRIAN.UI.OtherActions"}}{{else}}{{localize "LYRIAN.UI.Actions"}}{{/if}}</h3>

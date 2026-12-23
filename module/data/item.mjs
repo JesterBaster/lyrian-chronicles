@@ -373,6 +373,9 @@ export class LyrianBreakthrough extends LyrianItemBase {
     schema.level = int(1, { min: 1 });
     schema.requirements = new fields.StringField({ blank: true, initial: "" });
     schema.repeatable = new fields.BooleanField({ initial: false });
+    // What the player picked for this copy: a stat, a skill, an element.
+    // See module/rules/breakthrough-effects.mjs.
+    schema.choices = new fields.ObjectField({ required: true, nullable: false, initial: {} });
     return schema;
   }
 }

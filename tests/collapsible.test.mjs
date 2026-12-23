@@ -121,9 +121,9 @@ test("the abilities tab folds only the groupings worth folding", () => {
   const template = readFileSync("templates/actor/tab-abilities.hbs", "utf8");
   const ids = [...template.matchAll(/data-collapse-id="([^"]*)"/g)].map((m) => m[1]);
 
-  // Racial traits, each class, and passives stay foldable. The four timing
+  // Racial traits, each class, breakthrough abilities and passives stay foldable. The four timing
   // lists were merged, so nothing folds an ability away by its timing.
-  assert.deepEqual(ids.sort(), ["class-{{group.item.id}}", "passives", "racial"]);
+  assert.deepEqual(ids.sort(), ["breakthroughs", "class-{{group.item.id}}", "passives", "racial"]);
   for (const gone of ["actions", "reactions", "encounter-start", "encounter-conclusion"]) {
     assert.ok(!ids.includes(gone), `${gone} should no longer be its own section`);
   }

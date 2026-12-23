@@ -66,13 +66,14 @@
         {{else}}<em class="lyr-empty">{{localize "LYRIAN.UI.None"}}</em>{{/each}}
       </div>
       <div class="lyr-prof-add">
-        <input type="text" data-proficiency-input placeholder="{{placeholder}}" />
+        <input type="text" data-proficiency-input placeholder="{{placeholder}}" {{#if suggestions.length}}list="{{listId}}"{{/if}} />
+        {{#if suggestions.length}}<datalist id="{{listId}}">{{#each suggestions as |name|}}<option value="{{name}}"></option>{{/each}}</datalist>{{/if}}
         <button type="button" data-action="addProficiency" data-kind="{{kind}}">+ {{localize "LYRIAN.Action.Add"}}</button>
       </div>
     </details>
   {{/inline}}
 
-  {{> proficiencyCard kind="weapons" title=(localize "LYRIAN.UI.WeaponProficiencies") icon="fa-solid fa-khanda" entries=proficiency.groups.weapons placeholder=(localize "LYRIAN.Placeholder.WeaponProficiency")}}
-  {{> proficiencyCard kind="armor" title=(localize "LYRIAN.UI.ArmourProficiencies") icon="fa-solid fa-shield" entries=proficiency.groups.armor placeholder=(localize "LYRIAN.Placeholder.ArmourProficiency")}}
+  {{> proficiencyCard kind="weapons" title=(localize "LYRIAN.UI.WeaponProficiencies") icon="fa-solid fa-khanda" suggestions=proficiency.suggestions.weapons listId=(concat "lyr-prof-weapons-" actor.id) entries=proficiency.groups.weapons placeholder=(localize "LYRIAN.Placeholder.WeaponProficiency")}}
+  {{> proficiencyCard kind="armor" title=(localize "LYRIAN.UI.ArmourProficiencies") icon="fa-solid fa-shield" suggestions=proficiency.suggestions.armor listId=(concat "lyr-prof-armor-" actor.id) entries=proficiency.groups.armor placeholder=(localize "LYRIAN.Placeholder.ArmourProficiency")}}
   {{> proficiencyCard kind="languages" title=(localize "LYRIAN.UI.Languages") icon="fa-solid fa-comment" entries=proficiency.groups.languages placeholder=(localize "LYRIAN.Placeholder.Languages")}}
 </section>

@@ -32,6 +32,24 @@ LYRIAN.subStatArray = [5, 4, 3, 2, 1];
 /*  Skills                                       */
 /* -------------------------------------------- */
 
+/**
+ * Angel's Sword's "Mirane Expedition" campaign: its character creation rules
+ * on top of the rulebook's (Mirane Campaign Rules, Character Creation
+ * Guidelines and Restricted Classes).
+ */
+LYRIAN.mirane = {
+  extraClim: 1000,
+  kitStableId: "item--adventurer-s-kit",
+  restrictedBreakthroughs: ["Angelblooded", "Curse of Vampirism", "Touched by Death"],
+  restrictedClasses: ["Angelblooded", "Shinigami Eyes", "True Shinigami Eyes", "Vampire", "Vampire Lord"]
+};
+
+/** Slow Starter: "You receive 200 less EXP at character creation". */
+LYRIAN.slowStarter = { stableId: "breakthrough--slow-starter", creationExpPenalty: 200 };
+
+/** Rich Parents: "You start the game with an additional 3000 Clim of funds." */
+LYRIAN.richParents = { stableId: "breakthrough--rich-parents", extraClim: 3000 };
+
 /** Main skills keyed to their governing sub stat. */
 LYRIAN.skills = {
   athletics: { label: "LYRIAN.Skill.Athletics", stat: "fitness" },

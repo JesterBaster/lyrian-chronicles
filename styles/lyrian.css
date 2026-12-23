@@ -360,7 +360,9 @@
    Skills
    -------------------------------------------------------------------------- */
 
-.lyrian .lyr-skill-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0.7rem; }
+/* Each box is as tall as its own skills: stretched to its row, a folded box
+   stayed the height of the open one beside it. */
+.lyrian .lyr-skill-groups { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0.7rem; }
 .lyrian .lyr-skill-group { padding: 0.55rem 0.65rem; background: var(--lyr-plate); border: 1px solid var(--lyr-rule); border-radius: var(--lyr-radius); }
 .lyrian .lyr-skill-group__title {
   display: flex; justify-content: space-between; align-items: baseline;
@@ -748,6 +750,34 @@
 .lyrian.lyr-creation .lyr-chosen-chip:hover { border-color: var(--lyr-hp); }
 .lyrian.lyr-creation .lyr-step:disabled { opacity: 0.35; cursor: not-allowed; }
 .lyrian.lyr-creation .lyr-skill-buy__row.is-picked .lyr-skill-buy__name { color: var(--lyr-gold-bright); }
+
+.lyrian .lyr-breakthrough-choices { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.25rem; }
+.lyrian .lyr-breakthrough-choices select { flex: 0 1 10rem; min-width: 0; font-size: 0.74rem; }
+.lyrian .lyr-breakthrough-todo { color: var(--lyr-gold-bright); }
+
+/* What to do on this step, and the campaign box shown on all of them. */
+.lyrian.lyr-creation .lyr-guide { margin: 0 0 0.5rem; padding: 0.35rem 0.6rem; border: 1px solid var(--lyr-rule); border-left: 2px solid var(--lyr-gold); border-radius: var(--lyr-radius); background: var(--lyr-plate); }
+.lyrian.lyr-creation .lyr-guide > summary { cursor: pointer; font-size: 0.74rem; color: var(--lyr-gold); }
+.lyrian.lyr-creation .lyr-guide ol { margin: 0.3rem 0 0.1rem; padding-left: 1.2rem; font-size: 0.78rem; line-height: 1.45; }
+.lyrian.lyr-creation .lyr-mirane { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; cursor: pointer; border: 1px solid var(--lyr-rule); border-radius: var(--lyr-radius); background: var(--lyr-plate); }
+.lyrian.lyr-creation .lyr-mirane.is-on { border-color: var(--lyr-gold); }
+.lyrian.lyr-creation .lyr-mirane input { flex: 0 0 auto; margin: 0; }
+.lyrian.lyr-creation .lyr-mirane span { display: flex; flex-direction: column; font-size: 0.8rem; }
+.lyrian.lyr-creation .lyr-mirane small { font-size: 0.66rem; color: var(--lyr-ink-dim); }
+.lyrian.lyr-creation .lyr-chip-row__label { min-width: 4rem; font-size: 0.66rem; color: var(--lyr-ink-dim); align-self: center; }
+.lyrian.lyr-creation .lyr-level-pill__gain { max-width: 8rem; text-align: center; color: var(--lyr-ink); }
+.lyrian.lyr-creation .lyr-assign__hint { font-variant: normal; letter-spacing: 0; font-size: 0.66rem; line-height: 1.3; color: var(--lyr-ink-faint); }
+
+/* Skill points: what is left stays in view while the cards scroll under it. */
+.lyrian.lyr-creation .lyr-skill-budget { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; padding: 0.3rem 0.5rem; background: var(--lyr-raised); border: 1px solid var(--lyr-gold-dim); border-radius: var(--lyr-radius); font-size: 0.78rem; }
+.lyrian.lyr-creation .lyr-skill-budget__pips { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 0.2rem; }
+.lyrian.lyr-creation .lyr-skill-budget__pips i { width: 0.7rem; height: 0.7rem; border: 1px solid var(--lyr-gold); border-radius: 50%; background: var(--lyr-gold); }
+.lyrian.lyr-creation .lyr-skill-budget__pips i.is-spent { background: none; opacity: 0.45; }
+.lyrian.lyr-creation .lyr-skill-cards { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.5rem; }
+.lyrian.lyr-creation .lyr-skill-card { padding: 0.4rem 0.55rem; background: var(--lyr-plate); border: 1px solid var(--lyr-rule); border-radius: var(--lyr-radius); }
+.lyrian.lyr-creation .lyr-skill-card__title { display: flex; justify-content: space-between; margin: 0 0 0.25rem; font-size: 0.86rem; color: var(--lyr-gold); border-bottom: 1px solid var(--lyr-rule-soft); }
+.lyrian.lyr-creation .lyr-skill-card__title em { font-style: normal; font-family: var(--lyr-font-num); }
+.lyrian.lyr-creation .lyr-skill-buy__name small { display: block; font-size: 0.66rem; line-height: 1.3; color: var(--lyr-ink-dim); }
 
 /* Review: one row per decision, each with a way back to change it. */
 .lyrian.lyr-creation .lyr-review { display: flex; flex-direction: column; gap: 0.25rem; }

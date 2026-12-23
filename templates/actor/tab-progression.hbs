@@ -79,18 +79,33 @@
     {{#if isGM}}<button type="button" data-action="createItem" data-type="breakthrough">{{localize "LYRIAN.Action.AddBreakthrough"}}</button>{{/if}}
   </div>
   <ul class="lyr-list">
-    {{#each items.breakthroughs as |item|}}
+    {{#each breakthroughRows as |row|}}
+      {{#with row.item as |item|}}
       <li class="lyr-row" data-item-id="{{item.id}}">
         <img class="lyr-row__icon" src="{{item.img}}" alt="" />
         <div class="lyr-row__body">
           <span class="lyr-row__name">{{item.name}}</span>
           <span class="lyr-row__meta">{{localize "LYRIAN.UI.BreakthroughSummary" level=item.system.level exp=item.system.expCost}}</span>
+          {{#if row.needsChoice}}<span class="lyr-row__meta lyr-breakthrough-todo">{{localize "LYRIAN.Breakthrough.NeedsChoice"}}</span>{{/if}}
+          {{#if row.needsProficiency}}<span class="lyr-row__meta lyr-breakthrough-todo">{{localize "LYRIAN.Breakthrough.NeedsProficiency"}}</span>{{/if}}
+          {{#if row.slots.length}}
+            <span class="lyr-breakthrough-choices">
+              {{#each row.slots as |slot|}}
+                <select data-breakthrough-choice data-item-id="{{item.id}}" data-choice-key="{{slot.key}}" data-choice-index="{{slot.index}}"
+                        data-choice-count="{{slot.count}}" aria-label="{{localize slot.label}}">
+                  <option value="">{{localize slot.label}}</option>
+                  {{#each slot.options as |option|}}<option value="{{option.value}}" {{#if option.selected}}selected{{/if}}>{{localize option.label}}</option>{{/each}}
+                </select>
+              {{/each}}
+            </span>
+          {{/if}}
         </div>
         <div class="lyr-row__actions">
           <button type="button" class="lyr-icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
           <button type="button" class="lyr-icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
         </div>
       </li>
+      {{/with}}
     {{else}}<li class="lyr-empty">{{localize "LYRIAN.Empty.Breakthroughs"}}</li>{{/each}}
   </ul>
 

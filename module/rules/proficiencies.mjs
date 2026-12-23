@@ -57,6 +57,9 @@ const CANONICAL = Object.freeze({
   "channeling weapons": ["weapons", "Channeling Weapons"],
   "wand": ["weapons", "Channeling Weapons"],
   "wands": ["weapons", "Channeling Weapons"],
+  "staff": ["weapons", "Channeling Weapons"],
+  "staffs": ["weapons", "Channeling Weapons"],
+  "staves": ["weapons", "Channeling Weapons"],
   "magic staff": ["weapons", "Channeling Weapons"],
   "magic staffs": ["weapons", "Channeling Weapons"],
   "scythe": ["weapons", "Scythe"],
@@ -167,7 +170,8 @@ export function isUnarmedProficient(system) {
 /** Normalize common official spelling/plural variants while preserving homebrew names. */
 export function canonicalProficiency(value, requestedKind = "weapons") {
   const key = proficiencyKey(value);
-  const known = CANONICAL[key];
+  // The sheet labels say "Armour"; the rulebook's names say "Armor".
+  const known = CANONICAL[key] ?? CANONICAL[key.replaceAll("armour", "armor")];
   if (known) return { kind: known[0], name: known[1], key: proficiencyKey(known[1]) };
   const name = String(value ?? "").trim().replace(/\s+/g, " ");
   return { kind: requestedKind, name, key };
@@ -355,13 +359,27 @@ export function dedupeProficiencies(values, kind) {
   return result;
 }
 
+/** Trainings that let the player pick, read from the breakthrough's own text. */
+const TRAINING_CHOICES = Object.freeze({
+  // "a weapon group. You may not select Speciality Weapons with this."
+  "breakthrough--weapon-training": choice(
+    "common-weapons", "weapons", "a weapon group", [...COMMON_WEAPON_PROFICIENCIES, ...OTHER_WEAPON_PROFICIENCIES]
+  ),
+  "breakthrough--speciality-weapon-training": choice(
+    "specialized-weapons", "weapons", "a Speciality Weapon group", SPECIALIZED_WEAPON_PROFICIENCIES
+  ),
+  // "a language of your choice"
+  "breakthrough--language-training": choice("language", "languages", "a language of your choice", [], 1, true)
+});
+
 /** Build effective, deduplicated proficiencies with source attribution. */
 export function collectActorProficiencies(actor) {
   const automatic = { weapons: new Map(), armor: new Map(), languages: new Map() };
   const sourceRows = [];
   const selections = actor.system.proficiencyChoiceSelections ?? {};
-  const addSource = (name, text, stableSource) => {
+  const addSource = (name, text, stableSource, extraChoices = []) => {
     const grant = parseProficiencyGrants(text);
+    grant.choices.push(...extraChoices);
     const entries = [];
     for (const kind of ["weapons", "armor", "languages"]) {
       for (const value of grant[kind]) {
@@ -429,6 +447,15 @@ export function collectActorProficiencies(actor) {
         variant.description,
         `${item.system.stableId || item.id || item.name}--${variant.key}`
       );
+      continue;
+    }
+    if (item.type === "breakthrough") {
+      // Keyed by the copy, so a training taken twice has two separate picks.
+      const training = TRAINING_CHOICES[item.system.stableId];
+      if (training) addSource(item.name, "", item.id || item.name, [training]);
+      else if (/^breakthrough--.*-training$/.test(item.system.stableId ?? "")) {
+        addSource(item.name, item.system.description, item.id || item.name);
+      }
       continue;
     }
     if (item.type !== "ability") continue;
