@@ -1,3 +1,5 @@
+import { mixedHouse } from "./breakthrough-effects.mjs";
+
 const CANONICAL = Object.freeze({
   "light armor": ["armor", "Light Armor"],
   "medium armor": ["armor", "Medium Armor"],
@@ -41,6 +43,8 @@ const CANONICAL = Object.freeze({
   "pistol": ["weapons", "Pistol"],
   "pistols": ["weapons", "Pistol"],
   "musket": ["weapons", "Musket"],
+  "muskets": ["weapons", "Musket"],
+  "sets of missiles": ["weapons", "Set of Missiles"],
   "shotgun": ["weapons", "Shotgun"],
   "shotguns": ["weapons", "Shotgun"],
   "sniper rifle": ["weapons", "Sniper Rifle"],
@@ -93,6 +97,11 @@ export const SPECIALIZED_WEAPON_PROFICIENCIES = Object.freeze([
 
 export const OTHER_WEAPON_PROFICIENCIES = Object.freeze([
   "Channeling Weapons", "Scythe", "Giant Scissors", "Pickaxe", "Hori", "Sickle", "Smith's Hammer"
+]);
+
+/** Common groups used at range; the rest are melee. A thrown weapon is both. */
+const COMMON_RANGED = Object.freeze([
+  "Thrown Weapons", "Set of Missiles", "Bow", "Crossbow", "Musket", "Sling"
 ]);
 
 export const ARMOR_PROFICIENCIES = Object.freeze([
@@ -253,6 +262,32 @@ function parseProficiencyChoices(text) {
       continue;
     }
 
+    // "1 basic melee weapon", "a common ranged weapon group and a common melee
+    // weapon group", "1 smithing weapon": each is its own pick.
+    const kinds = [...sentence.matchAll(
+      /\b(\d+|one|a|single)\s+(?:common\s+(ranged|melee)|basic(?:\s+(ranged|melee))?|(smithing))\s+weapons?\b(?!\s+proficiency)/gi
+    )];
+    if (kinds.length && !/of your cho(?:ice|osing)/i.test(sentence)) {
+      for (const [, count, common, basic, smithing] of kinds) {
+        const reach = (common ?? basic ?? (smithing ? "melee" : "")).toLowerCase();
+        const options = reach === "ranged" ? COMMON_RANGED
+          : reach === "melee"
+            ? COMMON_WEAPON_PROFICIENCIES.filter((name) => name === "Thrown Weapons" || !COMMON_RANGED.includes(name))
+            : COMMON_WEAPON_PROFICIENCIES;
+        add(choice("common-weapons", "weapons", sentence, options, countFrom(count)));
+      }
+      continue;
+    }
+
+    match = sentence.match(/proficiency in ((?:[a-z' -]+, )+[a-z' -]+ or [a-z' -]+)\.?$/i);
+    if (match) {
+      const listed = explicitWeaponList(match[1]);
+      if (listed.every((name) => CANONICAL[proficiencyKey(name)])) {
+        add(choice("listed-weapons", "weapons", sentence, listed));
+        continue;
+      }
+    }
+
     match = sentence.match(/\b(\d+|one|a|single)\s+(?:other\s+)?common(?:\s+weapon)?(?:\s+groups?)?/i);
     if (match) {
       const options = /channeling weapons/i.test(text)
@@ -330,11 +365,21 @@ export function parseProficiencyGrants(value) {
     // not a permanent character proficiency.
     if (/considered proficient/i.test(sentence) && !/\bgain\b/i.test(sentence)) continue;
 
-    const choiceMatch = sentence.match(/\b(?:one of|one common|a single common|single common|\d+ common|\d+ armor|of your cho(?:ice|osing)|either|choice between|one basic|one smithing|one carpentry)\b/i);
+    const choiceMatch = sentence.match(/\b(?:one of|one common|a single common|single common|a common|\d+ common|\d+ basic|\d+ smithing|\d+ armor|of your cho(?:ice|osing)|either|choice between|one basic|one smithing|one carpentry)\b/i);
     let fixedPart = choiceMatch ? sentence.slice(0, choiceMatch.index) : sentence;
     if (/\bproficien(?:cy|t)\b[^.!?]*\bor\b/i.test(fixedPart)) {
       fixedPart = "";
     }
+    // Armour named after a weapon pick ("1 common melee weapon, light armor and
+    // shields") is given outright, not part of the pick.
+    if (choiceMatch && !/\bor\b|\barmor category\b|\d+ armor/i.test(sentence)) {
+      const after = sentence.slice(choiceMatch.index);
+      for (const term of ["light armor", "medium armor", "heavy armor", "greatshields", "shields"]) {
+        if (new RegExp(`\\b${term}\\b`, "i").test(after)) fixedPart += ` ${term},`;
+      }
+    }
+    // "light and medium armor"
+    fixedPart = fixedPart.replace(/\b(light|medium)\s+and\s+(medium|heavy)\s+armor\b/gi, "$1 armor, $2 armor");
 
     const lowered = fixedPart.toLowerCase();
     for (const term of FIXED_TERMS) {
@@ -452,6 +497,8 @@ export function collectActorProficiencies(actor) {
     if (item.type === "breakthrough") {
       // Keyed by the copy, so a training taken twice has two separate picks.
       const training = TRAINING_CHOICES[item.system.stableId];
+      const house = mixedHouse(item, actor.items);
+      if (house) addSource(`${item.name} — ${house.name}`, house.description, item.id || item.name);
       if (training) addSource(item.name, "", item.id || item.name, [training]);
       else if (/^breakthrough--.*-training$/.test(item.system.stableId ?? "")) {
         addSource(item.name, item.system.description, item.id || item.name);

@@ -35,6 +35,7 @@ export class LyrianItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     context.system = item.system;
     context.config = LYRIAN;
     context.editable = this.isEditable;
+    context.isGM = Boolean(game.user?.isGM);
     context.systemFields = item.system.schema.fields;
     context.type = item.type;
     context.summaryChips = this.#buildSummaryChips(item);

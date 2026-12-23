@@ -1,3 +1,5 @@
+import { classPassiveBonuses } from "../rules/class-passives.mjs";
+import { racialTraits } from "../rules/race-traits.mjs";
 import { breakthroughBonuses } from "../rules/breakthrough-effects.mjs";
 import { applyOwnedProficiencies } from "../rules/equipment-import.mjs";
 import { LYRIAN } from "../config.mjs";
@@ -186,7 +188,19 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     this.breakthroughBonuses = breakthroughs;
     for (const [key, value] of Object.entries(breakthroughs.main)) stats[key].bonus += value;
     for (const [key, value] of Object.entries(breakthroughs.sub)) subStats[key].bonus += value;
+    // And the stat increases picked at class levels 5 and 7.
+    const classPicks = classPassiveBonuses(this.parent?.items);
+    this.classPicks = classPicks;
+    for (const [key, value] of Object.entries(classPicks.stats)) stats[key].bonus += value;
+    for (const [key, value] of Object.entries(classPicks.subStats)) subStats[key].bonus += value;
+    // What the race is: size, always-on traits, base speed.
+    const racial = racialTraits(this.parent?.items);
+    for (const [key, value] of Object.entries(racial.main)) stats[key].bonus += value;
+    if (racial.size) this.size = racial.size;
     if (breakthroughs.size) this.size = breakthroughs.size;
+    // A base speed typed by hand is the player's; only the standard one moves.
+    const racialSpeed = racial.speed && this.movement.speed === LYRIAN.baseSpeed
+      ? racial.speed - LYRIAN.baseSpeed : 0;
 
     for (const stat of Object.values(stats)) stat.total = stat.value + stat.bonus;
     for (const stat of Object.values(subStats)) stat.total = stat.value + stat.bonus;
@@ -238,7 +252,7 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     );
 
     this.movement.total = Math.max(0, this.movement.speed + this.movement.bonus
-      + breakthroughs.speed + gear.speed + injury.speed);
+      + racialSpeed + breakthroughs.speed + gear.speed + injury.speed);
 
     // Accuracy shorthands used by the roll helpers.
     this.accuracy = {
@@ -248,7 +262,7 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
 
     this.equipment = gear;
     this.burden = gear.burden;
-    this.burdenLimit = LYRIAN.burdenLimit + breakthroughs.burdenLimit;
+    this.burdenLimit = LYRIAN.burdenLimit + breakthroughs.burdenLimit + racial.burdenLimit;
     this.overBurdened = gear.burden > this.burdenLimit;
   }
 
@@ -571,18 +585,26 @@ export class LyrianCharacter extends LyrianActorBase {
     // bonuses. Changing race therefore removes the old grant cleanly without
     // erasing skill ranks the player purchased normally.
     this.raceSkillPoints = { granted: 0, allocated: 0, unallocated: 0 };
+    // Points given by a race, a breakthrough or a class are skill points like
+    // bought ones, so they count towards the skill cap.
+    const addPoints = (skill, value) => {
+      if (!skill) return;
+      skill.bonus += value;
+      skill.points = (skill.points ?? 0) + value;
+    };
     for (const race of this.parent?.items?.filter((item) => item.type === "race") ?? []) {
       const selection = selectedRaceSkillBonuses(race.system);
       this.raceSkillPoints.granted += selection.granted;
       this.raceSkillPoints.allocated += selection.allocated;
       this.raceSkillPoints.unallocated += selection.unallocated;
       for (const [key, value] of Object.entries(selection.bonuses)) {
-        if (this.skills[key]) this.skills[key].bonus += value;
+        addPoints(this.skills[key], value);
       }
     }
 
-    for (const [key, value] of Object.entries(this.breakthroughBonuses.skills)) {
-      if (this.skills[key]) this.skills[key].bonus += value;
+    for (const [key, value] of Object.entries(this.breakthroughBonuses.skills)) addPoints(this.skills[key], value);
+    for (const group of ["skills", "artisan", "gathering"]) {
+      for (const [key, value] of Object.entries(this.classPicks[group])) addPoints(this[group][key], value);
     }
 
     // Action economy. Player characters are always heroic.
@@ -608,21 +630,21 @@ export class LyrianCharacter extends LyrianActorBase {
       const stat = this.subStats[statKey]?.total ?? 0;
       skill.stat = statKey;
       skill.total = stat + skill.rank + skill.bonus;
-      skill.atCap = skill.rank >= this.skillCap;
+      skill.atCap = skill.rank + (skill.points ?? 0) >= this.skillCap;
       skill.cap = Number.isFinite(this.skillCap) ? this.skillCap : null;
       this._prepareExpertises(skill, this.skillCap);
     }
 
     for (const skill of Object.values(this.artisan)) {
       skill.total = skill.rank + skill.bonus;
-      skill.atCap = skill.rank >= LYRIAN.skillCaps.artisan;
+      skill.atCap = skill.rank + (skill.points ?? 0) >= LYRIAN.skillCaps.artisan;
       skill.cap = LYRIAN.skillCaps.artisan;
       this._prepareExpertises(skill, LYRIAN.skillCaps.artisan);
     }
 
     for (const skill of Object.values(this.gathering)) {
       skill.total = skill.rank + skill.bonus;
-      skill.atCap = skill.rank >= LYRIAN.skillCaps.gathering;
+      skill.atCap = skill.rank + (skill.points ?? 0) >= LYRIAN.skillCaps.gathering;
       skill.cap = LYRIAN.skillCaps.gathering;
     }
   }

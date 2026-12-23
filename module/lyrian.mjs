@@ -1,4 +1,4 @@
-import { missingBreakthroughAbilities } from "./rules/breakthrough-effects.mjs";
+import { hasStrayHouseAbilities, missingBreakthroughAbilities } from "./rules/breakthrough-effects.mjs";
 import { LYRIAN } from "./config.mjs";
 import { LyrianCharacter, LyrianNPC } from "./data/actor.mjs";
 import {
@@ -679,10 +679,12 @@ Hooks.once("ready", async function () {
     ui.notifications.error(game.i18n.localize("LYRIAN.Migration.Interrupted"), { permanent: true });
   }
 
-  // Breakthroughs bought before they taught their abilities: catch up once.
+  // Breakthroughs bought before they taught their abilities, and Demons given
+  // every house's: catch up once.
   if (game.users.activeGM?.id === game.user.id) {
     for (const actor of game.actors) {
-      if (actor.type !== "character" || !missingBreakthroughAbilities(actor.items)) continue;
+      if (actor.type !== "character" || !(
+        missingBreakthroughAbilities(actor.items) || hasStrayHouseAbilities(actor.items))) continue;
       try {
         await actor.syncProgressionFeatures();
       } catch (err) {

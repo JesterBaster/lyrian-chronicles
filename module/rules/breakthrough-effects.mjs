@@ -14,6 +14,7 @@ import { LYRIAN } from "../config.mjs";
 const MAIN = { key: "mainStat", label: "LYRIAN.Breakthrough.ChooseMain", count: 1 };
 const SUB = { key: "subStat", label: "LYRIAN.Breakthrough.ChooseSub", count: 1 };
 const SKILL = { key: "skill", label: "LYRIAN.Breakthrough.ChooseSkill", count: 1 };
+const HOUSE = { key: "house", label: "LYRIAN.Breakthrough.ChooseHouse", count: 1 };
 const ELEMENT = { key: "element", label: "LYRIAN.Breakthrough.ChooseElement", count: 1 };
 
 export const BREAKTHROUGH_EFFECTS = Object.freeze({
@@ -27,6 +28,8 @@ export const BREAKTHROUGH_EFFECTS = Object.freeze({
   "breakthrough--skill-training": { choices: [{ ...SKILL, expertise: true }] },
   // "You gain Elemental Mastery in an element of your choice."
   "breakthrough--elemental-affinity": { choices: [ELEMENT] },
+  // "You choose another house to gain the benefit of."
+  "breakthrough--mixed-house-demon": { choices: [HOUSE] },
   "breakthrough--wide-circuits-i": { mana: 1 },
   "breakthrough--wide-circuits-ii": { mana: 1 },
   "breakthrough--wide-circuits-iii": { mana: 1 },
@@ -99,13 +102,30 @@ export function abilitiesLostToBreakthroughs(items = []) {
   return new Set([...items ?? []].map((item) => breakthroughEffect(item)?.losesAbility).filter(Boolean));
 }
 
-/** Abilities one breakthrough teaches: its own link, or the element chosen. */
-export function breakthroughAbilityGrants(item) {
+/** The houses a Demon could take besides their own. */
+function otherHouses(items = []) {
+  return [...items].filter((item) => item.type === "race").flatMap((race) =>
+    (race.system.variants ?? []).filter((variant) => variant.key !== race.system.selectedVariant && variant.key !== "none")
+      .map((variant) => ({ ...variant, links: race.system.relationships?._links ?? [] })));
+}
+
+/** The house a Mixed House breakthrough picked, with its race's links. */
+export function mixedHouse(item, items = []) {
+  const key = item?.type === "breakthrough" && breakthroughEffect(item)?.choices?.includes(HOUSE)
+    ? chosen(item, HOUSE)[0] : "";
+  return key ? otherHouses(items).find((variant) => variant.key === key) ?? null : null;
+}
+
+/** Abilities one breakthrough teaches: its own link, or the element or house chosen. */
+export function breakthroughAbilityGrants(item, items = []) {
   if (item?.type !== "breakthrough") return [];
   const relationships = item.system?.relationships ?? {};
   const grants = [];
   const linked = relationships._links?.find((link) => link.stableId === relationships.granted_ability);
   if (linked?.uuid) grants.push({ stableId: linked.stableId, uuid: linked.uuid });
+  const house = mixedHouse(item, items);
+  const houseLink = house?.links.find((link) => link.stableId === house.abilityStableId);
+  if (houseLink?.uuid) grants.push({ stableId: houseLink.stableId, uuid: houseLink.uuid });
   for (const choice of breakthroughEffect(item)?.choices ?? []) {
     if (choice.key !== "element") continue;
     for (const value of chosen(item, choice)) {
@@ -121,11 +141,24 @@ export function breakthroughAbilityGrants(item) {
   return grants;
 }
 
+/** Whether a character still holds abilities of houses they don't belong to. */
+export function hasStrayHouseAbilities(items = []) {
+  const list = [...items];
+  return list.filter((item) => item.type === "race").some((race) => {
+    const strays = new Set((race.system.variants ?? [])
+      .filter((variant) => variant.key !== race.system.selectedVariant).map((variant) => variant.abilityStableId));
+    return list.some((item) => {
+      const source = item.type === "ability" ? item.getFlag?.("lyrian-chronicles", "featureSource") : null;
+      return source?.sourceItemId === race.id && strays.has(source.stableId);
+    });
+  });
+}
+
 /** Whether a breakthrough's ability is not on the character yet. */
 export function missingBreakthroughAbilities(items = []) {
   const list = [...items];
   const known = new Set(list.filter((item) => item.type === "ability").map((item) => item.system.stableId));
-  return list.some((item) => breakthroughAbilityGrants(item).some((grant) => !known.has(grant.stableId)));
+  return list.some((item) => breakthroughAbilityGrants(item, list).some((grant) => !known.has(grant.stableId)));
 }
 
 /**
@@ -142,6 +175,7 @@ export function breakthroughChoiceSlots(item, items = []) {
   const optionsFor = (choice) => {
     if (choice.key === "mainStat") return Object.entries(LYRIAN.mainStats);
     if (choice.key === "subStat") return Object.entries(LYRIAN.subStats);
+    if (choice.key === "house") return otherHouses(items).map(({ key, name }) => [key, name]);
     if (choice.key === "element") {
       return Object.entries(ELEMENTAL_MASTERIES).filter(([key]) => !taken.has(key)).map(([key, { name }]) => [key, name]);
     }

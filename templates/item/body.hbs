@@ -246,7 +246,7 @@
 {{#if (eq type "class")}}
   <div class="lyr-field-grid">
     <label>{{localize "LYRIAN.UI.Tier"}} <input type="number" name="system.tier" value="{{system.tier}}" min="1" max="5" /></label>
-    <label>{{localize "LYRIAN.UI.ClassLevel"}} <input type="number" name="system.abilitiesUnlocked" value="{{system.abilitiesUnlocked}}" min="1" max="8" /></label>
+    <label>{{localize "LYRIAN.UI.ClassLevel"}} <input type="number" name="system.abilitiesUnlocked" value="{{system.abilitiesUnlocked}}" min="1" max="8" {{#if item.actor}}{{#unless isGM}}disabled title="{{localize "LYRIAN.Hint.ClassLevelOnSheet"}}"{{/unless}}{{/if}} /></label>
     <label class="lyr-check"><input type="checkbox" name="system.artisan" {{checked system.artisan}} /> {{localize "LYRIAN.UI.ArtisanClass"}}</label>
     <label class="lyr-check"><input type="checkbox" name="system.gathering" {{checked system.gathering}} /> {{localize "LYRIAN.UI.GatheringClass"}}</label>
   </div>

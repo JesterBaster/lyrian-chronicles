@@ -13,7 +13,7 @@ test("the delete list is re-checked against the collection before it is used", (
   // and deleting a class cascades, so an id collected there can be gone by
   // the time the delete runs. deleteEmbeddedDocuments throws on a missing id,
   // and one bad id rejects the whole call, taking update and create with it.
-  assert.match(body, /const removeIds = remove\.map\(\(item\) => item\.id\)\.filter\(\(id\) => this\.items\.has\(id\)\)/);
+  assert.match(body, /const removeIds = remove\.map\(\(item\) => item\.id\)\.filter\(\(id\) => !kept\.has\(id\)\)\s*\.filter\(\(id\) => this\.items\.has\(id\)\)/);
   assert.match(body, /if \(removeIds\.length\) await this\.deleteEmbeddedDocuments\("Item", removeIds\)/);
   assert.doesNotMatch(body, /deleteEmbeddedDocuments\("Item", remove\.map/);
 

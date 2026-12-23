@@ -118,7 +118,7 @@ export function evaluateRequirement(requirement, context = {}) {
   let raceDomain = false;
 
   const masteryLanguage = /\b(mastered|maxed|mastery)\b/i.test(text);
-  const anyClass = /\b(?:any|at least (?:one|1)) class (?:mastered|maxed)\b/i.test(text);
+  const anyClass = /\b(?:any|at least (?:one|1)) (?:class (?:mastered|maxed)|(?:mastered|maxed) class)\b/i.test(text);
   if (anyClass) {
     recognized = true;
     classDomain = true;
@@ -146,10 +146,20 @@ export function evaluateRequirement(requirement, context = {}) {
       ownedClasses.some((entry) => entry.mastered && entry.tier === tier));
   }
 
+  // "Any points in Acolyte": the class at any level.
+  for (const match of text.matchAll(/\bany points in (?:the )?([a-z][a-z' -]*)/gi)) {
+    const wanted = mentioned(classCatalog, match[1])[0];
+    if (!wanted) continue;
+    recognized = true;
+    classDomain = true;
+    addCheck(checks, `class:points:${wanted.key}`, "LYRIAN.Requirement.Check.HaveClass", { class: wanted.name },
+      ownedClasses.some((entry) => entry.key === wanted.key));
+  }
+
   if (masteryLanguage) {
     for (const sentence of text.split(/[.;]/).map((part) => part.trim()).filter(Boolean)) {
       if (!/\b(mastered|maxed)\b/i.test(sentence)) continue;
-      const candidates = mentioned(classCatalog, sentence);
+      const candidates = mentioned(classCatalog, sentence.replace(/\bany points in [a-z' -]+/gi, " "));
       if (!candidates.length) continue;
       recognized = true;
       classDomain = true;
@@ -198,7 +208,10 @@ export function evaluateRequirement(requirement, context = {}) {
   const mentionedRaces = raceMentions.filter((candidate) => !raceMentions.some((other) =>
     other !== candidate && other.aliases.some((specific) => candidate.aliases.some((family) =>
       sideBySide(specific, family)))));
-  const exactRace = mentionedRaces.some((candidate) => candidate.aliases.includes(normalized));
+  // "Human. Ranger mastered." opens with the race and nothing else says so.
+  const opening = key(raceText.split(/[.,;]/)[0]);
+  const exactRace = mentionedRaces.some((candidate) =>
+    candidate.aliases.includes(normalized) || candidate.aliases.includes(opening));
   if ((/\b(?:race|only|must be|be a|be human|be fae|be chimera|be youkai)\b/i.test(text) || exactRace) && mentionedRaces.length) {
     recognized = true;
     raceDomain = true;
@@ -214,9 +227,18 @@ export function evaluateRequirement(requirement, context = {}) {
       const needed = qualifiedBy(candidate);
       return ownedByName(ownedRaces, candidate) && (!needed || ownedByName(ownedBreakthroughs, needed));
     });
-    addCheck(checks, `race:${mentionedRaces.map((entry) => entry.key).join("|")}`,
+    // Of the race, but without the breakthrough the text asks for with it.
+    const unqualified = !matched.length && mentionedRaces.some((candidate) => ownedByName(ownedRaces, candidate));
+    addCheck(checks, `${unqualified ? "race-qualified" : "race"}:${mentionedRaces.map((entry) => entry.key).join("|")}`,
       "LYRIAN.Requirement.Check.BeRace",
       { names: mentionedRaces.map((entry) => entry.name).join(" / ") }, matched.length > 0);
+    // "A human and only a human": no second family.
+    const only = text.match(/\bonly an? ([a-z]+)\b/i);
+    const sole = only ? mentioned(raceCatalog, only[1])[0] : null;
+    if (sole && matched.length && ownedRaces.some((race) => raceCatalog.some((entry) => entry.key === race.key) &&
+        !ownedByName([race], sole))) {
+      addCheck(checks, `race-only:${sole.key}`, "LYRIAN.Requirement.Check.OnlyRace", { name: sole.name }, false);
+    }
     // "Nio, Bullfolk, Bearfolk or Male Oni": the sheet does not record sex, so
     // a character who qualifies only through the qualified race is confirmed
     // by hand rather than let through or refused.
@@ -309,6 +331,12 @@ export function evaluateRequirement(requirement, context = {}) {
     return { status: REQUIREMENT_STATUS.PASS, text, checks, manual };
   }
   if (crossDomainAlternative && failed.length) manual.push("An alternative requirement needs confirmation");
+
+  // "Divine's Chosen breakthrough or be human": two routes, both read, neither
+  // met. Nothing is left for the table to confirm.
+  const noRouteMet = crossDomainAlternative && !passed.length && failed.length === 2 && manual.length === 1 &&
+    !masteryLanguage && (text.match(/\bor\b/gi) ?? []).length === 1 && !/[.;,].*\S/.test(text.replace(/\.\s*$/, ""));
+  if (noRouteMet) return { status: REQUIREMENT_STATUS.FAIL, text, checks, manual: [] };
 
   if (failed.length && !crossDomainAlternative) {
     return { status: REQUIREMENT_STATUS.FAIL, text, checks, manual };

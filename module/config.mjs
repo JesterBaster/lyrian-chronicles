@@ -344,6 +344,7 @@ LYRIAN.progression = {
   startingInterludePoints: 3,
   startingSkillPoints: 10,
   startingClim: 3000,
+  trainExp: 25,
   classCostPerTier: 100,
   abilityCost: 100,
   maxClassLevel: 8

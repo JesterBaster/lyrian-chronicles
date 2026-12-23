@@ -368,6 +368,11 @@ export class LyrianClass extends LyrianItemBase {
     schema.abilitiesUnlocked = int(1, { min: 1, max: 8 });
     schema.keyAbilities = new fields.StringField({ blank: true, initial: "" });
     schema.requirements = new fields.StringField({ blank: true, initial: "" });
+    // EXP in this class the character never paid: a class their race starts
+    // with, or an ability they already knew, which the rulebook refunds.
+    schema.freeExp = int(0, { min: 0 });
+    // Skills and stats picked at levels 3, 5 and 7. See rules/class-passives.mjs.
+    schema.choices = new fields.ObjectField({ required: true, nullable: false, initial: {} });
     schema.artisan = new fields.BooleanField({ initial: false });
     schema.gathering = new fields.BooleanField({ initial: false });
 
@@ -379,7 +384,8 @@ export class LyrianClass extends LyrianItemBase {
     this.unlockCost = this.tier * p.classCostPerTier;
     this.mastered = this.abilitiesUnlocked >= p.maxClassLevel;
     // Level 1 is included in the unlock cost; levels 2–8 are purchases.
-    this.expInvested = this.unlockCost + (this.abilitiesUnlocked - 1) * p.abilityCost;
+    this.expInvested = Math.max(0,
+      this.unlockCost + (this.abilitiesUnlocked - 1) * p.abilityCost - (this.freeExp ?? 0));
     this.nextAbilityCost = this.mastered ? 0 : p.abilityCost;
   }
 }

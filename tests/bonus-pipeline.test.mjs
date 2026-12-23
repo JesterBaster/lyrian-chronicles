@@ -20,7 +20,7 @@ test("race stat bonuses are applied before stats are totalled", () => {
 });
 
 test("race skill bonuses are applied before skills are totalled", () => {
-  const applied = actorModel.indexOf("this.skills[key].bonus += value");
+  const applied = actorModel.indexOf("addPoints(this.skills[key], value)");
   const totalled = actorModel.indexOf("this._prepareSkillTotals()");
   assert.ok(applied > 0 && totalled > 0);
   assert.ok(applied < totalled, "a racial skill grant added after totalling would be ignored");
@@ -38,7 +38,7 @@ test("stat bonuses accumulate rather than overwrite", () => {
   // Two races, or a race plus a GM-entered bonus, must add up.
   assert.match(actorModel, /stats\[key\]\.bonus \+=/);
   assert.match(actorModel, /subStats\[key\]\.bonus \+=/);
-  assert.match(actorModel, /this\.skills\[key\]\.bonus \+=/);
+  assert.match(actorModel, /skill\.bonus \+= value/);
 });
 
 /* Races ------------------------------------------------------------------- */

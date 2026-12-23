@@ -119,5 +119,5 @@ test("passive abilities grant nothing automatically", () => {
   // change Guard. Same boundary as mods and breakthroughs.
   assert.match(sheet, /timing === "passive"/);
   const actorModel = readFileSync("module/data/actor.mjs", "utf8");
-  assert.ok(!/passive/.test(actorModel), "no passive feeds the derived totals");
+  assert.ok(!/timing === "passive"/.test(actorModel), "no passive ability feeds the derived totals");
 });

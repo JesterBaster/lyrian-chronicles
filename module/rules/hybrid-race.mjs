@@ -87,7 +87,7 @@ export function prepareHybridAncestryData(data, { type, primaryRace, faerieFlash
   const system = out.system ??= {};
 
   if (type === "faerieChimera" && primaryRace === "Fae") {
-    system.grantedProficiencies = "You gain the special dialect of your Chimera subrace.";
+    system.grantedProficiencies = "You gain the special dialect of your sub-race.";
   }
 
   if (type === "faerieChimera" && primaryRace === "Chimera" && out.name === "High Fae") {
