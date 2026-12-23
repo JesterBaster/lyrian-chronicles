@@ -83,3 +83,31 @@ export function pendingDualWieldWeaponId({
   if (openerId === offHandId) return mainHandId;
   return "";
 }
+
+/**
+ * The two "hands" the rule looks at, from an actor's prepared equipment.
+ * A Twinblade's Twin Strike is "as if you were wielding two weapons", so it is
+ * its own partner.
+ */
+export function dualWieldHands(equipment = {}) {
+  const mainHandId = equipment.mainHand?.id ?? "";
+  if (equipment.twinStrike) return { mainHandId, offHandId: mainHandId, dualWielding: true };
+  return {
+    mainHandId,
+    offHandId: equipment.offHand?.id ?? "",
+    dualWielding: Boolean(equipment.dualWielding)
+  };
+}
+
+/** AP a run of attacks with one weapon doesn't owe: its free off-hand swing. */
+export function dualWieldApSaved({ attacks = [], weaponId = "", equipment = {}, turn = {}, lightAp = 1 } = {}) {
+  const hands = dualWieldHands(equipment);
+  let state = { openerId: turn.dualWieldOpenerId ?? "", used: Boolean(turn.dualWieldUsed) };
+  let saved = 0;
+  for (const attackType of attacks) {
+    const next = dualWieldFollowUp({ attackType, weaponId, ...hands, ...state });
+    if (next.free) saved += lightAp;
+    state = { openerId: next.openerId, used: next.used };
+  }
+  return saved;
+}

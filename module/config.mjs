@@ -257,6 +257,9 @@ LYRIAN.weaponGroups = {
   whip: { label: "LYRIAN.Weapon.Whip", property: "LYRIAN.WeaponProp.WhipCrack", specialized: true, hands: ["one"], rangeBonus: 5 },
   gauntlet: { label: "LYRIAN.Weapon.Gauntlet", property: "LYRIAN.WeaponProp.UnarmedCombat", specialized: true, hands: ["one"] },
 
+  cannon: { label: "LYRIAN.Weapon.Cannon", property: "LYRIAN.WeaponProp.Cannon", ranged: true, specialized: true, hands: ["two"], range: { two: 240 } },
+  chainsaw: { label: "LYRIAN.Weapon.Chainsaw", property: "LYRIAN.WeaponProp.LetItRip", specialized: true, hands: ["two"] },
+
   wand: { label: "LYRIAN.Weapon.Wand", property: "LYRIAN.WeaponProp.MagicBlast", ranged: true, channeling: true },
   staff: { label: "LYRIAN.Weapon.Staff", property: "LYRIAN.WeaponProp.StaffPush", channeling: true },
 
@@ -344,6 +347,7 @@ LYRIAN.progression = {
   startingInterludePoints: 3,
   startingSkillPoints: 10,
   startingClim: 3000,
+  trainExp: 25,
   classCostPerTier: 100,
   abilityCost: 100,
   maxClassLevel: 8

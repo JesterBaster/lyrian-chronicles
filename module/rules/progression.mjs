@@ -96,6 +96,12 @@ export function normalizeClassLevel(value) {
   return Math.max(1, Math.min(8, Number(value) || 1));
 }
 
+/** The EXP a class costs in all, up to and including a level. */
+export function classExpCost(system = {}, level = 1) {
+  const p = LYRIAN.progression;
+  return Math.max(1, Number(system.tier) || 1) * p.classCostPerTier + (normalizeClassLevel(level) - 1) * p.abilityCost;
+}
+
 export function classFeatureGrants(classSystem, level = 1) {
   const relationships = classSystem?.relationships ?? {};
   const stableIds = [

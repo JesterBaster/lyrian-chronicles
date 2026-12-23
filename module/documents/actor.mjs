@@ -1,4 +1,6 @@
-import { abilitiesLostToBreakthroughs, breakthroughAbilityGrants } from "../rules/breakthrough-effects.mjs";
+import { houseAbilityIds, houseStartingClass, startingClasses } from "../rules/race-traits.mjs";
+import { dualWieldApSaved } from "../rules/dual-wield.mjs";
+import { abilitiesLostToBreakthroughs, breakthroughAbilityGrants, mixedHouse } from "../rules/breakthrough-effects.mjs";
 import { LYRIAN } from "../config.mjs";
 import { parseMonsterAttackProfile } from "../rules/monster-attack.mjs";
 import { isCriticalHit } from "../rules/ability-attack.mjs";
@@ -15,6 +17,7 @@ import {
   positiveInteger
 } from "../rules/numeric-input.mjs";
 import {
+  classExpCost,
   classFeatureGrants,
   creationClim,
   featureSourceKey,
@@ -126,7 +129,6 @@ export class LyrianActor extends Actor {
     // The Skybound hold is about spending EXP here, and an import spends none.
     const imported = options?.lyrianCharacterImport;
     const baseline = imported ? importCapBaseline(changes, imported) : this.system;
-
     // Covers every route EXP is spent by, including a GM typing it in.
     const held = imported ? null : skyboundTrialViolation(this.system, changes);
     if (held) {
@@ -136,7 +138,14 @@ export class LyrianActor extends Actor {
       return this.#refuseUpdate();
     }
 
-    const violations = skillCapViolations(baseline, changes);
+    // The creation wizard is about to replace the race, so it says how many
+    // points each skill is given once it is done.
+    const granted = options?.lyrianSkillPoints;
+    const violations = skillCapViolations(!granted ? baseline : {
+      ...baseline,
+      skills: Object.fromEntries(Object.entries(baseline.skills ?? {})
+        .map(([key, skill]) => [key, { ...skill, points: granted[key] ?? 0 }]))
+    }, changes);
     if (!violations.length) return allowed;
 
     const gmOverride = Boolean(user?.isGM && options?.lyrianAllowSkillCapOverride);
@@ -266,8 +275,10 @@ export class LyrianActor extends Actor {
     const lost = abilitiesLostToBreakthroughs(this.items);
     for (const race of races) {
       const relationships = race.system.relationships ?? {};
+      const houses = houseAbilityIds(race.system);
       for (const stableId of [...(relationships.abilities ?? []), ...(relationships.traits ?? [])]) {
-        if (lost.has(stableId)) continue;
+        // A Demon's list names every house; the chosen one is added below.
+        if (lost.has(stableId) || houses.has(stableId)) continue;
         addExpected(race, { stableId, role: "Racial Trait", requiredLevel: 0 }, "race");
       }
       const variant = race.system.variants?.find(
@@ -291,7 +302,7 @@ export class LyrianActor extends Actor {
     // Last, so a breakthrough never adds a second copy of an ability the
     // character's race, class or another breakthrough already gives.
     for (const breakthrough of this.items.filter((item) => item.type === "breakthrough")) {
-      for (const { stableId, uuid } of breakthroughAbilityGrants(breakthrough)) {
+      for (const { stableId, uuid } of breakthroughAbilityGrants(breakthrough, this.items)) {
         if ([...expected.values()].some((grant) => grant.stableId === stableId)) continue;
         expected.set(featureSourceKey({ sourceItemId: breakthrough.id, stableId }), {
           stableId,
@@ -313,23 +324,35 @@ export class LyrianActor extends Actor {
 
     const create = [];
     const update = [];
+    const released = [];
+    const moved = new Set();
     for (const [key, grant] of expected) {
       if (generatedByKey.has(key)) continue;
 
-      const owned = this.items.find(
+      // A hand-added ability taken over by a source that has gone (a race the
+      // wizard replaced) passes to the new one instead of gaining a twin.
+      const orphan = generated.find((item) => {
+        const source = item.getFlag("lyrian-chronicles", "featureSource");
+        return source?.adopted && source.stableId === grant.stableId && !moved.has(item.id) &&
+          !duplicateIds.has(item.id) && !expected.has(featureSourceKey(source));
+      });
+      if (orphan) moved.add(orphan.id);
+      const owned = orphan ?? this.items.find(
         (item) => item.type === "ability" && item.system.stableId === grant.stableId &&
           !item.getFlag("lyrian-chronicles", "featureSource")
       );
       // Added by hand, so it stays the player's: taking it over would delete
       // it along with a breakthrough that was refused or changed.
-      if (owned && grant.kind === "breakthrough") continue;
+      if (owned && !orphan && grant.kind === "breakthrough") continue;
       const featureSource = {
         kind: grant.kind,
         sourceItemId: grant.sourceItemId,
         sourceName: grant.sourceName,
         stableId: grant.stableId,
         requiredLevel: grant.requiredLevel,
-        role: grant.role
+        role: grant.role,
+        // Was on the sheet before this source: it stays when the source goes.
+        ...(owned ? { adopted: true } : {})
       };
       if (owned) {
         update.push({
@@ -351,6 +374,7 @@ export class LyrianActor extends Actor {
 
     const remove = generated.filter((item) => {
       const source = item.getFlag("lyrian-chronicles", "featureSource");
+      if (moved.has(item.id)) return false;
       return duplicateIds.has(item.id) || !expected.has(featureSourceKey(source));
     });
     // Re-checked against the collection rather than trusted from the scan
@@ -358,7 +382,13 @@ export class LyrianActor extends Actor {
     // deleting a class cascades, so a feature listed here may already be gone.
     // deleteEmbeddedDocuments throws on an id it cannot find, and one missing
     // id rejects the whole call — taking the update and create passes with it.
-    const removeIds = remove.map((item) => item.id).filter((id) => this.items.has(id));
+    for (const item of remove) {
+      if (!duplicateIds.has(item.id) && this.items.has(item.id)
+        && item.getFlag("lyrian-chronicles", "featureSource")?.adopted) released.push(item);
+    }
+    for (const item of released) await item.unsetFlag("lyrian-chronicles", "featureSource");
+    const kept = new Set(released.map((item) => item.id));
+    const removeIds = remove.map((item) => item.id).filter((id) => !kept.has(id)).filter((id) => this.items.has(id));
     if (removeIds.length) await this.deleteEmbeddedDocuments("Item", removeIds);
     if (update.length) await this.updateEmbeddedDocuments("Item", update);
     if (create.length) await this.createEmbeddedDocuments("Item", create);
@@ -373,12 +403,51 @@ export class LyrianActor extends Actor {
       race: hybrid?.displayName ?? primary?.name ?? "",
       subrace: ancestry?.name ?? variant?.name ?? ""
     };
+    // A race typed by hand, with no Race item behind it, is left alone.
+    if (!races.length) return;
     if (this.system.details.race !== details.race || this.system.details.subrace !== details.subrace) {
       await this.update({
         "system.details.race": details.race,
         "system.details.subrace": details.subrace
       });
     }
+  }
+
+  /**
+   * Add the classes a race starts with ("You start with the Miner class
+   * unlocked and at level 1"), free, unless the character has them.
+   * @param {object} [options]
+   * @param {boolean} [options.creationPick]  Mark them as the wizard's.
+   * @returns {Promise<string[]>} Names of the classes added.
+   */
+  async grantStartingClasses({ creationPick = false } = {}) {
+    const wanted = startingClasses(this.items.filter((item) => item.type === "race"));
+    for (const item of this.items) {
+      const extra = houseStartingClass(mixedHouse(item, this.items));
+      if (extra) wanted.push(extra);
+    }
+    const missing = wanted.filter(({ stableId }) =>
+      !this.items.some((item) => item.type === "class" && item.system.stableId === stableId));
+    if (!missing.length) return [];
+    const pack = game.packs.get("lyrian-chronicles.classes");
+    const index = await pack?.getIndex({ fields: ["system.stableId"] }) ?? [];
+    const data = [];
+    for (const { stableId, level } of missing) {
+      const entry = [...index].find((candidate) => candidate.system?.stableId === stableId);
+      const source = entry ? await pack.getDocument(entry._id) : null;
+      if (!source) continue;
+      const item = source.toObject();
+      delete item._id;
+      item.system.abilitiesUnlocked = level;
+      item.system.freeExp = classExpCost(item.system, level);
+      item.flags ??= {};
+      item.flags["lyrian-chronicles"] = {
+        ...item.flags["lyrian-chronicles"], racialClass: level, ...(creationPick ? { creationPick: true } : {})
+      };
+      data.push(item);
+    }
+    if (data.length) await this.createEmbeddedDocuments("Item", data);
+    return data.map((item) => item.name);
   }
 
   /* -------------------------------------------- */
@@ -1174,7 +1243,14 @@ export class LyrianActor extends Actor {
   }
 
   async _rollMultiAttack(plan, weapon, free) {
-    const cost = multiAttackCost(plan, LYRIAN.attackTypes);
+    const attacks = expandAttackPlan(plan);
+    const cost = multiAttackCost(plan, LYRIAN.attackTypes) - (weapon && !free ? dualWieldApSaved({
+      attacks,
+      weaponId: weapon.id,
+      equipment: this.system.equipment,
+      turn: this.system.turn,
+      lightAp: LYRIAN.attackTypes.light.ap
+    }) : 0);
     // Charged once, so the sequence either happens or costs nothing.
     if (!free && cost > 0) {
       const paid = await this.spendResources({ ap: cost });
@@ -1182,9 +1258,9 @@ export class LyrianActor extends Actor {
     }
 
     const results = [];
-    for (const attackType of expandAttackPlan(plan)) {
+    for (const attackType of attacks) {
       const result = weapon
-        ? await weapon._rollWeaponAttack(attackType, { free: true })
+        ? await weapon._rollWeaponAttack(attackType, { free: true, prepaid: !free })
         : await this._rollUniversalAttack(attackType, { free: true });
       results.push(result ?? null);
     }
@@ -1556,7 +1632,8 @@ export class LyrianActor extends Actor {
       coverGuard = 0
     } = options;
     const s = this.system;
-    const normalizedAmount = positiveInteger(amount);
+    // A formula with a division in it rolls a fraction; round down.
+    const normalizedAmount = positiveInteger(Math.floor(Number(amount)));
     if (!normalizedAmount) {
       return { applied: 0, guardUsed: 0, hp: s.hp.value };
     }
@@ -1643,7 +1720,8 @@ export class LyrianActor extends Actor {
     if (!mortal && !downed) return;
 
     // Grunts die outright; everyone else goes down.
-    if (downed && (this.type === "npc" || this.type === "monster") && this.system.diesWhenDropped) {
+    if ((this.type === "npc" || this.type === "monster") && this.system.diesWhenDropped) {
+      if (!downed) return;
       await this.toggleStatusEffect("dead", { active: true, overlay: true });
       return;
     }
@@ -1895,6 +1973,13 @@ export class LyrianActor extends Actor {
     return { item, cost, remaining: quantity - 1 };
   }
 
+  /** The Train interlude action: "You gain 25 exp." */
+  async train() {
+    if (!(await this.spendInterludePoints(1, game.i18n.localize("LYRIAN.Action.Train")))) return false;
+    await this.update({ "system.exp.total": (Number(this.system.exp.total) || 0) + LYRIAN.progression.trainExp });
+    return true;
+  }
+
   /**
    * The Recover interlude action: clears one injury.
    * @param {string} [injuryId]  Defaults to the first injury carried.
@@ -1930,9 +2015,10 @@ export class LyrianActor extends Actor {
     // Resting fills HP and mana; it never takes away an overheal or overcharge.
     await this.update({
       "system.hp.value": Math.max(this.system.hp.value, this.system.hp.max),
-      "system.hp.temp": tempHp,
+      // "Only the higher number will take effect."
+      "system.hp.temp": Math.max(Number(this.system.hp.temp) || 0, tempHp),
       "system.mana.value": Math.max(this.system.mana.value, this.system.mana.max),
-      "system.mana.temp": tempMana
+      "system.mana.temp": Math.max(Number(this.system.mana.temp) || 0, tempMana)
     });
 
     await this.toggleStatusEffect("downed", { active: false });

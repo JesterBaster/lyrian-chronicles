@@ -99,7 +99,7 @@ test("Flo materials preserve numeric units without treating named pieces as gene
 });
 
 test("unknown official weapons remain equippable as improvised weapons", () => {
-  const result = convertOfficialEquipment(official("Prototype Cannon", "Specialized Weapon"));
+  const result = convertOfficialEquipment(official("Prototype Device", "Specialized Weapon"));
   assert.equal(result.type, "weapon");
   assert.equal(result.system.group, "improvised");
   assert.equal(result.system.proficient, true);

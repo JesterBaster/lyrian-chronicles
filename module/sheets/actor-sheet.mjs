@@ -1,3 +1,5 @@
+import { requiredProficiency } from "../rules/equipment-import.mjs";
+import { classLevelText, classPassiveRows } from "../rules/class-passives.mjs";
 import { breakthroughChoiceSlots, breakthroughNeedsChoice } from "../rules/breakthrough-effects.mjs";
 import { LYRIAN } from "../config.mjs";
 import { adjustResourcePool } from "../rules/resource-utils.mjs";
@@ -11,6 +13,8 @@ import {
   proficiencyKey
 } from "../rules/proficiencies.mjs";
 import {
+  classExpCost,
+  classFeatureGrants,
   normalizeClassLevel,
   raceAncestryRequirement,
   repeatedBreakthroughCost,
@@ -56,7 +60,7 @@ const READONLY_ALLOWED = '[data-action="tab"], [data-action="editItem"]';
 import { parseMonsterAttackProfile } from "../rules/monster-attack.mjs";
 import { collapseKey } from "../rules/collapsible.mjs";
 import { weaponsDisplacedBy } from "../rules/weapon-slots.mjs";
-import { pendingDualWieldWeaponId } from "../rules/dual-wield.mjs";
+import { dualWieldHands, pendingDualWieldWeaponId } from "../rules/dual-wield.mjs";
 import { damageTypeChoices } from "../rules/damage-types.mjs";
 import { craftActionOptions, craftStatus } from "../rules/crafting-session.mjs";
 import { queueDocumentWrite } from "../rules/action-transactions.mjs";
@@ -131,6 +135,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       takeRest: LyrianActorSheet.#onTakeRest,
       recoverInjury: LyrianActorSheet.#onRecoverInjury,
       spendExpPrompt: LyrianActorSheet.#onSpendExp,
+      train: LyrianActorSheet.#onTrain,
       openCharacterCreation: LyrianActorSheet.#onOpenCharacterCreation,
       exportCharacter: LyrianActorSheet.#onExportCharacter,
       importCharacter: LyrianActorSheet.#onImportCharacter,
@@ -594,9 +599,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // The off-hand light attack that is currently free, so the button can say
     // 0 AP rather than leaving the player to spend AP finding out.
     const freeWeaponId = pendingDualWieldWeaponId({
-      mainHandId: context.system.equipment?.mainHand?.id ?? "",
-      offHandId: context.system.equipment?.offHand?.id ?? "",
-      dualWielding: context.dualWielding,
+      ...dualWieldHands(context.system.equipment),
       openerId: context.system.turn?.dualWieldOpenerId ?? "",
       used: Boolean(context.system.turn?.dualWieldUsed)
     });
@@ -673,6 +676,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       needsChoice: breakthroughNeedsChoice(item),
       needsProficiency: proficiencyTrainings.has(item.name)
     }));
+    context.classRows = buckets.classes.map((item) => ({ item, passives: classPassiveRows(item) }));
     context.racialTraits = granted.filter(
       (item) => item.getFlag("lyrian-chronicles", "featureSource")?.kind === "race"
     ).map(featureView);
@@ -862,6 +866,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const values = Array.from({ length: Number(choiceCount) || 1 }, (_, index) => saved[index] ?? "");
         values[Number(choiceIndex) || 0] = value;
         await item.update({ [`system.choices.${choiceKey}`]: values });
+        // A second Demon house can come with a class.
+        if (choiceKey === "house" && value) await this.#announceStartingClasses();
       });
     });
 
@@ -967,6 +973,12 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // the sort hands back the siblings it moved, not a new item.
     if (item.parent === this.document) return super._onDropItem(event, item);
 
+    // A keyword is reference text with no place on a sheet.
+    if (item.type === "keyword") {
+      ui.notifications.warn(game.i18n.format("LYRIAN.Warn.NotForSheet", { name: item.name }));
+      return null;
+    }
+
     // A monster has no class, breakthrough or race: those would be stored but
     // shown nowhere, and a race would quietly change its stats.
     if (this.document.type !== "character" && ["class", "breakthrough", "race"].includes(item.type)) {
@@ -985,6 +997,11 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (this.document.type !== "character" && ["weapon", "armor"].includes(owned.type)
       && owned.system.proficient === false) {
       await owned.update({ "system.proficient": true });
+    }
+    // Taken from somebody else's sheet, whose training doesn't come with it.
+    if (this.document.type === "character" && item.actor && owned.system.proficient !== false
+      && requiredProficiency(owned)) {
+      await owned.update({ "system.proficient": false });
     }
 
     // A Mod that lands in the inventory as stock keeps its own type. Converting
@@ -1045,7 +1062,15 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         await owned.delete();
         return null;
       }
-      const exp = Number(owned.system.unlockCost ?? owned.system.tier * LYRIAN.progression.classCostPerTier);
+      // A class starts at level 1, whatever level the dropped copy was at.
+      if (owned.system.abilitiesUnlocked > 1 || owned.system.freeExp) {
+        await owned.update({ "system.abilitiesUnlocked": 1, "system.freeExp": 0 });
+      }
+      const unlockExp = Number(owned.system.unlockCost ?? owned.system.tier * LYRIAN.progression.classCostPerTier);
+      // "If you would get a duplicate ability by spending EXP in a class, the
+      // EXP spent is refunded. This applies even when learning a new class."
+      const known = this.#knownGrant(owned, 1);
+      const exp = known ? 0 : unlockExp;
       if (this.document.system.exp.available < exp || this.document.system.interlude.points < 1) {
         await owned.delete();
         ui.notifications.warn(game.i18n.format("LYRIAN.Progression.UnlockCost", {
@@ -1065,7 +1090,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       }
       const confirmed = await foundry.applications.api.DialogV2.confirm({
         window: { title: game.i18n.format("LYRIAN.Progression.UnlockTitle", { name: owned.name }) },
-        content: `<p>${game.i18n.format("LYRIAN.Progression.UnlockPrompt", { exp })}</p>`
+        content: `<p>${game.i18n.format("LYRIAN.Progression.UnlockPrompt", { exp })}</p>${
+          known ? `<p>${game.i18n.format("LYRIAN.Progression.Refunded", { ability: foundry.utils.escapeHTML(known) })}</p>` : ""}`
       });
       if (!confirmed) {
         await owned.delete();
@@ -1077,6 +1103,9 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (!paid) {
         await owned.delete();
         return null;
+      }
+      if (known) {
+        await owned.update({ "system.freeExp": unlockExp, "flags.lyrian-chronicles.refundedLevels": [1] });
       }
       await this.document.update({
         "system.interlude.points": this.document.system.interlude.points - 1
@@ -1163,6 +1192,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       }
       await this._promptRaceSkillAllocation(owned);
       await this.document.syncProgressionFeatures();
+      await this.#announceStartingClasses();
       return result;
     }
 
@@ -1228,7 +1258,16 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
 
     await this.document.syncProgressionFeatures();
+    await this.#announceStartingClasses();
     return result;
+  }
+
+  /** Give a new race's free classes and say so. */
+  async #announceStartingClasses() {
+    const names = await this.document.grantStartingClasses();
+    if (!names.length) return;
+    ui.notifications.info(game.i18n.format("LYRIAN.Race.StartingClass", { classes: names.join(", ") }));
+    await this.document.syncProgressionFeatures();
   }
 
   /**
@@ -1735,6 +1774,26 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   #adjustingClass = new Set();
 
+  /** The name of the ability a class level teaches, if the character has it already. */
+  #knownGrant(item, level) {
+    const grant = classFeatureGrants(item.system, level).find((entry) => entry.requiredLevel === level);
+    if (!grant) return "";
+    return this.document.items.find((owned) => owned.type === "ability" &&
+      owned.system.stableId === grant.stableId &&
+      // One they had before is still known once the class has taken it over.
+      (owned.getFlag("lyrian-chronicles", "featureSource")?.adopted ||
+        owned.getFlag("lyrian-chronicles", "featureSource")?.sourceItemId !== item.id))?.name ?? "";
+  }
+
+  /** What the next class level gives, for the prompt that charges for it. */
+  #levelPreview(item, level) {
+    const grant = classFeatureGrants(item.system, level).find((entry) => entry.requiredLevel === level);
+    const text = grant
+      ? item.system.relationships?._links?.find((link) => link.stableId === grant.stableId)?.name
+      : classLevelText(item.system, level);
+    return text ? `<p><strong>${foundry.utils.escapeHTML(text)}</strong></p>` : "";
+  }
+
   async #adjustClassLevel(item, target) {
     const delta = Number(target.dataset.delta ?? 0);
     const before = item.system.abilitiesUnlocked;
@@ -1749,7 +1808,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       });
       if (!confirmed) return;
     } else {
-      const exp = LYRIAN.progression.abilityCost;
+      const known = this.#knownGrant(item, level);
+      const exp = known ? 0 : LYRIAN.progression.abilityCost;
       if (this.document.system.exp.available < exp) {
         return ui.notifications.warn(game.i18n.format("LYRIAN.Warn.NeedsExp", {
           name: this.document.name,
@@ -1758,16 +1818,34 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       }
       const confirmed = await foundry.applications.api.DialogV2.confirm({
         window: { title: game.i18n.format("LYRIAN.Progression.AdvanceTitle", { name: item.name }) },
-        content: `<p>${game.i18n.format("LYRIAN.Progression.AdvancePrompt", { exp })}</p>`
+        content: `<p>${game.i18n.format("LYRIAN.Progression.AdvancePrompt", { exp, level })}</p>${this.#levelPreview(item, level)}${
+          known ? `<p>${game.i18n.format("LYRIAN.Progression.Refunded", { ability: foundry.utils.escapeHTML(known) })}</p>` : ""}`
       });
       if (!confirmed || item.system.abilitiesUnlocked !== before) return;
-      const paid = await this.document.spendExp(exp, game.i18n.format("LYRIAN.Progression.ClassLevel", {
+      const paid = exp === 0 || await this.document.spendExp(exp, game.i18n.format("LYRIAN.Progression.ClassLevel", {
         name: item.name,
         level
       }));
       if (!paid) return;
+      if (known) {
+        await item.update({
+          "system.freeExp": (item.system.freeExp ?? 0) + LYRIAN.progression.abilityCost,
+          "flags.lyrian-chronicles.refundedLevels": [
+            ...item.getFlag("lyrian-chronicles", "refundedLevels") ?? [], level
+          ]
+        });
+      }
     }
-    await item.update({ "system.abilitiesUnlocked": level });
+    const change = { "system.abilitiesUnlocked": level };
+    if (delta < 0 && item.system.freeExp) {
+      // The level that goes takes its own refund with it, and what is free can
+      // never be more than what is left costs.
+      const refunded = item.getFlag("lyrian-chronicles", "refundedLevels") ?? [];
+      const free = item.system.freeExp - (refunded.includes(before) ? LYRIAN.progression.abilityCost : 0);
+      change["system.freeExp"] = Math.max(0, Math.min(free, classExpCost(item.system, level)));
+      change["flags.lyrian-chronicles.refundedLevels"] = refunded.filter((entry) => entry !== before);
+    }
+    await item.update(change);
     await this.document.syncProgressionFeatures();
   }
 
@@ -2270,7 +2348,18 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async #onRecoverInjury(event, target) {
-    const id = target.closest("[data-item-id]")?.dataset.itemId;
+    let id = target.closest("[data-item-id]")?.dataset.itemId;
+    const injuries = this.document.items.filter((item) => item.type === "injury" && !item.system.suppressed);
+    if (!id && injuries.length > 1) {
+      const options = injuries.map((item) =>
+        `<option value="${item.id}">${foundry.utils.escapeHTML(item.name)}</option>`).join("");
+      id = await foundry.applications.api.DialogV2.prompt({
+        window: { title: game.i18n.localize("LYRIAN.Action.Recover") },
+        content: `<label>${game.i18n.localize("LYRIAN.Interlude.WhichInjury")} <select name="injury">${options}</select></label>`,
+        ok: { callback: (dialogEvent, button) => button.form.elements.injury.value }
+      }).catch(() => null);
+      if (!id) return;
+    }
     await this.document.recoverInjury(id);
   }
 
@@ -2381,6 +2470,14 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       }));
     }
     return game.lyrian.runCharacterCreation(this.document);
+  }
+
+  static async #onTrain() {
+    const confirmed = await foundry.applications.api.DialogV2.confirm({
+      window: { title: game.i18n.localize("LYRIAN.Action.Train") },
+      content: `<p>${game.i18n.format("LYRIAN.Interlude.TrainPrompt", { exp: LYRIAN.progression.trainExp })}</p>`
+    });
+    if (confirmed) await this.document.train();
   }
 
   static async #onSpendExp() {

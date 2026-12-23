@@ -82,7 +82,7 @@ test("the sequence holds one lock and takes none per swing", () => {
   // The per-attack entry points take the same lock, so calling them here would
   // refuse every swing after the first.
   assert.ok(!/rollAttack\(/.test(body), "must not call the locked weapon entry point");
-  assert.match(body, /weapon\._rollWeaponAttack\(attackType, \{ free: true \}\)/);
+  assert.match(body, /weapon\._rollWeaponAttack\(attackType, \{ free: true, prepaid: !free \}\)/);
   assert.match(body, /this\._rollUniversalAttack\(attackType, \{ free: true \}\)/);
 });
 

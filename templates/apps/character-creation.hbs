@@ -6,6 +6,7 @@
               data-action="goStep" data-step="{{step.id}}" {{#if step.active}}aria-current="step"{{/if}}>
         <span class="lyr-step-btn__mark" aria-hidden="true">{{#if step.over}}!{{else if step.complete}}✓{{else if step.count}}{{step.count}}{{/if}}</span>
         {{localize step.label}}
+        {{#if step.over}}<span class="lyr-sr-only">{{localize "LYRIAN.Creation.StepOver"}}</span>{{else if step.complete}}<span class="lyr-sr-only">{{localize "LYRIAN.Creation.Complete"}}</span>{{/if}}
       </button>
     {{/each}}
   </nav>
@@ -172,6 +173,8 @@
       <div class="lyr-choice-summary">
         <p><strong>{{localize "LYRIAN.Creation.YourClasses"}}:</strong>
           {{#if classPicks.length}}{{localize "LYRIAN.Creation.ClassSpend" spent=classCost left=classExpLeft}}{{else}}{{localize "LYRIAN.Creation.NoClassYet"}}{{/if}}</p>
+        <p>{{localize "LYRIAN.Creation.InterludeLeft" left=interludeLeft}}</p>
+        {{#each racialClasses as |cls|}}<p class="lyr-ok">{{localize "LYRIAN.Creation.RacialClass" name=cls.name level=cls.level}}</p>{{/each}}
         {{#if classPicks.length}}
           <div class="lyr-chosen-strip">
             {{#each classPicks as |cls|}}
@@ -187,7 +190,7 @@
         <input type="search" class="lyr-search" data-search-list="classes"
                placeholder="{{localize "LYRIAN.Creation.SearchClasses"}}"
                aria-label="{{localize "LYRIAN.Creation.SearchClasses"}}" />
-        <div class="lyr-chip-row" role="group">
+        <div class="lyr-chip-row" role="group" aria-label="{{localize "LYRIAN.Creation.FilterLabel"}}">
           <button type="button" class="lyr-chip" data-filter-list="classes" data-filter-key="show" data-filter-value="all">{{localize "LYRIAN.Creation.Filter.all"}}</button>
           <button type="button" class="lyr-chip" data-filter-list="classes" data-filter-key="show" data-filter-value="affordable">{{localize "LYRIAN.Creation.Filter.available"}}</button>
           <button type="button" class="lyr-chip" data-filter-list="classes" data-filter-key="show" data-filter-value="selected">{{localize "LYRIAN.Creation.Filter.selected"}}</button>
@@ -225,6 +228,7 @@
                         {{cls.name}}
                         {{#if cls.selected}}<span class="lyr-tag is-gold">{{localize "LYRIAN.Creation.Chosen"}}</span>{{/if}}
                         {{#if cls.unlocked}}{{#unless cls.selected}}<span class="lyr-tag is-ok">{{localize "LYRIAN.Creation.Unlocked"}}</span>{{/unless}}{{/if}}
+                        {{#if cls.racial}}<span class="lyr-tag is-ok">{{localize "LYRIAN.Creation.WithYourRace"}}</span>{{/if}}
                         {{#if cls.barred}}<span class="lyr-tag is-warn">{{localize "LYRIAN.Creation.Mirane.Barred"}}</span>{{/if}}
                         {{#if cls.manual}}<span class="lyr-tag">{{localize "LYRIAN.Creation.CheckWithGm"}}</span>{{/if}}
                       </div>
@@ -232,7 +236,7 @@
                       {{#if cls.requirements}}<div class="lyr-row__req">{{localize "LYRIAN.Creation.Requires"}}: {{cls.requirements}}</div>{{/if}}
                       {{#each cls.blockers as |text|}}<div class="lyr-row__blocker">{{localize "LYRIAN.Creation.NeedsFirst" requirement=text}}</div>{{/each}}
                       {{#each cls.warnings as |text|}}<div class="lyr-row__blocker is-soft">{{localize "LYRIAN.Creation.NeedsLater" requirement=text}}</div>{{/each}}
-                      {{#unless cls.affordable}}<div class="lyr-row__blocker is-soft">{{localize "LYRIAN.Creation.CannotAfford"}}</div>{{/unless}}
+                      {{#unless cls.affordable}}<div class="lyr-row__blocker is-soft">{{#if cls.noInterlude}}{{localize "LYRIAN.Creation.NoInterlude"}}{{else}}{{localize "LYRIAN.Creation.CannotAfford"}}{{/if}}</div>{{/unless}}
                       <details class="lyr-row__more" data-detail-key="class-about-{{cls.id}}">
                         <summary>{{localize "LYRIAN.Creation.AboutClass"}}</summary>
                         <dl class="lyr-facts">
@@ -306,7 +310,7 @@
         <input type="search" class="lyr-search" data-search-list="breakthroughs"
                placeholder="{{localize "LYRIAN.Creation.SearchBreakthroughs"}}"
                aria-label="{{localize "LYRIAN.Creation.SearchBreakthroughs"}}" />
-        <div class="lyr-chip-row" role="group">
+        <div class="lyr-chip-row" role="group" aria-label="{{localize "LYRIAN.Creation.FilterLabel"}}">
           {{#each (array "all" "affordable" "selected") as |value|}}
             <button type="button" class="lyr-chip" data-filter-list="breakthroughs" data-filter-key="show" data-filter-value="{{value}}">{{localize (concat "LYRIAN.Creation.Filter." value)}}</button>
           {{/each}}
@@ -441,6 +445,29 @@
         {{/each}}
       </div>
 
+      <h3 class="lyr-subheading">{{localize "LYRIAN.Creation.ExpertiseTitle"}}</h3>
+      <p class="lyr-note">{{localize "LYRIAN.Creation.ExpertiseHow"}}</p>
+      {{#each expertises as |entry|}}
+        <div class="lyr-skill-buy__row is-picked">
+          <span class="lyr-skill-buy__name">{{entry.skillLabel}} ({{entry.name}})</span>
+          <span class="lyr-skill-buy__stat">+{{entry.ranks}}</span>
+          <button type="button" class="lyr-step" data-action="adjustExpertise" data-index="{{@index}}" data-delta="-1"
+                  aria-label="{{localize "LYRIAN.Creation.LowerSkill" skill=entry.name}}">&minus;</button>
+          <span class="lyr-skill-buy__rank">{{entry.points}}</span>
+          <button type="button" class="lyr-step" data-action="adjustExpertise" data-index="{{@index}}" data-delta="1"
+                  aria-label="{{localize "LYRIAN.Creation.RaiseSkill" skill=entry.name}}" {{#unless entry.canRaise}}disabled{{/unless}}>+</button>
+        </div>
+      {{/each}}
+      <div class="lyr-expertise-add">
+        <select id="lyr-cc-expertise-skill" name="newExpertise.skill" aria-label="{{localize "LYRIAN.Breakthrough.ChooseSkill"}}">
+          <option value="">{{localize "LYRIAN.Breakthrough.ChooseSkill"}}</option>
+          {{#each skills as |skill|}}<option value="{{skill.key}}" {{#if (eq skill.key ../state.newExpertise.skill)}}selected{{/if}}>{{skill.label}}</option>{{/each}}
+        </select>
+        <input type="text" id="lyr-cc-expertise-name" name="newExpertise.name" value="{{state.newExpertise.name}}"
+               placeholder="{{localize "LYRIAN.Creation.ExpertiseName"}}" aria-label="{{localize "LYRIAN.Creation.ExpertiseName"}}" />
+        <button type="button" class="lyr-row__btn" data-action="addExpertise" {{#unless canAddExpertise}}disabled{{/unless}}>{{localize "LYRIAN.Creation.Add"}}</button>
+      </div>
+
       {{#each raceSkillPools as |pool|}}
         <h3 class="lyr-subheading">{{localize "LYRIAN.Creation.RaceSkillBonus" race=pool.race.name}}</h3>
         <p class="lyr-note">{{localize "LYRIAN.Creation.AllocateRaceSkills" points=pool.points}} {{localize "LYRIAN.UI.Remaining"}}: <strong class="lyr-budget">{{pool.remaining}}</strong></p>
@@ -489,13 +516,13 @@
         <input type="search" class="lyr-search" data-search-list="equipment"
                placeholder="{{localize "LYRIAN.Creation.SearchEquipment"}}"
                aria-label="{{localize "LYRIAN.Creation.SearchEquipment"}}" />
-        <div class="lyr-chip-row" role="group">
+        <div class="lyr-chip-row" role="group" aria-label="{{localize "LYRIAN.Creation.FilterLabel"}}">
           <button type="button" class="lyr-chip" data-filter-list="equipment" data-filter-key="category" data-filter-value="all">{{localize "LYRIAN.Creation.Filter.all"}}</button>
           {{#each equipmentCategories as |category|}}
             <button type="button" class="lyr-chip" data-filter-list="equipment" data-filter-key="category" data-filter-value="cat:{{category.pack}}">{{localize category.label}}</button>
           {{/each}}
         </div>
-        <div class="lyr-chip-row" role="group">
+        <div class="lyr-chip-row" role="group" aria-label="{{localize "LYRIAN.Creation.FilterLabel"}}">
           {{#each (array "all" "affordable" "selected") as |value|}}
             <button type="button" class="lyr-chip" data-filter-list="equipment" data-filter-key="show" data-filter-value="{{value}}">{{localize (concat "LYRIAN.Creation.Filter." value)}}</button>
           {{/each}}
@@ -523,7 +550,7 @@
                       {{/if}}
                     </div>
                     <div class="lyr-row__side">
-                      <span class="lyr-row__price">{{entry.cost}} {{localize "LYRIAN.UI.Clim"}}{{#if (lt 1 entry.quantity)}} · {{localize "LYRIAN.Creation.LineTotal" cost=entry.lineCost}}{{/if}}</span>
+                      <span class="lyr-row__price">{{#if entry.noPrice}}{{localize "LYRIAN.Creation.NoPrice"}}{{else}}{{entry.cost}} {{localize "LYRIAN.UI.Clim"}}{{/if}}{{#if (lt 1 entry.quantity)}} · {{localize "LYRIAN.Creation.LineTotal" cost=entry.lineCost}}{{/if}}</span>
                       {{#if entry.selected}}
                         <div class="lyr-qty" role="group" aria-label="{{localize "LYRIAN.Creation.QuantityFor" name=entry.name}}">
                           <button type="button" class="lyr-step" data-action="adjustEquipmentQty" data-key="{{entry.key}}" data-delta="-1"
@@ -534,7 +561,7 @@
                         </div>
                       {{/if}}
                       <button type="button" class="lyr-row__btn {{#if entry.selected}}is-remove{{/if}}" data-action="toggleEquipment" data-key="{{entry.key}}" data-cost="{{entry.cost}}"
-                              {{#if entry.locked}}disabled title="{{localize "LYRIAN.Creation.CannotAfford"}}"{{/if}}>
+                              {{#if entry.locked}}disabled title="{{#if entry.noPrice}}{{localize "LYRIAN.Creation.NotForSale"}}{{else}}{{localize "LYRIAN.Creation.CannotAfford"}}{{/if}}"{{/if}}>
                         {{#if entry.selected}}{{localize "LYRIAN.Creation.Remove"}}{{else}}{{localize "LYRIAN.Creation.Add"}}{{/if}}
                       </button>
                     </div>
@@ -565,6 +592,7 @@
           <span class="lyr-review__value">
             {{#each classPicks as |cls|}}{{#if @index}}, {{/if}}{{cls.name}} ({{localize "LYRIAN.Creation.LevelValue" level=cls.level}}){{else}}—{{/each}}
             · {{localize "LYRIAN.UI.ExpAmount" exp=classCost}}
+            {{#if (lt 0 classExpLeft)}}<br /><span class="lyr-warn">{{localize "LYRIAN.Creation.ClassExpUnspent" left=classExpLeft}}</span>{{/if}}
           </span>
           <button type="button" class="lyr-review__edit" data-action="goStep" data-step="classes">{{localize "LYRIAN.Creation.Edit"}}</button>
         </div>

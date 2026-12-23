@@ -1,6 +1,13 @@
 import { collectActorProficiencies, proficiencyKey } from "./proficiencies.mjs";
 
 const WEAPON_GROUPS = Object.freeze([
+  // "Both swords are treated as Light Swords."
+  [/polaris pair/i, "lightSword"],
+  [/\bcannon\b/i, "cannon"],
+  [/\bchainsaw\b/i, "chainsaw"],
+  // "Exists in Musket, Pistol, Shotgun and Sniper Rifle variants": the first,
+  // until the weapon's group is changed to the one that was built.
+  [/refractor gun/i, "musket"],
   [/saboteur thread dagger/i, "threadDagger"],
   [/set of missiles/i, "missiles"],
   [/smith['’]s hammer/i, "smithHammer"],
@@ -66,6 +73,8 @@ const WEAPON_PROFICIENCIES = Object.freeze({
   hori: "Hori",
   sickle: "Sickle",
   smithHammer: "Smith's Hammer",
+  cannon: "Cannons",
+  chainsaw: "Artifice Chainsaws",
   unarmed: "Unarmed"
 });
 
@@ -168,9 +177,16 @@ function armorCategory(name) {
   return null;
 }
 
+/** Groups with no one-handed version, for entries whose name doesn't say. */
+const TWO_HANDED_ONLY = new Set(["cannon", "chainsaw", "musket"]);
+
 /** True when an official reference entry represents an equippable weapon. */
 export function isOfficialWeapon(data) {
-  return /weapon/i.test(data?.system?.subType ?? "");
+  const { subType = "", category = "" } = data?.system ?? {};
+  // A silencer or a scope goes on a weapon; it isn't one.
+  if (/attachment/i.test(subType)) return false;
+  // The relics are weapons too, whatever their sub type says.
+  return /weapon/i.test(subType) || /^(?:Divine Arms|Astra Relic)$/i.test(category);
 }
 
 /**
@@ -217,8 +233,9 @@ export function convertOfficialEquipment(data, proficiencies = {}) {
       system: {
         ...commonSystem(system),
         group,
-        hands: /two-handed/i.test(data.name ?? "") ? "two" : "one",
-        damageType: "physical",
+        hands: /two-handed/i.test(data.name ?? "") || TWO_HANDED_ONLY.has(group) ? "two" : "one",
+        // "Attacks with this weapon deal Arcane damage."
+        damageType: /refractor gun/i.test(data.name ?? "") ? "arcane" : "physical",
         equipped: Boolean(system.equipped),
         proficient: Boolean(proficiencies.assumeProficient)
           || hasProficiency(proficiencies.weapons ?? [], WEAPON_PROFICIENCIES[group]),

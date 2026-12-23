@@ -1,4 +1,4 @@
-import { missingBreakthroughAbilities } from "./rules/breakthrough-effects.mjs";
+import { hasStrayHouseAbilities, missingBreakthroughAbilities } from "./rules/breakthrough-effects.mjs";
 import { LYRIAN } from "./config.mjs";
 import { LyrianCharacter, LyrianNPC } from "./data/actor.mjs";
 import {
@@ -19,7 +19,7 @@ import { LyrianItem } from "./documents/item.mjs";
 import { LyrianCombat, LyrianCombatant } from "./documents/combat.mjs";
 import { LyrianActorSheet } from "./sheets/actor-sheet.mjs";
 import { LyrianItemSheet } from "./sheets/item-sheet.mjs";
-import { runMigrations } from "../migrations/migrate.mjs";
+import { runMigrations, stampNewWorld } from "../migrations/migrate.mjs";
 import { LyrianAPI } from "./api.mjs";
 import { initializeTrading } from "./trade/trade-service.mjs";
 import { seedSystemPacks, resetSystemPacks } from "./content/seed-packs.mjs";
@@ -36,7 +36,7 @@ import { isCollapsed } from "./rules/collapsible.mjs";
 import { modEffectSummary } from "./rules/mod-effects.mjs";
 import {
   actionLockWarningKey,
-  initializeActionTransactions,
+  initializeActionTransactions, noteActionAuthority,
   runExclusiveActorAction
 } from "./rules/action-transactions.mjs";
 
@@ -340,11 +340,13 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
  * client cannot inflate it by editing the HTML. Ownership is still checked per
  * actor, and applyHealing itself caps at maximum HP.
  */
-async function applyHealingFromCard(healing) {
+async function applyHealingFromCard(healing, messageId) {
   const amount = normalizeHealingAmount(healing.total);
   if (!amount) return;
 
-  const targets = canvas.tokens.controlled.filter((token) => token.actor);
+  // Two tokens of one linked character are still one person to heal.
+  const targets = [...new Map(canvas.tokens.controlled.filter((token) => token.actor)
+    .map((token) => [token.actor.uuid, token])).values()];
   if (!targets.length) {
     return ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.NoTargetSelected"));
   }
@@ -355,7 +357,24 @@ async function applyHealingFromCard(healing) {
       ui.notifications.warn(game.i18n.format("LYRIAN.Warn.NotOwner", { name: actor.name }));
       continue;
     }
-    await actor.applyHealing(amount);
+    // Once per creature per card, recorded on the creature like an attack is.
+    const action = await runExclusiveActorAction(actor, async () => {
+      const resolved = actor.getFlag(SYSTEM_ID, "resolvedAttacks") ?? {};
+      if (resolved[messageId]) return { duplicate: true };
+      await actor.update(resolvedAttackFlagUpdate({
+        systemId: SYSTEM_ID, resolved, messageId, value: { healing: amount, at: Date.now() }
+      }));
+      await actor.applyHealing(amount);
+      return { healed: true };
+    });
+    if (!action.started) {
+      ui.notifications.warn(game.i18n.localize(actionLockWarningKey(action.reason)));
+      continue;
+    }
+    if (action.value?.duplicate) {
+      ui.notifications.warn(game.i18n.format("LYRIAN.Warn.HealingResolved", { name: actor.name }));
+      continue;
+    }
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor }),
       content: `<p>${game.i18n.format("LYRIAN.Msg.HealingApplied", {
@@ -375,7 +394,7 @@ async function onChatAction(event, message) {
   const action = button.dataset.lyrianAction;
   const flags = message.flags[SYSTEM_ID] ?? {};
 
-  if (action === "applyHealing") return applyHealingFromCard(flags.healing ?? {});
+  if (action === "applyHealing") return applyHealingFromCard(flags.healing ?? {}, message.id);
   if (action !== "applyDamage") return;
 
   const defence = ["none", "dodge", "block"].includes(button.dataset.defence)
@@ -407,6 +426,7 @@ async function onChatAction(event, message) {
           target: {
             actorUuid: token.actor.uuid,
             tokenUuid: token.document.uuid,
+            evasion: values.evasion,
             dodgeEvasion: values.dodgeEvasion,
             untargetable: values.untargetable,
             hit: !values.untargetable &&
@@ -445,7 +465,10 @@ async function onChatAction(event, message) {
         sureHit: downed.sureHit,
         originalHit: downed.hit,
         untargetable: target.untargetable,
-        dodgeEvasion: target.dodgeEvasion
+        dodgeEvasion: target.dodgeEvasion,
+        evasion: target.evasion ?? null,
+        lockOn: attack.keywords?.includes?.("lockOn"),
+        trickAttack: attack.keywords?.includes?.("trickAttack")
       });
       const verifiedAttack = outcome.hits
         ? await legitimateAttackProfile({ attack })
@@ -549,7 +572,8 @@ async function onChatAction(event, message) {
       ui.notifications.warn(game.i18n.format("LYRIAN.Warn.AttackResolved", { name: actor.name }));
       continue;
     }
-    if (resolution.value?.resolved) button.disabled = true;
+    // Without a target the button is shared: the next defender needs it too.
+    if (resolution.value?.resolved && indexedTarget) button.disabled = true;
   }
 }
 
@@ -624,6 +648,7 @@ Hooks.once("ready", async function () {
     user: () => game.user,
     resolveUuid: (uuid) => fromUuid(uuid)
   });
+  Hooks.on("userConnected", () => noteActionAuthority());
   initializeTrading();
 
   // Refresh the official source documents first. Migrations can then hydrate
@@ -633,6 +658,9 @@ Hooks.once("ready", async function () {
   // repair schema. seedSystemPacks throws outright when the content index is
   // missing, and that rejection used to escape the hook — so the world was
   // left un-migrated with nothing but a console trace to explain why.
+  // Decided before anything is written: a character made while the packs fill
+  // would otherwise make a new world look like an old one to be migrated.
+  await stampNewWorld(SYSTEM_ID, game.system.version);
   if (game.settings.get(SYSTEM_ID, "autoSeedContent")) {
     try {
       await seedSystemPacks();
@@ -651,10 +679,12 @@ Hooks.once("ready", async function () {
     ui.notifications.error(game.i18n.localize("LYRIAN.Migration.Interrupted"), { permanent: true });
   }
 
-  // Breakthroughs bought before they taught their abilities: catch up once.
+  // Breakthroughs bought before they taught their abilities, and Demons given
+  // every house's: catch up once.
   if (game.users.activeGM?.id === game.user.id) {
     for (const actor of game.actors) {
-      if (actor.type !== "character" || !missingBreakthroughAbilities(actor.items)) continue;
+      if (actor.type !== "character" || !(
+        missingBreakthroughAbilities(actor.items) || hasStrayHouseAbilities(actor.items))) continue;
       try {
         await actor.syncProgressionFeatures();
       } catch (err) {

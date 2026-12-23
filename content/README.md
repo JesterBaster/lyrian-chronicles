@@ -1,22 +1,22 @@
 # Generated compendium content
 
-These JSON files are deterministic Foundry document sources compiled from the approved Angel's Sword rulebook v0.13.2 snapshot in `content-source/approved/0.13.2/`.
+These JSON files are deterministic Foundry document sources compiled from the approved Angel's Sword rulebook v0.13.3 snapshot in `content-source/approved/0.13.3/`.
 
 | Review order | File | Documents |
 | ---: | --- | ---: |
 | 1 | `rules-setting-guide-*.json` | 2 |
 | 2 | `keywords-*.json` | 92 |
-| 3 | `breakthroughs-*.json` | 89 |
-| 4 | `player-abilities-*.json` | 1,137 |
+| 3 | `breakthroughs-*.json` | 90 |
+| 4 | `player-abilities-*.json` | 1,155 |
 | 5 | `races-*.json` | 49 |
-| 6 | `classes-*.json` | 185 |
+| 6 | `classes-*.json` | 188 |
 | 7 | `weapons-*.json` | 45 |
 | 8 | `armor-shields-*.json` | 9 |
 | 9 | `consumables-*.json` | 58 |
-| 10 | `gear-kits-*.json` | 31 |
-| 11 | `artifices-*.json` | 47 |
+| 10 | `gear-kits-*.json` | 34 |
+| 11 | `artifices-*.json` | 49 |
 | 12 | `materials-*.json` | 149 |
-| 13 | `mods-*.json` | 391 |
+| 13 | `mods-*.json` | 403 |
 | 14 | `crafting-guide-*.json` | 11 |
 | 15 | `monsters-*.json` | 84 |
 | 16 | `monster-abilities-*.json` | 307 |

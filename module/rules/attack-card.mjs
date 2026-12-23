@@ -32,6 +32,7 @@ export function buildAttackPayload({
   halfPierce = false,
   fullPierce = false,
   weaponGroup = null,
+  weaponUuid = undefined,
   ranged = null,
   keywords = [],
   targets = []
@@ -53,6 +54,7 @@ export function buildAttackPayload({
     attackType,
     damageType,
     weaponGroup,
+    weaponUuid,
     ranged,
     accuracy: attackRoll
       ? {
@@ -106,13 +108,14 @@ export async function renderAttackCard({
   halfPierce = false,
   fullPierce = false,
   weaponGroup = null,
+  weaponUuid = undefined,
   ranged = null,
   keywords = [],
   dualWield = false,
   modNotes = [],
   legacyMonsterAttack = null
 } = {}) {
-  const targets = Array.from(game.user.targets).map((token) => {
+  const targets = Array.from(game.user.targets).filter((token) => token.actor).map((token) => {
     const target = token.actor;
     const cover = token.document?.getFlag(SYSTEM_ID, "cover") ?? "none";
     const defence = target.getDefencesAgainst({ cover, attacker: actor });
@@ -155,6 +158,8 @@ export async function renderAttackCard({
     pinpoint,
     halfPierce,
     fullPierce,
+    lockOn: Array.from(keywords ?? []).includes("lockOn"),
+    trickAttack: Array.from(keywords ?? []).includes("trickAttack"),
     // The free off-hand swing. Called out so a player can tell it landed
     // without checking their AP against what they expected to spend.
     dualWield,
@@ -184,6 +189,7 @@ export async function renderAttackCard({
     halfPierce,
     fullPierce,
     weaponGroup,
+    weaponUuid,
     ranged,
     keywords,
     targets

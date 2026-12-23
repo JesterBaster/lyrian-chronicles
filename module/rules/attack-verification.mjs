@@ -37,6 +37,14 @@ export function boundedDamage({ claimed, ceiling } = {}) {
   return { amount, clamped: !validClaim || amount !== requested };
 }
 
+/**
+ * Guard an attack ignores: the attacker's Focus on a Precise attack, or on an
+ * ability with the Pinpoint keyword.
+ */
+export function attackPinpoint({ profile = null, sourceKeywords = [], focus = 0 } = {}) {
+  return profile?.pinpoint || keywordSet(sourceKeywords).has("pinpoint") ? finiteNonNegative(focus) : 0;
+}
+
 /** Derive guard-piercing effects from the real source and real attack profile. */
 export function verifiedPierce({
   sourceKeywords = [],
@@ -48,7 +56,7 @@ export function verifiedPierce({
   const keywords = keywordSet(sourceKeywords);
   const profile = attackTypes?.[attackType];
   return {
-    pinpoint: profile?.pinpoint ? finiteNonNegative(focus) : 0,
+    pinpoint: attackPinpoint({ profile, sourceKeywords, focus }),
     halfPierce: !keywords.has("fullpierce") &&
       (keywords.has("halfpierce") || Boolean(critical)),
     fullPierce: keywords.has("fullpierce")
@@ -77,11 +85,10 @@ function weaponFormula(source, actor, attackType, { basic = true } = {}) {
   return damage.flat ? `${damage.formula} + ${damage.flat}` : damage.formula;
 }
 
-function abilityFormula(source, actor) {
+function abilityFormula(source, actor, weapon) {
   const system = source?.system ?? {};
   const attackType = system.attackType;
   if (!LYRIAN.attackTypes[attackType]) return null;
-  const weapon = actor?.system?.equipment?.weapons?.[0] ?? null;
   const context = abilityWeaponAttackContext({
     ability: system,
     weapon,
@@ -146,7 +153,14 @@ export async function legitimateAttackProfile({
       formula = weaponFormula(source, actor, attackType);
       sourceKeywords = source.system?.keywords;
     } else if (source.type === "ability" || source.type === "monsterAbility") {
-      const ability = abilityFormula(source, actor);
+      // The weapon that made the strike, which may be dropped or stowed by the
+      // time the defender answers. Older cards never recorded it.
+      let weapon = actor.system?.equipment?.weapons?.[0] ?? null;
+      if (attack.weaponUuid !== undefined) {
+        weapon = attack.weaponUuid ? await resolveUuid(attack.weaponUuid) : null;
+        if (attack.weaponUuid && (weapon?.type !== "weapon" || !ownedBy(weapon, actor))) return null;
+      }
+      const ability = abilityFormula(source, actor, weapon);
       attackType = ability?.attackType;
       formula = ability?.formula;
       sourceKeywords = ability?.keywords;

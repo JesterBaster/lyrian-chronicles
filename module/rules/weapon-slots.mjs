@@ -33,7 +33,9 @@ export function equippedWeaponSlots(items = [], {
   proficientWith = () => true,
   keepOrder = false
 } = {}) {
-  const slots = { mainHand: null, offHand: null, conflicts: [], dualWielding: false, held: [] };
+  const slots = {
+    mainHand: null, offHand: null, conflicts: [], dualWielding: false, twinStrike: false, held: []
+  };
 
   // A weapon marked Off Hand goes to the off hand when there is a choice;
   // otherwise the order the items were made in decides.
@@ -62,6 +64,8 @@ export function equippedWeaponSlots(items = [], {
       && isOneHanded(weapon)
       && !isUnarmed(slots.mainHand)
       && !isUnarmed(weapon)
+      // "Cannot be dual wielded with another sling."
+      && !(slots.mainHand.system?.group === "sling" && weapon.system?.group === "sling")
       && proficientWith(slots.mainHand)
       && proficientWith(weapon);
 
@@ -73,6 +77,7 @@ export function equippedWeaponSlots(items = [], {
     slots.conflicts.push(weapon);
   }
 
+  slots.twinStrike = slots.mainHand?.system?.group === "twinblade" && Boolean(proficientWith(slots.mainHand));
   slots.held = [slots.mainHand, slots.offHand].filter(Boolean);
   return slots;
 }

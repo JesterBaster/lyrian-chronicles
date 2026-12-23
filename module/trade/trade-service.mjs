@@ -1,3 +1,4 @@
+import { requiredProficiency } from "../rules/equipment-import.mjs";
 import {
   isEmptyOffer,
   normalizeTradeOffer,
@@ -20,6 +21,20 @@ const CHANNEL = "trade";
 
 /** Offers this client is waiting on or has been asked to answer. */
 const openOffers = new Map();
+/** Review windows open here, so a finished offer can take its window with it. */
+const reviews = new Map();
+/** Offers this client has settled. One offer moves goods once. */
+const settledOffers = new Set();
+/** Settlements run one after another: two may want the same item. */
+let settling = Promise.resolve();
+
+/** The offer is over, however it ended. */
+function forgetOffer(id) {
+  openOffers.delete(id);
+  const review = reviews.get(id);
+  reviews.delete(id);
+  review?.close?.();
+}
 
 let bound = false;
 
@@ -83,13 +98,35 @@ async function receiveOffer(message) {
 
   openOffers.set(offer.id, message);
   const { LyrianTradeReview } = await import("../apps/trade-review.mjs");
-  new LyrianTradeReview({ offer, initiatorUserId: message.userId }).render(true);
+  // Answered while the window's code was loading.
+  if (openOffers.get(offer.id) !== message) return;
+  const review = new LyrianTradeReview({
+    id: `lyrian-trade-review-${offer.id.replace(/[^a-z0-9]+/gi, "-")}`,
+    offer,
+    initiatorUserId: message.userId
+  });
+  reviews.set(offer.id, review);
+  review.render(true);
 }
 
 /** Answer an offer. Declining tells the proposer; accepting asks a GM to settle. */
 export async function respondToTrade(offer, accepted) {
   const message = openOffers.get(offer.id);
-  const initiatorUserId = message?.userId ?? "";
+  if (!message) {
+    ui.notifications.warn(game.i18n.localize("LYRIAN.Trade.AlreadyAnswered"));
+    return null;
+  }
+  const initiatorUserId = message.userId ?? "";
+  // A GM closing their copy doesn't answer for a player who was asked.
+  if (!accepted && game.user.isGM) {
+    const asked = respondersFor(await fromUuid(offer.toUuid), game.users)
+      .some((user) => !user.isGM && user.id !== initiatorUserId);
+    // Only the window goes: this client still settles it if they accept.
+    if (asked) {
+      reviews.delete(offer.id);
+      return null;
+    }
+  }
   openOffers.delete(offer.id);
 
   if (!accepted) {
@@ -127,7 +164,18 @@ export async function respondToTrade(offer, accepted) {
 export async function settleTrade(rawOffer) {
   if (!canSettle(game.user)) return null;
   const offer = normalizeTradeOffer(rawOffer);
-  openOffers.delete(offer.id);
+  if (offer.id) {
+    if (settledOffers.has(offer.id)) return null;
+    settledOffers.add(offer.id);
+    forgetOffer(offer.id);
+    emit({ type: "closed", offer: { id: offer.id } });
+  }
+  const run = settling.then(() => performSettlement(offer));
+  settling = run.catch(() => {});
+  return run;
+}
+
+async function performSettlement(offer) {
 
   const from = await fromUuid(offer.fromUuid);
   const to = await fromUuid(offer.toUuid);
@@ -192,6 +240,9 @@ async function moveGoods(giver, receiver, side) {
     // else is taken to know how to use what they are handed.
     if (receiver.type !== "character" && host.data.system && "proficient" in host.data.system) {
       host.data.system.proficient = true;
+    } else if (receiver.type === "character" && requiredProficiency(host.data)) {
+      // The seller's training doesn't come with the sword.
+      host.data.system.proficient = false;
     }
     const [created] = await receiver.createEmbeddedDocuments("Item", [host.data]);
     if (!created || !host.mods.length) continue;
@@ -248,7 +299,21 @@ async function onMessage(message, senderId) {
     return;
   }
 
-  if (message.type === "declined" && message.initiatorUserId === game.user.id) {
+  // Only the GM who settled it says so; anyone else's word closes nothing.
+  if (message.type === "closed") {
+    if (game.users.get(message.userId)?.isGM) forgetOffer(message.offer?.id);
+    return;
+  }
+
+  if (message.type === "declined") {
+    const original = openOffers.get(message.offer?.id);
+    if (!original) return;
+    const target = await fromUuid(original.offer?.toUuid);
+    if (!canRespond({
+      user: game.users.get(message.userId), target, initiatorUserId: original.userId
+    })) return;
+    forgetOffer(message.offer.id);
+    if (original.userId !== game.user.id) return;
     ui.notifications.info(game.i18n.format("LYRIAN.Trade.Declined", {
       name: message.offer?.toName ?? ""
     }));

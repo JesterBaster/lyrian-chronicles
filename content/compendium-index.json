@@ -72,7 +72,7 @@
     },
     "gear-kits": {
       "type": "Item",
-      "count": 31,
+      "count": 34,
       "files": [
         "gear-kits-01.json"
       ]

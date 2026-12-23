@@ -126,7 +126,8 @@ export function refundUpdates(record, actorSystem = {}, { resetsAllowances = tru
     const pool = actorSystem?.[key] ?? {};
     const value = Number(pool.value) || 0;
     const max = Number.isFinite(Number(pool.max)) ? Number(pool.max) : Infinity;
-    const nextValue = Math.min(max, value + back.value);
+    // Someone already above their maximum keeps what they have.
+    const nextValue = Math.max(value, Math.min(max, value + back.value));
     const nextTemp = (Number(pool.temp) || 0) + back.temp;
     if (back.value) actor[`system.${key}.value`] = nextValue;
     if (back.temp) actor[`system.${key}.temp`] = nextTemp;

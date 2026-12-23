@@ -43,9 +43,13 @@
       <strong>{{localize "LYRIAN.Action.Recover"}}</strong>
       <span>{{localize "LYRIAN.Hint.Recover"}}</span>
     </button>
-    <button type="button" class="lyr-action-card" data-action="spendExpPrompt">
+    <button type="button" class="lyr-action-card" data-action="train">
       <strong>{{localize "LYRIAN.Action.Train"}}</strong>
-      <span>{{localize "LYRIAN.Hint.Train"}}</span>
+      <span>{{localize "LYRIAN.Hint.Train" exp=config.progression.trainExp}}</span>
+    </button>
+    <button type="button" class="lyr-action-card" data-action="spendExpPrompt">
+      <strong>{{localize "LYRIAN.Interlude.Train"}}</strong>
+      <span>{{localize "LYRIAN.Hint.CommitExp"}}</span>
     </button>
   </div>
 
@@ -54,7 +58,8 @@
     {{#if isGM}}<button type="button" data-action="createItem" data-type="class">{{localize "LYRIAN.Action.AddClass"}}</button>{{/if}}
   </div>
   <ul class="lyr-list">
-    {{#each items.classes as |item|}}
+    {{#each classRows as |row|}}
+      {{#with row.item as |item|}}
       <li class="lyr-row {{#if item.system.mastered}}lyr-row--mastered{{/if}}" data-item-id="{{item.id}}">
         <img class="lyr-row__icon" src="{{item.img}}" alt="" />
         <div class="lyr-row__body">
@@ -62,6 +67,20 @@
           <span class="lyr-row__meta">
             {{localize "LYRIAN.UI.ClassSummary" tier=item.system.tier level=item.system.abilitiesUnlocked exp=item.system.expInvested}}
           </span>
+          {{#each row.passives as |passive|}}
+            <details class="lyr-class-passive" {{#unless passive.complete}}open{{/unless}}>
+              <summary {{#unless passive.complete}}class="lyr-breakthrough-todo"{{/unless}}>{{localize "LYRIAN.Class.PassiveLevel" level=passive.level}}{{#unless passive.complete}} — {{localize "LYRIAN.Class.PassivePick"}}{{/unless}}</summary>
+              <span class="lyr-breakthrough-choices">
+                {{#each passive.slots as |slot|}}
+                  <select data-breakthrough-choice data-item-id="{{item.id}}" data-choice-key="{{slot.key}}" data-choice-index="{{slot.index}}"
+                          data-choice-count="{{slot.count}}" aria-label="{{localize slot.label}}">
+                    <option value="">{{localize slot.label}}</option>
+                    {{#each slot.options as |option|}}<option value="{{option.value}}" {{#if option.selected}}selected{{/if}}>{{localize option.label}}</option>{{/each}}
+                  </select>
+                {{/each}}
+              </span>
+            </details>
+          {{/each}}
         </div>
         <div class="lyr-row__actions">
           <button type="button" class="lyr-step" data-action="adjustClassLevel" data-delta="-1" title="{{localize "LYRIAN.Action.LowerClassLevel"}}">&minus;</button>
@@ -71,6 +90,7 @@
           <button type="button" class="lyr-icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
         </div>
       </li>
+      {{/with}}
     {{else}}<li class="lyr-empty">{{localize "LYRIAN.Empty.Classes"}}</li>{{/each}}
   </ul>
 

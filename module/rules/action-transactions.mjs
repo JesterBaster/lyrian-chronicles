@@ -80,6 +80,7 @@ const registry = new ActorActionLockRegistry();
 
 export function actionLockWarningKey(reason) {
   if (reason === "stale") return "LYRIAN.Warn.ActionStateChanged";
+  if (reason === "failover") return "LYRIAN.Warn.ActionFailover";
   return ["no-authority", "timeout"].includes(reason)
     ? "LYRIAN.Warn.NoActionAuthority"
     : "LYRIAN.Warn.ActionInProgress";
@@ -155,6 +156,14 @@ function currentAuthority() {
   }
   observedAuthorityId = authorityId;
   return authority;
+}
+
+/**
+ * Notice a change of lead GM when it happens, so the wait for locks held under
+ * the old one runs from then and not from the next time somebody acts.
+ */
+export function noteActionAuthority() {
+  if (runtime) currentAuthority();
 }
 
 function authorityAcceptingLocks() {

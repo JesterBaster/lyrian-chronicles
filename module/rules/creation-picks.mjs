@@ -240,10 +240,14 @@ export function breakthroughRequirementState(result = {}, profile = {}, text = "
   const requirement = plainText(text);
   const otherRoute = ABILITY_ROUTE.test(requirement);
   const failed = checks.filter((check) => check.status === "fail" &&
-    !String(check.id ?? "").startsWith("race:"));
+    !/^race(?:-only|-qualified)?:/.test(String(check.id ?? "")));
   const isHard = (check) => HARD_CHECK.test(String(check.id ?? ""));
   const blockers = result.status === "fail" && !otherRoute ? failed.filter(isHard) : [];
-  const wrongRace = Boolean(profile.racial && !profile.forYou);
+  // The right race isn't always enough: "Centaur or Arachne Spiderfolk" also
+  // wants the Arachne breakthrough, "only a human" rules a hybrid out.
+  const stricter = checks.some((check) => check.status === "fail" &&
+    /^race-(?:only|qualified):/.test(String(check.id ?? "")));
+  const wrongRace = Boolean(profile.racial && !profile.forYou) || Boolean(stricter);
   const warnings = failed.filter((check) => !blockers.includes(check));
   return {
     locked: wrongRace || blockers.length > 0,

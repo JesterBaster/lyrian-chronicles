@@ -1,9 +1,12 @@
+import { skillCapViolations } from "../rules/skill-caps.mjs";
+import { PASSIVE_LEVELS, classLevelText, classPassiveBonuses } from "../rules/class-passives.mjs";
+import { startingClasses } from "../rules/race-traits.mjs";
 import { LYRIAN } from "../config.mjs";
 import {
   classFeatureGrants, normalizeClassLevel, raceSkillGrant, repeatedBreakthroughCost, selectedRaceBonuses,
   wizardStartingClim
 } from "../rules/progression.mjs";
-import { breakthroughNeedsChoice } from "../rules/breakthrough-effects.mjs";
+import { breakthroughBonuses, breakthroughNeedsChoice } from "../rules/breakthrough-effects.mjs";
 import { convertOfficialEquipment } from "../rules/equipment-import.mjs";
 import { captureScroll, measureAnchor, restoreAnchor, restoreScroll } from "../rules/scroll-state.mjs";
 import { matchesSearch } from "../rules/search-filter.mjs";
@@ -176,6 +179,11 @@ export function applyCreationInput(state, target = {}) {
     return true;
   }
 
+  if (name === "newExpertise.skill" || name === "newExpertise.name") {
+    state.newExpertise = { ...state.newExpertise, [name.split(".")[1]]: value };
+    return true;
+  }
+
   if (name === "mirane") {
     state.mirane = Boolean(target.checked);
     return true;
@@ -272,6 +280,50 @@ export function applyCreationInput(state, target = {}) {
   return false;
 }
 
+/** The choices a finished run saves, so a reopened wizard starts from them. */
+const SAVED_PICKS = Object.freeze([
+  "raceMode", "raceId", "ancestryId", "hybridType", "hybridBreakthroughId", "raceMainChoice", "raceSubChoice",
+  "raceVariant", "classPicks", "mainAssign", "subAssign", "skillSpend", "raceSkillSpend", "expertises"
+]);
+
+/** Kept as text: a flag object would be merged into the last run's, not replace it. */
+function savedPicks(actor) {
+  const saved = actor?.getFlag?.("lyrian-chronicles", "characterCreation")?.picks;
+  if (typeof saved !== "string") return {};
+  try {
+    const picks = JSON.parse(saved);
+    return Object.fromEntries(SAVED_PICKS.filter((key) => key in picks).map((key) => [key, picks[key]]));
+  } catch {
+    return {};
+  }
+}
+
+/** Two ranks a point, up to the expertise cap of 15. */
+const MAX_EXPERTISE_POINTS = Math.floor(LYRIAN.skillCaps.base / 2);
+
+/** The compendium entry an owned class came from, as the wizard's picks name it. */
+function compendiumId(item) {
+  return item.getFlag?.("lyrian-chronicles", "creationId") ?? "";
+}
+
+/** Starting skill points used, in skills and in expertises. */
+export function creationSkillPointsSpent(state) {
+  return Object.values(state.skillSpend ?? {}).reduce((total, ranks) => total + ranks, 0) +
+    (state.expertises ?? []).reduce((total, entry) => total + entry.points, 0);
+}
+
+/** How far a value has moved from what an earlier run set, 0 if unknown. */
+function raisedSince(current, earlier) {
+  if (!Number.isFinite(Number(current)) || !Number.isFinite(earlier)) return 0;
+  return Number(current) - earlier;
+}
+
+/** The passive a class level gives, shortened for a level button. */
+function passiveLabel(system, level) {
+  const kind = Object.keys(PASSIVE_LEVELS).find((key) => PASSIVE_LEVELS[key] === level);
+  return kind && classLevelText(system, level) ? game.i18n.localize(`LYRIAN.Creation.Passive.${kind}`) : "";
+}
+
 /** What each chosen copy of a breakthrough costs, first copy first. */
 export function breakthroughCopies(entry, quantities = {}) {
   const wanted = Math.max(1, Math.trunc(Number(quantities[entry.id]) || 1));
@@ -325,10 +377,13 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       mirane: Boolean(actor?.getFlag?.("lyrian-chronicles", "characterCreation")?.mirane),
       skillPoints: p.startingSkillPoints,
       skillSpend: {},        // skill key -> ranks bought
+      expertises: [],        // [{ skill, name, points }], 2 ranks a point
+      newExpertise: { skill: "", name: "" },
       raceSkillSpend: {},    // race compendium ID -> skill bonuses
       expBudget: p.startingClassExp,
       breakthroughBudget: p.startingBreakthroughExp
     };
+    Object.assign(this.creationState, savedPicks(actor));
   }
 
   static DEFAULT_OPTIONS = {
@@ -349,6 +404,8 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       adjustSkill: LyrianCharacterCreation.#onAdjustSkill,
       adjustBreakthrough: LyrianCharacterCreation.#onAdjustBreakthrough,
       clearSkills: LyrianCharacterCreation.#onClearSkills,
+      addExpertise: LyrianCharacterCreation.#onAddExpertise,
+      adjustExpertise: LyrianCharacterCreation.#onAdjustExpertise,
       toggleClass: LyrianCharacterCreation.#onToggleClass,
       adjustRaceSkill: LyrianCharacterCreation.#onAdjustRaceSkill,
       toggleBreakthrough: LyrianCharacterCreation.#onToggleBreakthrough,
@@ -376,6 +433,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       this._packIndex("classes"),
       ...EQUIPMENT_PACKS.map((pack) => this._packIndex(pack))
     ]);
+    this.#restoreFromActor({ raceEntries, breakthroughEntries, classes });
     const races = raceEntries.filter((entry) => entry.system.raceKind === "primary");
     const selectedRace = races.find((entry) => entry.id === s.raceId) ?? null;
     const hybrid = hybridRule(s.hybridType);
@@ -387,7 +445,6 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
           entry.system.primaryRace === ancestryPrimaryRace)
       : [];
     const selectedAncestry = ancestries.find((entry) => entry.id === s.ancestryId) ?? null;
-    this.#restoreCreationPicks(breakthroughEntries);
     const selectedHybridBreakthrough = breakthroughEntries.find(
       (entry) => entry.system.stableId === hybrid?.breakthroughStableId
     ) ?? null;
@@ -556,13 +613,17 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         const key = `${category.pack}:${entry.id}`;
         const selected = s.equipmentIds.includes(key);
         const cost = numberFrom(entry.system.cost);
-        const affordable = cost <= equipmentClimLeft;
+        // No figure in the price means it isn't sold: a relic, or a list of
+        // materials. "3000 Clim they can spend on basic equipment."
+        const noPrice = !/\d/.test(String(entry.system.cost ?? ""));
+        const affordable = !noPrice && cost <= equipmentClimLeft;
         const quantity = selected ? quantityOf(category.pack, entry.id) : 1;
         return {
           ...entry,
           key,
           packName: category.pack,
           cost,
+          noPrice,
           quantity,
           lineCost: cost * quantity,
           canLower: selected && quantity > 1,
@@ -582,13 +643,24 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const equipmentBurden = selectedEquipment.reduce((total, entry) => total + entry.burden * entry.quantity, 0) +
       numberFrom(miraneKit?.system.burden);
     const equipmentCount = selectedEquipment.reduce((total, entry) => total + entry.quantity, 0);
-    const skillPointsLeft = s.skillPoints -
-      Object.values(s.skillSpend).reduce((a, b) => a + b, 0);
+    const skillPointsLeft = s.skillPoints - creationSkillPointsSpent(s);
     const skillsComplete = skillPointsLeft === 0 &&
       raceSkillPools.every((pool) => pool.remaining === 0);
-    const classCost = pickedClasses.reduce(
-      (total, { pick, entry }) => total + creationClassCost(entry.system, pick.level), 0
-    );
+    // A class the race starts with is already paid for up to its level.
+    const freeLevels = new Map(startingClasses([selectedRace, selectedAncestry].filter(Boolean).map((race) => ({
+      system: race.system, selectedVariant: race === selectedRace ? s.raceVariant : ""
+    }))).map(({ stableId, level }) => [stableId, level]));
+    const freeLevel = (entry) => freeLevels.get(entry.system.stableId) ?? 0;
+    const costAt = (entry, level) => Math.max(0, creationClassCost(entry.system, level) -
+      (freeLevel(entry) ? creationClassCost(entry.system, freeLevel(entry)) : 0));
+    for (const { pick, entry } of pickedClasses) {
+      if (pick.level < freeLevel(entry)) pick.level = freeLevel(entry);
+    }
+    const racialClasses = classes.filter((entry) => freeLevel(entry))
+      .map((entry) => ({ name: entry.name, level: freeLevel(entry) }));
+    const interludeSpent = pickedClasses.filter(({ entry }) => !freeLevel(entry)).length;
+    const interludeLeft = p.startingInterludePoints - interludeSpent;
+    const classCost = pickedClasses.reduce((total, { pick, entry }) => total + costAt(entry, pick.level), 0);
     const classExpLeft = expBudget - classCost;
     const requirementStates = this._classRequirementStates(classes, {
       classes: pickedClasses.map(({ pick, entry }) => ({
@@ -607,10 +679,14 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       const pick = s.classPicks.find((candidate) => candidate.id === entry.id);
       const selected = Boolean(pick);
       const level = normalizeClassLevel(pick?.level ?? 1);
-      const cost = creationClassCost(entry.system, level);
-      const unlockCost = creationClassCost(entry.system, 1);
-      const requirement = requirementStates.get(entry.id) ?? classRequirementState();
-      const affordable = selected || unlockCost <= classExpLeft;
+      const racial = freeLevel(entry);
+      const cost = costAt(entry, level);
+      const unlockCost = costAt(entry, 1);
+      // A class that comes with the race asks for nothing first.
+      const requirement = racial ? classRequirementState()
+        : requirementStates.get(entry.id) ?? classRequirementState();
+      const noInterlude = !selected && !racial && interludeLeft < 1;
+      const affordable = selected || (unlockCost <= classExpLeft && !noInterlude);
       const barred = s.mirane && isMiraneRestrictedClass(entry);
       const available = affordable && !requirement.locked && !barred;
       const abilities = this._classAbilities(entry.system);
@@ -627,6 +703,8 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         // prerequisite; that shows as a warning on the row and in Review.
         locked: !selected && !available,
         barred,
+        racial,
+        noInterlude,
         requirementLocked: requirement.locked || barred,
         abilities,
         blockers: requirement.blockers.map(label),
@@ -645,13 +723,14 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         levels: selected
           ? Array.from({ length: p.maxClassLevel }, (_, index) => {
             const choice = index + 1;
-            const choiceCost = creationClassCost(entry.system, choice);
+            const choiceCost = costAt(entry, choice);
             return {
               level: choice,
               cost: choiceCost,
               mastered: choice === p.maxClassLevel,
-              affordable: otherSpend + choiceCost <= expBudget,
-              gains: abilities.filter((ability) => ability.level === choice).map((ability) => ability.name).join(", ")
+              affordable: choice >= racial && otherSpend + choiceCost <= expBudget,
+              gains: abilities.filter((ability) => ability.level === choice).map((ability) => ability.name).join(", ") ||
+                passiveLabel(entry.system, choice)
             };
           })
           : []
@@ -715,7 +794,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       (s.raceMode !== "hybrid" || (hybridValidation?.valid && !!selectedHybridBreakthrough));
     const creationChecks = [
       { key: "race", step: "race", label: game.i18n.localize("LYRIAN.Creation.Check.Race"), complete: raceComplete },
-      { key: "classes", step: "classes", label: game.i18n.localize("LYRIAN.Creation.Check.Classes"), complete: classPicksView.length > 0 && classCost <= expBudget },
+      { key: "classes", step: "classes", label: game.i18n.localize("LYRIAN.Creation.Check.Classes"), complete: classPicksView.length > 0 && classCost <= expBudget && interludeLeft >= 0 },
       { key: "classRequirements", step: "classes", label: game.i18n.localize("LYRIAN.Creation.Check.ClassRequirements"), complete: classRequirementsMet },
       { key: "breakthroughs", step: "breakthroughs", label: game.i18n.localize("LYRIAN.Creation.Check.Breakthroughs"), complete: breakthroughExpLeft >= 0 },
       { key: "breakthroughRequirements", step: "breakthroughs", label: game.i18n.localize("LYRIAN.Creation.Check.BreakthroughRequirements"), complete: selectedBreakthroughs.every((entry) => entry.requirementsMet) },
@@ -798,7 +877,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       hybridPrimaryOptions,
       selectedHybridBreakthrough,
       hybridCost: hybrid?.cost ?? 200,
-      hybridBudgetRemaining: hybrid ? s.breakthroughBudget - hybrid.cost : s.breakthroughBudget,
+      hybridBudgetRemaining: breakthroughExpLeft,
       showRaceAmbition: Boolean(selectedRace?.system.ambition) &&
         !(s.raceMode === "hybrid" && s.hybridType === "humanChimera"),
       raceNeedsMainChoice: !!selectedRace?.system.attributeBonuses?.chooseMain,
@@ -812,6 +891,9 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       classPicks: classPicksView,
       classCost,
       classExpLeft,
+      racialClasses,
+      interludeLeft,
+      interludeSpent,
       creationChecks,
       creationReady,
       breakthroughs,
@@ -844,6 +926,13 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       skillPointsLeft,
       skillsComplete,
       raceSkillPools,
+      expertises: s.expertises.map((entry) => ({
+        ...entry,
+        skillLabel: game.i18n.localize(LYRIAN.skills[entry.skill]?.label ?? entry.skill),
+        ranks: entry.points * 2,
+        canRaise: skillPointsLeft > 0 && entry.points < MAX_EXPERTISE_POINTS
+      })),
+      canAddExpertise: skillPointsLeft > 0,
 
       mainArray: LYRIAN.mainStatArray.join(", "),
       subArray: LYRIAN.subStatArray.join(", "),
@@ -1026,6 +1115,124 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     return states;
   }
 
+  /** Skill points a race, a breakthrough or a class gives, by skill, after this run. */
+  #grantedSkillPoints(context) {
+    const points = { ...breakthroughBonuses(this.actor.items).skills };
+    const add = (key, value) => { points[key] = (points[key] ?? 0) + (Number(value) || 0); };
+    for (const [key, value] of Object.entries(classPassiveBonuses(this.actor.items).skills)) add(key, value);
+    for (const pool of context.raceSkillPools) for (const skill of pool.skills) add(skill.key, skill.ranks);
+    return points;
+  }
+
+  /**
+   * The skill ranks and expertises this run writes. A reopened wizard takes the
+   * earlier run's back and adds this one's; what was raised since is later
+   * progress and stays. A rank that comes out the same is not written.
+   */
+  #skillPlan(raw, previousCreation, previousPicks) {
+    const s = this.creationState;
+    const update = {};
+    // Saved as a list so each run replaces it: a merged object kept the
+    // picks of every earlier run.
+    const previousSkills = Array.isArray(previousCreation.skills) ? previousCreation.skills : [];
+    const earlierRanks = Object.fromEntries(previousSkills.map(({ key, ranks }) => [key, Number(ranks) || 0]));
+    for (const key of new Set([...Object.keys(earlierRanks), ...Object.keys(s.skillSpend)])) {
+      const current = Number(raw.skills?.[key]?.rank) || 0;
+      const since = previousCreation.skills ? Math.max(0, current - (earlierRanks[key] ?? 0)) : 0;
+      const rank = (s.skillSpend[key] ?? 0) + since;
+      if (rank !== current) update[`system.skills.${key}.rank`] = rank;
+    }
+    // Expertises: the last run's come off, this run's go on, two ranks a point.
+    const earlier = previousPicks.expertises ?? [];
+    for (const skill of new Set([...earlier, ...s.expertises].map((entry) => entry.skill))) {
+      const list = Array.from(raw.skills?.[skill]?.expertises ?? [],
+        ({ name, rank }) => ({ name, rank: Number(rank) || 0 }));
+      const change = (entries, sign) => {
+        for (const { name, points } of entries.filter((entry) => entry.skill === skill)) {
+          const held = list.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
+          if (held) held.rank = Math.max(0, held.rank + sign * points * 2);
+          else if (sign > 0) list.push({ name, rank: points * 2 });
+        }
+      };
+      change(earlier, -1);
+      change(s.expertises, 1);
+      update[`system.skills.${skill}.expertises`] = list.filter((entry) => entry.rank > 0 ||
+        !earlier.some((old) => old.skill === skill && old.name.toLowerCase() === entry.name.toLowerCase()));
+    }
+    return update;
+  }
+
+  /** Picks read off a character an older version made; see #restoreFromActor. */
+  #restoredPicks = null;
+  #actorRestored = false;
+
+  /**
+   * A character finished by an earlier version saved no picks: read them back
+   * off the sheet, as far as it still shows them.
+   */
+  #restoreFromActor({ raceEntries, breakthroughEntries, classes }) {
+    if (this.#actorRestored || !raceEntries.length || !classes.length) return;
+    this.#actorRestored = true;
+    const s = this.creationState;
+    const actor = this.actor;
+    const flag = actor?.getFlag?.("lyrian-chronicles", "characterCreation");
+    if (flag?.applied && typeof flag.picks !== "string" && !s.raceId && !s.classPicks.length) {
+      const owned = itemList(actor.items);
+      const entryFor = (item, entries) => entries.find((entry) => entry.system.stableId === item?.system.stableId);
+      const primary = owned.find((item) => item.type === "race" && item.system.raceKind === "primary");
+      const ancestry = owned.find((item) => item.type === "race" && item.system.raceKind === "ancestry");
+      const race = entryFor(primary, raceEntries);
+      if (race) {
+        s.raceId = race.id;
+        s.raceMainChoice = primary.system.selectedMainStat ?? "";
+        s.raceSubChoice = primary.system.selectedSubStat ?? "";
+        s.raceVariant = primary.system.selectedVariant ?? "";
+        s.raceSkillSpend[race.id] = { ...primary.system.selectedSkillBonuses };
+        const hybrid = primary.getFlag?.("lyrian-chronicles", "hybridRace");
+        if (hybrid?.type) {
+          s.raceMode = "hybrid";
+          s.hybridType = hybrid.type;
+          s.hybridBreakthroughId = breakthroughEntries.find((entry) =>
+            entry.system.stableId === hybridRule(hybrid.type)?.breakthroughStableId)?.id ?? null;
+        }
+      }
+      const second = entryFor(ancestry, raceEntries);
+      if (second) {
+        s.ancestryId = second.id;
+        s.raceSkillSpend[second.id] = { ...ancestry.system.selectedSkillBonuses };
+      }
+      // Levels bought since are more than the starting EXP covers.
+      let left = s.expBudget;
+      const classItemIds = [];
+      for (const item of owned.filter((entry) => entry.type === "class").slice(0, LYRIAN.progression.startingInterludePoints)) {
+        const entry = entryFor(item, classes);
+        let level = normalizeClassLevel(item.system.abilitiesUnlocked);
+        while (entry && level > 1 && creationClassCost(entry.system, level) > left) level -= 1;
+        if (!entry || creationClassCost(entry.system, level) > left) continue;
+        left -= creationClassCost(entry.system, level);
+        s.classPicks.push({ id: entry.id, level });
+        classItemIds.push(item.id);
+      }
+      const fill = (table, source, array, target) => {
+        // Highest stat to highest value. One raised since sits above its value,
+        // and the difference is put back when the choices are applied.
+        const keys = Object.keys(table).sort((a, b) => (Number(source?.[b]?.value) || 0) - (Number(source?.[a]?.value) || 0));
+        const values = [...array].sort((a, b) => b - a);
+        if (keys.some((key, index) => (Number(source?.[key]?.value) || 0) < values[index])) return;
+        keys.forEach((key, index) => { target[key] = values[index]; });
+      };
+      const raw = actor._source?.system ?? actor.system;
+      fill(LYRIAN.mainStats, raw.stats, LYRIAN.mainStatArray, s.mainAssign);
+      fill(LYRIAN.subStats, raw.subStats, LYRIAN.subStatArray, s.subAssign);
+      this.#restoredPicks = structuredClone({
+        classPicks: s.classPicks, mainAssign: s.mainAssign, subAssign: s.subAssign, classItemIds
+      });
+      for (const { key, ranks } of Array.isArray(flag.skills) ? flag.skills : []) s.skillSpend[key] = Number(ranks) || 0;
+    }
+    this.#restoreCreationPicks(breakthroughEntries);
+    this.#openingPicks ??= this.#picksText();
+  }
+
   #picksRestored = false;
 
   /**
@@ -1166,7 +1373,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const key = target.dataset.skill;
     const delta = Number(target.dataset.delta);
     const current = this.creationState.skillSpend[key] ?? 0;
-    const spent = Object.values(this.creationState.skillSpend).reduce((a, b) => a + b, 0);
+    const spent = creationSkillPointsSpent(this.creationState);
 
     if (delta > 0 && spent >= this.creationState.skillPoints) return;
     const next = Math.max(0, current + delta);
@@ -1179,6 +1386,37 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
   /** Hand every starting skill point back. Racial points stay where they are. */
   static async #onClearSkills() {
     this.creationState.skillSpend = {};
+    this.creationState.expertises = [];
+    this.render();
+  }
+
+  /** Put a point into an expertise: "adds 2 points instead of 1". */
+  static async #onAddExpertise() {
+    const s = this.creationState;
+    const skill = s.newExpertise.skill;
+    const name = String(s.newExpertise.name ?? "").trim();
+    if (!LYRIAN.skills[skill] || !name) {
+      return ui.notifications.warn(game.i18n.localize("LYRIAN.Creation.ExpertiseIncomplete"));
+    }
+    const held = s.expertises.find((entry) => entry.skill === skill && entry.name.toLowerCase() === name.toLowerCase());
+    if (held && held.points >= MAX_EXPERTISE_POINTS) return;
+    if (creationSkillPointsSpent(s) >= s.skillPoints) {
+      return ui.notifications.warn(game.i18n.localize("LYRIAN.Creation.NoSkillPoints"));
+    }
+    if (held) held.points += 1;
+    else s.expertises.push({ skill, name, points: 1 });
+    s.newExpertise = { skill: "", name: "" };
+    this.render();
+  }
+
+  static async #onAdjustExpertise(event, target) {
+    const s = this.creationState;
+    const entry = s.expertises[Number(target.dataset.index)];
+    const delta = Math.sign(Number(target.dataset.delta) || 0);
+    if (!entry || !delta || (delta > 0 && (creationSkillPointsSpent(s) >= s.skillPoints ||
+      entry.points >= MAX_EXPERTISE_POINTS))) return;
+    entry.points += delta;
+    if (entry.points < 1) s.expertises = s.expertises.filter((other) => other !== entry);
     this.render();
   }
 
@@ -1194,7 +1432,8 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         return ui.notifications.warn(game.i18n.format("LYRIAN.Creation.RequirementNotMetNamed", { name: entry.name }));
       }
       if (!entry.affordable) {
-        return ui.notifications.warn(game.i18n.localize("LYRIAN.Creation.CannotAfford"));
+        return ui.notifications.warn(game.i18n.localize(
+          entry.noInterlude ? "LYRIAN.Creation.NoInterlude" : "LYRIAN.Creation.CannotAfford"));
       }
     }
     applyCreationInput(this.creationState, { name: "classPick", value: id, checked: !picked });
@@ -1242,6 +1481,9 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       delete this.creationState.equipmentQty[key];
     } else {
       const context = await this._prepareContext();
+      if (context.equipment.find((entry) => entry.key === key)?.noPrice) {
+        return ui.notifications.warn(game.i18n.localize("LYRIAN.Creation.NotForSale"));
+      }
       if (context.equipmentClimLeft < cost) {
         return ui.notifications.warn(game.i18n.localize("LYRIAN.Creation.EquipmentBudgetExceeded"));
       }
@@ -1311,6 +1553,8 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     this.creationState.equipmentIds = [];
     this.creationState.equipmentQty = {};
     this.creationState.mirane = false;
+    this.creationState.expertises = [];
+    this.creationState.newExpertise = { skill: "", name: "" };
     // The view starts over as well: a "Chosen" filter left on would show an
     // empty list straight after the reset.
     this.searchQueries = { classes: "", breakthroughs: "", equipment: "" };
@@ -1328,6 +1572,42 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
    * race and class documents.
    */
   static async #onFinish() {
+    // Applying takes a while; a second click would create everything again.
+    if (this.#finishing) return;
+    this.#finishing = true;
+    try {
+      await this.#finish();
+    } finally {
+      this.#finishing = false;
+    }
+  }
+
+  #finishing = false;
+  #applied = false;
+
+  /** The choices as text, to tell whether anything was changed since opening. */
+  #picksText() {
+    const s = this.creationState;
+    return JSON.stringify([SAVED_PICKS.map((key) => s[key]), s.breakthroughIds, s.breakthroughQty,
+      s.equipmentIds, s.equipmentQty, s.mirane]);
+  }
+
+  #openingPicks = null;
+
+  /** @override Closing throws unapplied choices away, so ask first. */
+  async close(options = {}) {
+    const changed = this.#openingPicks !== null && this.#openingPicks !== this.#picksText();
+    if (changed && !this.#applied && !options.force) {
+      const confirmed = await foundry.applications.api.DialogV2.confirm({
+        window: { title: game.i18n.localize("LYRIAN.Creation.CloseTitle") },
+        content: `<p>${game.i18n.localize("LYRIAN.Creation.ClosePrompt")}</p>`
+      });
+      if (!confirmed) return this;
+    }
+    return super.close(options);
+  }
+
+  async #finish() {
     const s = this.creationState;
     const actor = this.actor;
     const p = LYRIAN.progression;
@@ -1339,6 +1619,39 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         game.i18n.format("LYRIAN.Creation.IncompleteDetail", { missing })
       );
     }
+
+    const previousCreation = actor.getFlag("lyrian-chronicles", "characterCreation") ?? {};
+    const saved = savedPicks(actor);
+    // An older character saved none: what was read off the sheet on opening.
+    const previousPicks = Object.keys(saved).length ? saved : this.#restoredPicks ?? {};
+    // The saved figures: prepared ones include Active Effects.
+    const raw = actor._source?.system ?? actor.system;
+    const skillPlan = this.#skillPlan(raw, previousCreation, previousPicks);
+    const skillPoints = this.#grantedSkillPoints(context);
+    const violations = skillCapViolations({
+      ...actor.system,
+      skills: Object.fromEntries(Object.entries(actor.system.skills ?? {})
+        .map(([key, skill]) => [key, { ...skill, points: skillPoints[key] ?? 0 }]))
+    }, skillPlan);
+    if (violations.length && !game.user?.isGM) {
+      // Checked before anything is written, so nothing is left half done.
+      const names = [...new Set(violations.map(({ skill }) => game.i18n.localize(LYRIAN.skills[skill]?.label ?? skill)))];
+      return ui.notifications.warn(game.i18n.format("LYRIAN.Creation.OverSkillCap", { skills: names.join(", ") }));
+    }
+    const { DialogV2 } = foundry.applications.api;
+    if (previousCreation.applied && typeof DialogV2?.confirm === "function") {
+      const confirmed = await DialogV2.confirm({
+        window: { title: game.i18n.localize("LYRIAN.Creation.ReapplyTitle") },
+        content: `<p>${game.i18n.format("LYRIAN.Creation.ReapplyPrompt", { name: foundry.utils.escapeHTML(actor.name) })}</p>`
+      });
+      if (!confirmed) return;
+    }
+    // EXP marked as spent on something that isn't a class or breakthrough.
+    const itemExp = () => itemList(actor.items).reduce((total, item) => total +
+      (item.type === "class" ? Number(item.system.expInvested) || 0
+        : item.type === "breakthrough" ? Number(item.system.expCost) || 0 : 0), 0);
+    const otherExp = previousCreation.applied
+      ? Math.max(0, (Number(actor.system.exp?.spent) || 0) - itemExp()) : 0;
 
     const racePack = game.packs.get("lyrian-chronicles.races");
     const classPack = game.packs.get("lyrian-chronicles.classes");
@@ -1421,13 +1734,68 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       toCreate.push(ancestryData);
     }
 
+    const racial = new Map(startingClasses([
+      { system: primaryDoc.system, selectedVariant: s.raceVariant },
+      ...(ancestryDoc ? [{ system: ancestryDoc.system }] : [])
+    ]).map(({ stableId, level }) => [stableId, level]));
+    const keptClasses = new Set();
     for (const [index, classDoc] of classDocs.entries()) {
-      await reconcileWizardClass({
+      const pick = s.classPicks[index];
+      const owned = itemList(actor.items).find((item) =>
+        item.type === "class" && item.system.stableId === classDoc.system.stableId);
+      // Levels gained in play since the last run stay on top of the pick.
+      const before = previousPicks.classPicks?.find((entry) => entry.id === pick.id)?.level;
+      const since = !owned || !previousCreation.applied ? 0
+        : Math.max(0, owned.system.abilitiesUnlocked - (before ?? pick.level));
+      const free = racial.get(classDoc.system.stableId) ?? 0;
+      const flags = { creationPick: true, creationId: pick.id, ...(free ? { racialClass: free } : {}) };
+      const { existing } = await reconcileWizardClass({
         actorItems: actor.items,
         classDoc,
-        classLevel: s.classPicks[index].level,
+        classLevel: normalizeClassLevel(pick.level + since),
         toCreate
       });
+      if (existing) {
+        keptClasses.add(existing.id);
+        const wasRacial = existing.getFlag?.("lyrian-chronicles", "racialClass");
+        const change = {
+          "flags.lyrian-chronicles.creationPick": true, "flags.lyrian-chronicles.creationId": pick.id
+        };
+        if (Boolean(free) !== Boolean(wasRacial)) {
+          change["system.freeExp"] = free ? creationClassCost(classDoc.system, free) : 0;
+          change["flags.lyrian-chronicles.racialClass"] = free;
+        }
+        await existing.update(change);
+      } else {
+        const created = toCreate.at(-1);
+        if (free) created.system.freeExp = creationClassCost(classDoc.system, free);
+        created.flags ??= {};
+        created.flags["lyrian-chronicles"] = { ...created.flags["lyrian-chronicles"], ...flags };
+      }
+    }
+    const droppedClasses = [];
+    for (const item of itemList(actor.items)) {
+      if (item.type !== "class" || keptClasses.has(item.id)) continue;
+      const wizardMade = item.getFlag?.("lyrian-chronicles", "creationPick") ||
+        this.#restoredPicks?.classItemIds?.includes(item.id);
+      if (!wizardMade) continue;
+      const level = item.system.abilitiesUnlocked;
+      const free = racial.get(item.system.stableId) ?? 0;
+      const wasFree = Number(item.getFlag?.("lyrian-chronicles", "racialClass")) || 0;
+      const earlier = previousPicks.classPicks?.find((pick) => pick.id === compendiumId(item))?.level;
+      if (free) {
+        // Still the race's own: levels gained in play stay, levels the last
+        // run picked and this one didn't come off.
+        const since = Math.max(0, level - (earlier ?? wasFree));
+        await item.update({
+          "system.abilitiesUnlocked": normalizeClassLevel(free + since),
+          "system.freeExp": creationClassCost(item.system, free),
+          "flags.lyrian-chronicles.racialClass": free
+        });
+      } else if (wasFree && earlier === undefined && level > wasFree) {
+        // No longer free, but taken further since: theirs to keep, and to pay for.
+        await item.update({ "system.freeExp": 0, "flags.lyrian-chronicles.racialClass": 0 });
+      } else droppedClasses.push(item);
     }
 
     // Copies an earlier run of this wizard bought are its picks to replace:
@@ -1477,7 +1845,6 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       equipmentDocs[index].id,
       equipmentQuantity(s.equipmentQty, key)
     ]));
-    const previousCreation = actor.getFlag("lyrian-chronicles", "characterCreation") ?? {};
     const previouslyApplied = Boolean(previousCreation.applied || hasWizardCore);
     // What Mirane and Rich Parents add. Reopened with either changed, the
     // purse gains or loses the difference once, on top of what is there now.
@@ -1541,33 +1908,29 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
 
     const update = {};
     for (const [key, value] of Object.entries(s.mainAssign)) {
-      update[`system.stats.${key}.value`] = value;
+      update[`system.stats.${key}.value`] = value + raisedSince(raw.stats?.[key]?.value, previousPicks.mainAssign?.[key]);
     }
     for (const [key, value] of Object.entries(s.subAssign)) {
-      update[`system.subStats.${key}.value`] = value;
+      update[`system.subStats.${key}.value`] = value + raisedSince(raw.subStats?.[key]?.value, previousPicks.subAssign?.[key]);
     }
-    // A reopened wizard rebuilds the starting picks: ranks the earlier run
-    // gave and this run did not pick go back to 0, unless they were raised
-    // since (that is later progress, not a creation pick).
-    // Saved as a list so each run replaces it: a merged object kept the
-    // picks of every earlier run.
-    const previousSkills = Array.isArray(previousCreation.skills) ? previousCreation.skills : [];
-    for (const { key, ranks } of previousSkills) {
-      if (Object.hasOwn(s.skillSpend, key)) continue;
-      if (Number(actor.system.skills?.[key]?.rank) === Number(ranks)) {
-        update[`system.skills.${key}.rank`] = 0;
-      }
-    }
-    for (const [key, ranks] of Object.entries(s.skillSpend)) {
-      update[`system.skills.${key}.rank`] = ranks;
-    }
+    Object.assign(update, skillPlan);
     update["flags.lyrian-chronicles.characterCreation.skills"] = Object.entries(s.skillSpend)
       .map(([key, ranks]) => ({ key, ranks }));
 
     // Starting budgets. The EXP is settled in one update below, once the
     // breakthroughs bought from the creation budget are known, so a refused
     // update can't leave the total and the spent EXP out of step.
-    update["system.interlude.points"] = p.startingInterludePoints;
+    // "A new class costs 1 interlude point." On a rerun only the difference is
+    // settled; a character made before this was counted keeps their points.
+    if (!previouslyApplied) {
+      update["system.interlude.points"] = Math.max(0, p.startingInterludePoints - context.interludeSpent);
+    } else if (Number.isFinite(previousCreation.interludeSpent)) {
+      update["system.interlude.points"] = Math.max(0, (Number(actor.system.interlude?.points) || 0) +
+        previousCreation.interludeSpent - context.interludeSpent);
+    }
+    update["flags.lyrian-chronicles.characterCreation.interludeSpent"] = context.interludeSpent;
+    update["flags.lyrian-chronicles.characterCreation.picks"] = JSON.stringify(
+      Object.fromEntries(SAVED_PICKS.map((key) => [key, s[key]])));
     update["system.clim"] = equipmentPlan.clim;
     update["flags.lyrian-chronicles.characterCreation.applied"] = true;
     update["flags.lyrian-chronicles.characterCreation.mirane"] = s.mirane;
@@ -1583,7 +1946,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
 
     // `diff: false` so an update that changes nothing still comes back: only
     // a refused one returns nothing.
-    if (!(await actor.update(update, { diff: false }))) {
+    if (!(await actor.update(update, { diff: false, lyrianSkillPoints: skillPoints }))) {
       return ui.notifications.warn(game.i18n.format("LYRIAN.Creation.NotApplied", { name: actor.name }));
     }
 
@@ -1594,8 +1957,8 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       await actor.deleteEmbeddedDocuments("Item", existingRaces.map((item) => item.id));
     }
 
-    if (droppedPicks.length) {
-      await actor.deleteEmbeddedDocuments("Item", droppedPicks.map((item) => item.id));
+    if (droppedPicks.length || droppedClasses.length) {
+      await actor.deleteEmbeddedDocuments("Item", [...droppedPicks, ...droppedClasses].map((item) => item.id));
     }
 
     const existingHybridBreakthroughs = actor.items.filter(
@@ -1608,6 +1971,8 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       await actor.createEmbeddedDocuments("Item", toCreate, { lyrianCharacterCreation: true });
     }
 
+    // The race's free classes the player didn't take further.
+    await actor.grantStartingClasses?.({ creationPick: true });
     await actor.syncProgressionFeatures();
 
     // A purchased class is committed EXP.
@@ -1638,7 +2003,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       : 0;
     const expApplied = await actor.update({
       "system.exp.total": expBase + earnedSince,
-      "system.exp.spent": classExp + breakthroughExp,
+      "system.exp.spent": classExp + breakthroughExp + otherExp,
       "system.exp.outsideCore": fromBreakthroughBudget,
       "flags.lyrian-chronicles.characterCreation.expBase": expBase
     }, { diff: false });
@@ -1655,6 +2020,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     ui.notifications.info(
       game.i18n.format("LYRIAN.Creation.Done", { name: actor.name })
     );
+    this.#applied = true;
     if (actor.items.some((item) => breakthroughNeedsChoice(item))) {
       ui.notifications.info(game.i18n.localize("LYRIAN.Creation.BreakthroughChoicesLeft"));
     }
