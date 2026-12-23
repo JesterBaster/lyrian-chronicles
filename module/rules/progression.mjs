@@ -1,3 +1,5 @@
+import { LYRIAN } from "../config.mjs";
+
 /**
  * The Clim a character is created with.
  *
@@ -21,6 +23,15 @@ export function startingClim(config = globalThis.CONFIG?.LYRIAN ?? null) {
     // Settings are not registered yet, or this is running outside Foundry.
     return base;
   }
+}
+
+/**
+ * The Clim the creation wizard hands out. Mirane adds 1000 to the rulebook's
+ * 3000; a table that already set 4000 or more for Mirane is not topped up twice.
+ */
+export function wizardStartingClim(mirane = false, base = startingClim()) {
+  if (!mirane) return base;
+  return Math.max(base, LYRIAN.progression.startingClim + LYRIAN.mirane.extraClim);
 }
 
 /**

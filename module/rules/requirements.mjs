@@ -29,6 +29,8 @@ export function normalizeRequirement(value = "") {
     .replace(/&amp;/gi, "&")
     .replace(/&quot;|&#34;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'")
+    // The rulebook's Racial Flight spells the Willo Wisp as one word.
+    .replace(/\bWillowisp\b/gi, "Willo Wisp")
     .replace(/\s+/g, " ")
     .replace(/\.\s*\./g, ".")
     .trim();
@@ -121,7 +123,9 @@ export function evaluateRequirement(requirement, context = {}) {
     recognized = true;
     classDomain = true;
     addCheck(checks, "class:any-mastered", "LYRIAN.Requirement.Check.AnyClassMastered", {},
-      ownedClasses.some((entry) => entry.mastered));
+      // Early Ascension: "treated as having 1 class mastered" for exactly this.
+      ownedClasses.some((entry) => entry.mastered) ||
+      ownedBreakthroughs.some((entry) => entry.key === "early ascension"));
   }
 
   const classCountMatch = text.match(/\b(?:two|2) classes? (?:mastered|maxed)\b/i);
@@ -184,12 +188,32 @@ export function evaluateRequirement(requirement, context = {}) {
       { names: mentionedAbilities.map((entry) => entry.name).join(" / ") }, passed);
   }
 
-  const mentionedRaces = mentioned(raceCatalog, text);
+  // "Have Fae Flash II" is an ability, not the Fae race.
+  const raceText = text.replace(/\b(?:Fae|Faerie) (?:Flash|Step)\b/gi, " ");
+  const raceMentions = mentioned(raceCatalog, raceText);
+  // Two names side by side, with no comma between: "Nio, Bullfolk" is a list.
+  const phrases = raceText.split(/[,;.:/&]/).map((phrase) => ` ${key(phrase)} `);
+  const sideBySide = (first, second) => phrases.some((phrase) => phrase.includes(` ${first} ${second} `));
+  // "a Raijin Youkai" is one race, the more specific one, not either of two.
+  const mentionedRaces = raceMentions.filter((candidate) => !raceMentions.some((other) =>
+    other !== candidate && other.aliases.some((specific) => candidate.aliases.some((family) =>
+      sideBySide(specific, family)))));
   const exactRace = mentionedRaces.some((candidate) => candidate.aliases.includes(normalized));
   if ((/\b(?:race|only|must be|be a|be human|be fae|be chimera|be youkai)\b/i.test(text) || exactRace) && mentionedRaces.length) {
     recognized = true;
     raceDomain = true;
-    const matched = mentionedRaces.filter((candidate) => ownedByName(ownedRaces, candidate));
+    // "Arachne Spiderfolk": the race, but only with that breakthrough.
+    const qualifiedBy = (candidate) => breakthroughCatalog.find((entry) => entry.aliases.some((first) =>
+      candidate.aliases.some((race) => sideBySide(first, race))));
+    // The Unknown Paladin: "you fulfill the human requirement to become a
+    // Paladin", so it counts for Paladin classes and nothing else.
+    const paladin = /\bpaladin\b/i.test(String(context.subject ?? "")) &&
+      ownedBreakthroughs.some((entry) => entry.key === "the unknown paladin");
+    const matched = mentionedRaces.filter((candidate) => {
+      if (paladin && candidate.key === "human") return true;
+      const needed = qualifiedBy(candidate);
+      return ownedByName(ownedRaces, candidate) && (!needed || ownedByName(ownedBreakthroughs, needed));
+    });
     addCheck(checks, `race:${mentionedRaces.map((entry) => entry.key).join("|")}`,
       "LYRIAN.Requirement.Check.BeRace",
       { names: mentionedRaces.map((entry) => entry.name).join(" / ") }, matched.length > 0);
@@ -226,7 +250,11 @@ export function evaluateRequirement(requirement, context = {}) {
 
   if (/\b(?:at|chosen at|taken at) character creation\b/i.test(text)) {
     recognized = true;
-    addCheck(checks, "character-creation", "LYRIAN.Requirement.Check.CharacterCreation", {},
+    // "At character creation or after being killed by a vampire's bite": the
+    // second route is the table's call, so ask instead of refusing.
+    if (!context.atCharacterCreation && /\bcharacter creation,?\s+or\s+after\b/i.test(text)) {
+      manual.push("How it was earned must be confirmed");
+    } else addCheck(checks, "character-creation", "LYRIAN.Requirement.Check.CharacterCreation", {},
       Boolean(context.atCharacterCreation));
   }
 
@@ -346,7 +374,9 @@ export async function actorRequirementContext(actor, options = {}) {
       races: ownedRaces,
       proficiencies: [
         ...proficiencies.groups.weapons.map((entry) => entry.name),
-        ...proficiencies.groups.armor.map((entry) => entry.name)
+        ...proficiencies.groups.armor.map((entry) => entry.name),
+        // "Proficient with Light and Medium armor" leaves the word off Light.
+        ...proficiencies.groups.armor.map((entry) => entry.name.replace(/\s+armou?r$/i, ""))
       ],
       spiritCore: actor.system.spiritCore,
       equippedWeapons: (equipment.weapons ?? []).flatMap((weapon) => [
@@ -363,6 +393,7 @@ export async function actorRequirementContext(actor, options = {}) {
 export async function evaluateItemRequirements(actor, item, options = {}) {
   const requirement = item?.system?.requirements ?? item?.system?.requirement ?? "";
   const context = await actorRequirementContext(actor, options);
+  context.subject = item?.type === "class" ? item.name : "";
   return evaluateRequirement(requirement, context);
 }
 

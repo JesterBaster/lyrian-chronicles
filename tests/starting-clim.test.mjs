@@ -51,8 +51,8 @@ test("it survives being called before settings exist", () => {
 test("the creation wizard spends the table's purse, not the config's", () => {
   // Both places that charge against the creation budget must read it, or a
   // Mirane character is handed 4000 and allowed to spend 3000.
-  assert.match(CREATION, /tableStartingClim\(\) - equipmentSpent/);
-  assert.match(CREATION, /startingClim: tableStartingClim\(\)/);
+  assert.match(CREATION, /const equipmentClimTotal = wizardStartingClim\(s\.mirane\)/);
+  assert.match(CREATION, /startingClim: context\.equipmentClimTotal/);
   assert.doesNotMatch(CREATION, /p\.startingClim/,
     "no path may still read the raw config value");
 });

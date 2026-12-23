@@ -1,6 +1,11 @@
+import { breakthroughChoiceSlots, breakthroughNeedsChoice } from "../rules/breakthrough-effects.mjs";
 import { LYRIAN } from "../config.mjs";
 import { adjustResourcePool } from "../rules/resource-utils.mjs";
 import {
+  ARMOR_PROFICIENCIES,
+  COMMON_WEAPON_PROFICIENCIES,
+  OTHER_WEAPON_PROFICIENCIES,
+  SPECIALIZED_WEAPON_PROFICIENCIES,
   canonicalProficiency,
   collectActorProficiencies,
   proficiencyKey
@@ -457,6 +462,18 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     for (const source of proficiency.sources) {
       for (const choice of source.choices) choice.title = game.i18n.localize(choice.titleKey);
     }
+    // The rulebook's names, offered while typing: gear only follows a
+    // proficiency whose name it recognises.
+    const suggest = (kind, names) => {
+      const owned = new Set(proficiency.groups[kind].map((entry) => entry.key));
+      return names.filter((name) => !owned.has(proficiencyKey(name)));
+    };
+    proficiency.suggestions = {
+      weapons: suggest("weapons", [
+        ...COMMON_WEAPON_PROFICIENCIES, ...SPECIALIZED_WEAPON_PROFICIENCIES, ...OTHER_WEAPON_PROFICIENCIES
+      ]),
+      armor: suggest("armor", [...ARMOR_PROFICIENCIES])
+    };
     context.proficiency = proficiency;
   }
 
@@ -642,6 +659,20 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       requiredLevel: item.getFlag("lyrian-chronicles", "featureSource")?.requiredLevel ?? 0,
       usable: item.system.timing !== "passive"
     });
+    context.breakthroughFeatures = granted.filter(
+      (item) => item.getFlag("lyrian-chronicles", "featureSource")?.kind === "breakthrough"
+    ).map((item) => ({
+      ...featureView(item),
+      role: item.getFlag("lyrian-chronicles", "featureSource")?.sourceName ?? ""
+    }));
+    const proficiencyTrainings = new Set(collectActorProficiencies(this.document).sources
+      .filter((source) => source.choices.some((choice) => !choice.complete)).map((source) => source.name));
+    context.breakthroughRows = buckets.breakthroughs.map((item) => ({
+      item,
+      slots: breakthroughChoiceSlots(item, this.document.items),
+      needsChoice: breakthroughNeedsChoice(item),
+      needsProficiency: proficiencyTrainings.has(item.name)
+    }));
     context.racialTraits = granted.filter(
       (item) => item.getFlag("lyrian-chronicles", "featureSource")?.kind === "race"
     ).map(featureView);
@@ -820,6 +851,20 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (row) await LyrianActorSheet.#onSaveProficiencyChoice.call(this, event, row);
     });
 
+    // A breakthrough's own pick (stat, skill, element) is saved on that copy.
+    this.#bindOnce("[data-breakthrough-choice]", "change", (event) => {
+      const { itemId, choiceKey, choiceIndex, choiceCount } = event.currentTarget.dataset;
+      const value = event.currentTarget.value;
+      return queueDocumentWrite(this.document, async () => {
+        const item = this.document.items.get(itemId);
+        if (!item) return;
+        const saved = Array.isArray(item.system.choices?.[choiceKey]) ? item.system.choices[choiceKey] : [];
+        const values = Array.from({ length: Number(choiceCount) || 1 }, (_, index) => saved[index] ?? "");
+        values[Number(choiceIndex) || 0] = value;
+        await item.update({ [`system.choices.${choiceKey}`]: values });
+      });
+    });
+
     // Project fields have no form names because nested ArrayFields do not round-trip
     // through Foundry form expansion. Persist the complete project list instead.
     this.#bindOnce("[data-crafting-field]", "change", async () => {
@@ -935,18 +980,24 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const owned = Array.isArray(result) ? result[0] : result;
     if (!owned) return result;
 
+    // A character's gear is saved without a proficiency of its own. A monster
+    // has no proficiency list to read, so it is taken to know its gear.
+    if (this.document.type !== "character" && ["weapon", "armor"].includes(owned.type)
+      && owned.system.proficient === false) {
+      await owned.update({ "system.proficient": true });
+    }
+
     // A Mod that lands in the inventory as stock keeps its own type. Converting
     // it to Gear drops craftingType, modSlot and compatibleTargets — the only
     // fields that make it a Mod — so isCraftingMod stopped recognising it, the
     // crafting tab's Mod list stayed empty and it could no longer be installed
     // on anything either.
     if (owned.type === "equipment" && !isCraftingMod(owned)) {
-      const isCharacter = this.document.type === "character";
-      const proficiency = isCharacter ? collectActorProficiencies(this.document).groups : null;
-      const convertedData = convertOfficialEquipment(owned.toObject(), isCharacter ? {
-        weapons: proficiency.weapons.map((entry) => entry.name),
-        armor: proficiency.armor.map((entry) => entry.name)
-      } : { assumeProficient: true });
+      // A character's gear reads its proficiency live from the character, so
+      // nothing is saved on the item that a later change would leave behind.
+      const convertedData = convertOfficialEquipment(owned.toObject(), {
+        assumeProficient: this.document.type !== "character"
+      });
       if (!convertedData) return result;
 
       // Create first so a validation failure never destroys the dropped source.
@@ -1245,13 +1296,9 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       }
     }
 
-    const proficiencies = this.document.type === "character"
-      ? collectActorProficiencies(this.document).groups
-      : { weapons: [], armor: [] };
-    const converted = convertOfficialEquipment(mod.toObject(), this.document.type === "character" ? {
-      weapons: proficiencies.weapons.map((entry) => entry.name),
-      armor: proficiencies.armor.map((entry) => entry.name)
-    } : { assumeProficient: true });
+    const converted = convertOfficialEquipment(mod.toObject(), {
+      assumeProficient: this.document.type !== "character"
+    });
     if (!converted) return null;
     foundry.utils.setProperty(
       converted,

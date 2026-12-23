@@ -1,3 +1,4 @@
+import { missingBreakthroughAbilities } from "./rules/breakthrough-effects.mjs";
 import { LYRIAN } from "./config.mjs";
 import { LyrianCharacter, LyrianNPC } from "./data/actor.mjs";
 import {
@@ -572,7 +573,7 @@ for (const hook of ["createItem", "updateItem", "deleteItem"]) {
     // A character import swaps every item at once and syncs once at the end;
     // syncing per item would run on a half-replaced character.
     if (args.at(-2)?.lyrianCharacterImport) return;
-    if (!item.actor || !["race", "class"].includes(item.type)) return;
+    if (!item.actor || !["race", "class", "breakthrough"].includes(item.type)) return;
     try {
       await item.actor.syncProgressionFeatures();
     } catch (err) {
@@ -648,5 +649,17 @@ Hooks.once("ready", async function () {
     // anything that goes wrong around the loop rather than inside it.
     console.error("Lyrian Chronicles | Migration run failed", err);
     ui.notifications.error(game.i18n.localize("LYRIAN.Migration.Interrupted"), { permanent: true });
+  }
+
+  // Breakthroughs bought before they taught their abilities: catch up once.
+  if (game.users.activeGM?.id === game.user.id) {
+    for (const actor of game.actors) {
+      if (actor.type !== "character" || !missingBreakthroughAbilities(actor.items)) continue;
+      try {
+        await actor.syncProgressionFeatures();
+      } catch (err) {
+        console.error(`Lyrian Chronicles | Progression sync failed for ${actor.name}`, err);
+      }
+    }
   }
 });

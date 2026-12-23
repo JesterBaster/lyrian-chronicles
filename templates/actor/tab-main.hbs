@@ -190,9 +190,9 @@
       <button type="button" class="lyr-wide" data-action="rollInjury">{{localize "LYRIAN.Action.RollInjury"}}</button>
 
       {{#if system.overBurdened}}
-        <p class="lyr-alert">{{localize "LYRIAN.UI.OverBurdened" burden=system.burden limit=config.burdenLimit}}</p>
+        <p class="lyr-alert">{{localize "LYRIAN.UI.OverBurdened" burden=system.burden limit=system.burdenLimit}}</p>
       {{else}}
-        <p class="lyr-note">{{localize "LYRIAN.UI.BurdenSummary" burden=system.burden limit=config.burdenLimit}}</p>
+        <p class="lyr-note">{{localize "LYRIAN.UI.BurdenSummary" burden=system.burden limit=system.burdenLimit}}</p>
       {{/if}}
 
       <details class="lyr-fold lyr-bonuses" data-collapse-scope="main" data-collapse-id="bonuses"

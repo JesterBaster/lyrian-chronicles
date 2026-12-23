@@ -1,3 +1,5 @@
+import { breakthroughBonuses } from "../rules/breakthrough-effects.mjs";
+import { applyOwnedProficiencies } from "../rules/equipment-import.mjs";
 import { LYRIAN } from "../config.mjs";
 import { armorValues, equippedArmorContribution, equippedArmorSlots } from "../rules/armor.mjs";
 import { installedModsOn, wearerModTotals } from "../rules/mod-effects.mjs";
@@ -178,6 +180,14 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
       }
     }
 
+    // Likewise a breakthrough's permanent bonuses: they last as long as the
+    // breakthrough is on the sheet.
+    const breakthroughs = breakthroughBonuses(this.parent?.items);
+    this.breakthroughBonuses = breakthroughs;
+    for (const [key, value] of Object.entries(breakthroughs.main)) stats[key].bonus += value;
+    for (const [key, value] of Object.entries(breakthroughs.sub)) subStats[key].bonus += value;
+    if (breakthroughs.size) this.size = breakthroughs.size;
+
     for (const stat of Object.values(stats)) stat.total = stat.value + stat.bonus;
     for (const stat of Object.values(subStats)) stat.total = stat.value + stat.bonus;
 
@@ -194,7 +204,7 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
 
     // Resources.
     this.hp.max = 20 + toughness * 10 + (this.hp.maxBonus ?? 0);
-    this.mana.max = Math.max(0, 6 + power + (this.mana.maxBonus ?? 0) + gear.mana);
+    this.mana.max = Math.max(0, 6 + power + (this.mana.maxBonus ?? 0) + gear.mana + breakthroughs.mana);
 
     // Current values are deliberately NOT capped at max. Overhealing, temporary
     // boosts and GM fiat all need to push a resource past its normal ceiling.
@@ -224,10 +234,11 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
 
     this.initiative.value = Math.max(
       0,
-      agility + gear.initiative + this.initiative.bonus
+      agility + gear.initiative + this.initiative.bonus + breakthroughs.initiative
     );
 
-    this.movement.total = Math.max(0, this.movement.speed + this.movement.bonus + gear.speed + injury.speed);
+    this.movement.total = Math.max(0, this.movement.speed + this.movement.bonus
+      + breakthroughs.speed + gear.speed + injury.speed);
 
     // Accuracy shorthands used by the roll helpers.
     this.accuracy = {
@@ -237,7 +248,8 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
 
     this.equipment = gear;
     this.burden = gear.burden;
-    this.overBurdened = gear.burden > LYRIAN.burdenLimit;
+    this.burdenLimit = LYRIAN.burdenLimit + breakthroughs.burdenLimit;
+    this.overBurdened = gear.burden > this.burdenLimit;
   }
 
   /* -------------------------------------------- */
@@ -280,6 +292,12 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     out.armor = armorSlots.armor;
     out.shield = armorSlots.shield;
     out.armorConflicts = armorSlots.conflicts;
+    // Kit Expert lightens one kit, so it is spent on the heaviest carried.
+    const heaviestKit = Math.max(0, ...Array.from(items)
+      .filter((item) => item.type === "gear" && item.system.isKit && (item.system.totalBurden ?? 0) > 0)
+      .map((item) => item.system.burden));
+    out.burden -= Math.min(heaviestKit, this.breakthroughBonuses?.kitBurden ?? 0);
+
     const activeArmorIds = new Set(
       [armorSlots.armor?.id, armorSlots.shield?.id].filter(Boolean)
     );
@@ -524,6 +542,8 @@ export class LyrianCharacter extends LyrianActorBase {
   /* -------------------------------------------- */
 
   prepareDerivedData() {
+    // Before the equipment totals, which read each item's proficiency.
+    applyOwnedProficiencies(this.parent);
     super.prepareDerivedData();
 
     // Spirit core is the EXP you have spent (less the creation breakthrough
@@ -558,6 +578,10 @@ export class LyrianCharacter extends LyrianActorBase {
       for (const [key, value] of Object.entries(selection.bonuses)) {
         if (this.skills[key]) this.skills[key].bonus += value;
       }
+    }
+
+    for (const [key, value] of Object.entries(this.breakthroughBonuses.skills)) {
+      if (this.skills[key]) this.skills[key].bonus += value;
     }
 
     // Action economy. Player characters are always heroic.

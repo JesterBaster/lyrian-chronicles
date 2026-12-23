@@ -1,4 +1,4 @@
-import { proficiencyKey } from "./proficiencies.mjs";
+import { collectActorProficiencies, proficiencyKey } from "./proficiencies.mjs";
 
 const WEAPON_GROUPS = Object.freeze([
   [/saboteur thread dagger/i, "threadDagger"],
@@ -65,7 +65,8 @@ const WEAPON_PROFICIENCIES = Object.freeze({
   pickaxe: "Pickaxe",
   hori: "Hori",
   sickle: "Sickle",
-  smithHammer: "Smith's Hammer"
+  smithHammer: "Smith's Hammer",
+  unarmed: "Unarmed"
 });
 
 const ARMOR_PROFICIENCIES = Object.freeze({
@@ -115,6 +116,42 @@ function hasProficiency(values, expected) {
   if (!expected) return true;
   const expectedKey = proficiencyKey(expected);
   return values.some((value) => proficiencyKey(value) === expectedKey);
+}
+
+/**
+ * The proficiency a weapon or armour item needs, or null when it needs none
+ * (clothing) or none is listed for it (improvised weapons).
+ */
+export function requiredProficiency(item) {
+  const name = item?.type === "weapon" ? WEAPON_PROFICIENCIES[item.system?.group]
+    : item?.type === "armor" ? ARMOR_PROFICIENCIES[item.system?.category]
+      : null;
+  return name ? { kind: item.type === "weapon" ? "weapons" : "armor", name } : null;
+}
+
+/**
+ * Mark a character's weapons and armour proficient from the proficiencies the
+ * character has right now. The item's own Proficient box can only add to that,
+ * so learning a proficiency, or losing it, shows on the gear straight away.
+ *
+ * This is derived data, set again on every prepare. It is read from the saved
+ * box each time, never from an earlier result.
+ */
+export function applyOwnedProficiencies(actor) {
+  let groups = null;
+  for (const item of actor?.items ?? []) {
+    if (item.type !== "weapon" && item.type !== "armor") continue;
+    const saved = item._source?.system?.proficient ?? item.system.proficient;
+    item.system.proficientByCharacter = false;
+    item.system.proficient = saved !== false;
+    const needed = requiredProficiency(item);
+    if (!needed) continue;
+    groups ??= collectActorProficiencies(actor).groups;
+    const owned = groups[needed.kind].map((entry) => entry.name);
+    if (!hasProficiency(owned, needed.name)) continue;
+    item.system.proficientByCharacter = true;
+    item.system.proficient = true;
+  }
 }
 
 function weaponGroup(name) {

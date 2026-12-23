@@ -1,3 +1,4 @@
+import { abilitiesLostToBreakthroughs, breakthroughAbilityGrants } from "../rules/breakthrough-effects.mjs";
 import { LYRIAN } from "../config.mjs";
 import { parseMonsterAttackProfile } from "../rules/monster-attack.mjs";
 import { isCriticalHit } from "../rules/ability-attack.mjs";
@@ -66,7 +67,6 @@ import {
 } from "../rules/crafting-session.mjs";
 import { craftValue } from "../rules/craft-value.mjs";
 import { convertOfficialEquipment } from "../rules/equipment-import.mjs";
-import { collectActorProficiencies } from "../rules/proficiencies.mjs";
 import { resolveDamageType } from "../rules/damage-types.mjs";
 import { applyChatMode } from "../rules/chat-content.mjs";
 
@@ -96,6 +96,7 @@ function withSchemaDefaults(data) {
 export class LyrianActor extends Actor {
   /** @type {Promise<void>|null} Prevent concurrent feature synchronization. */
   #progressionSync = null;
+  #progressionSyncAgain = false;
 
   /** @override */
   prepareData() {
@@ -223,8 +224,18 @@ export class LyrianActor extends Actor {
 
   /** Synchronize race traits and unlocked class abilities from compendium links. */
   async syncProgressionFeatures() {
-    if (this.#progressionSync) return this.#progressionSync;
-    this.#progressionSync = this.#syncProgressionFeatures();
+    // A call during a pass may be about a change that pass already read past
+    // (an item created, then deleted again), so it earns one more pass.
+    if (this.#progressionSync) {
+      this.#progressionSyncAgain = true;
+      return this.#progressionSync;
+    }
+    this.#progressionSync = (async () => {
+      do {
+        this.#progressionSyncAgain = false;
+        await this.#syncProgressionFeatures();
+      } while (this.#progressionSyncAgain);
+    })();
     try {
       return await this.#progressionSync;
     } finally {
@@ -252,9 +263,11 @@ export class LyrianActor extends Actor {
     };
 
     const races = this.items.filter((item) => item.type === "race");
+    const lost = abilitiesLostToBreakthroughs(this.items);
     for (const race of races) {
       const relationships = race.system.relationships ?? {};
       for (const stableId of [...(relationships.abilities ?? []), ...(relationships.traits ?? [])]) {
+        if (lost.has(stableId)) continue;
         addExpected(race, { stableId, role: "Racial Trait", requiredLevel: 0 }, "race");
       }
       const variant = race.system.variants?.find(
@@ -275,6 +288,23 @@ export class LyrianActor extends Actor {
       }
     }
 
+    // Last, so a breakthrough never adds a second copy of an ability the
+    // character's race, class or another breakthrough already gives.
+    for (const breakthrough of this.items.filter((item) => item.type === "breakthrough")) {
+      for (const { stableId, uuid } of breakthroughAbilityGrants(breakthrough)) {
+        if ([...expected.values()].some((grant) => grant.stableId === stableId)) continue;
+        expected.set(featureSourceKey({ sourceItemId: breakthrough.id, stableId }), {
+          stableId,
+          uuid,
+          role: "Breakthrough",
+          requiredLevel: 0,
+          kind: "breakthrough",
+          sourceItemId: breakthrough.id,
+          sourceName: breakthrough.name
+        });
+      }
+    }
+
     const generated = this.items.filter(
       (item) => item.type === "ability" && item.getFlag("lyrian-chronicles", "featureSource")
     );
@@ -290,6 +320,9 @@ export class LyrianActor extends Actor {
         (item) => item.type === "ability" && item.system.stableId === grant.stableId &&
           !item.getFlag("lyrian-chronicles", "featureSource")
       );
+      // Added by hand, so it stays the player's: taking it over would delete
+      // it along with a breakthrough that was refused or changed.
+      if (owned && grant.kind === "breakthrough") continue;
       const featureSource = {
         kind: grant.kind,
         sourceItemId: grant.sourceItemId,
@@ -810,14 +843,10 @@ export class LyrianActor extends Actor {
   _craftOutputItem(data, detectionName = "") {
     if (data && data.type !== "equipment") return withSchemaDefaults(data);
     if (data?.type !== "equipment") return data;
-    const groups = this.type === "character"
-      ? collectActorProficiencies(this).groups
-      : null;
     const stockName = detectionName || data.name;
-    const converted = convertOfficialEquipment({ ...data, name: stockName }, groups ? {
-      weapons: groups.weapons.map((entry) => entry.name),
-      armor: groups.armor.map((entry) => entry.name)
-    } : { assumeProficient: true });
+    const converted = convertOfficialEquipment({ ...data, name: stockName }, {
+      assumeProficient: this.type !== "character"
+    });
     if (!converted) return data;
     // The type came from the stock name; the label is whatever the smith chose.
     converted.name = data.name;

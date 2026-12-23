@@ -75,6 +75,7 @@
               {{lyrianLocalizeKey "armorCategories" item.system.category}} ·
               {{localize "LYRIAN.Defence.Guard"}} {{lyrianSigned item.system.guard}} · {{localize "LYRIAN.Defence.Block"}} {{item.system.blockValue}} ·
               {{localize "LYRIAN.Defence.Evasion"}} {{lyrianSigned item.system.evasionPenalty}}
+              {{#unless item.system.proficient}} · <em class="lyr-warn">{{localize "LYRIAN.UI.NotProficient"}}</em>{{/unless}}
             </span>
             {{#each (lyrianInstalledMods @root.items.installedMods item.id) as |mod|}}
               <div class="lyr-row__mod" data-item-id="{{mod.id}}">
@@ -198,6 +199,6 @@
   {{!-- An NPC merchant keeps a purse too, for the coin a trade pays it. --}}
   <div class="lyr-purse">
     <label>{{localize "LYRIAN.UI.Clim"}} <input type="number" name="system.clim" value="{{system.clim}}" /></label>
-    {{#if isCharacter}}<span class="lyr-note">{{localize "LYRIAN.UI.BurdenSummary" burden=system.burden limit=config.burdenLimit}}</span>{{/if}}
+    {{#if isCharacter}}<span class="lyr-note">{{localize "LYRIAN.UI.BurdenSummary" burden=system.burden limit=system.burdenLimit}}</span>{{/if}}
   </div>
 </section>
