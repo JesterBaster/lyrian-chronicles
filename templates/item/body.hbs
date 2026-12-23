@@ -49,6 +49,11 @@
 
 {{#unless editable}}
   <div class="lyr-reference-overview">
+    {{#if readerStats.length}}
+      <section class="lyr-reference-card"><h3>{{localize "LYRIAN.UI.Details"}}</h3>
+        <dl class="lyr-facts">{{#each readerStats as |stat|}}<dt>{{stat.label}}</dt><dd>{{stat.value}}</dd>{{/each}}</dl>
+      </section>
+    {{/if}}
     {{#if (eq type "ability")}}
       {{#if enrichedRequirements}}
         <section class="lyr-reference-card"><h3>{{localize "LYRIAN.UI.Requirements"}}</h3>{{{enrichedRequirements}}}</section>

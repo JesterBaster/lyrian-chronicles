@@ -675,51 +675,6 @@
     }
   },
   {
-    "_id": "e13e13c3324ae337",
-    "name": "Name",
-    "type": "equipment",
-    "img": "icons/svg/item-bag.svg",
-    "system": {
-      "description": "<section><h3>Effect</h3><p>Effect</p></section><section><h3>Requirements</h3><p>Requirement</p></section>",
-      "source": "Flo's Madness · Alchemy Mats",
-      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1149578449",
-      "sourceHash": "6d866ce5d9963c0e063b699ff3b3a8092e11c4135125f65ceadf8a9dcb20a796",
-      "rulebookVersion": "Flo's Madness",
-      "stableId": "materials--alchemy-mats--name",
-      "relationships": {},
-      "category": "Crafting Materials",
-      "subType": "Herb Mix",
-      "cost": "",
-      "burden": "",
-      "activationCost": "",
-      "shellSize": "",
-      "fuelUsage": "",
-      "craftingPoints": 0,
-      "craftingType": "Alchemy",
-      "quantity": 1,
-      "equipped": false,
-      "unitCost": "",
-      "modSlot": "",
-      "polarityType": "",
-      "polarityUnits": 0,
-      "targetType": "",
-      "rarity": "",
-      "multiplier": "",
-      "growingTime": 0,
-      "difficulty": 0
-    },
-    "flags": {
-      "lyrian-chronicles": {
-        "seedKey": "flos-madness:materials--alchemy-mats--name",
-        "stableId": "materials--alchemy-mats--name",
-        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1149578449",
-        "sourceHash": "6d866ce5d9963c0e063b699ff3b3a8092e11c4135125f65ceadf8a9dcb20a796",
-        "rulebookVersion": "Flo's Madness",
-        "contentBuild": "0.6.0"
-      }
-    }
-  },
-  {
     "_id": "ec499939d276e451",
     "name": "Small Herb Mix",
     "type": "equipment",
@@ -849,6 +804,51 @@
         "stableId": "materials--alchemy-mats--large-herb-mix",
         "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1149578449",
         "sourceHash": "6b1d462c06437e8e3861244b26207e4e4d8f9017930420c3da3d094cf97148ca",
+        "rulebookVersion": "Flo's Madness",
+        "contentBuild": "0.6.0"
+      }
+    }
+  },
+  {
+    "_id": "438ef74f055d4d7c",
+    "name": "Supreme Herb Mix",
+    "type": "equipment",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "description": "<section><h3>Effect</h3><p>+4 Crafting Dice</p></section><section><h3>Requirements</h3><p>14x recipe&#39;s original cost.</p></section>",
+      "source": "Flo's Madness · Alchemy Mats",
+      "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1149578449",
+      "sourceHash": "18830dad5dd2b323190ee51e0e1ebeda1580ce13478574e7e6c4cef3da1cf828",
+      "rulebookVersion": "Flo's Madness",
+      "stableId": "materials--alchemy-mats--supreme-herb-mix",
+      "relationships": {},
+      "category": "Crafting Materials",
+      "subType": "Herb Mix",
+      "cost": "",
+      "burden": "",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 0,
+      "craftingType": "Alchemy",
+      "quantity": 1,
+      "equipped": false,
+      "unitCost": "",
+      "modSlot": "",
+      "polarityType": "",
+      "polarityUnits": 0,
+      "targetType": "",
+      "rarity": "",
+      "multiplier": "",
+      "growingTime": 0,
+      "difficulty": 0
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "flos-madness:materials--alchemy-mats--supreme-herb-mix",
+        "stableId": "materials--alchemy-mats--supreme-herb-mix",
+        "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=1149578449",
+        "sourceHash": "18830dad5dd2b323190ee51e0e1ebeda1580ce13478574e7e6c4cef3da1cf828",
         "rulebookVersion": "Flo's Madness",
         "contentBuild": "0.6.0"
       }

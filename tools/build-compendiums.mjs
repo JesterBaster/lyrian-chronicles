@@ -51,7 +51,7 @@ const EXPECTED = {
   weapons: 45,
   "armor-shields": 9,
   consumables: 58,
-  "gear-kits": 31,
+  "gear-kits": 34,
   artifices: 49,
   monsters: 84,
   "monster-abilities": 307,
@@ -190,6 +190,8 @@ function itemPack(entry) {
   if (category === "Alchemy") return "consumables";
   if (/armor/i.test(subType) || /^(Armor|Shield)/i.test(name)) return "armor-shields";
   if (/weapon/i.test(subType) || ["Divine Arms", "Astra Relic"].includes(category)) return "weapons";
+  // Botany, Food and Mining Bags are filed under Materials but are equipment.
+  if (category === "Equipment" && subType === "Materials") return "gear-kits";
   if (category !== "Crafting" && !/Materials|Mods/i.test(subType)) return "gear-kits";
   return null;
 }

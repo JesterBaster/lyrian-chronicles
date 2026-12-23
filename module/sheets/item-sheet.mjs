@@ -1,3 +1,4 @@
+import { itemChatStats } from "../rules/item-summary.mjs";
 import { LYRIAN } from "../config.mjs";
 import { raceSkillGrant } from "../rules/progression.mjs";
 import { artificeCSlots, cSlotsUsedOn, isArtificeHost } from "../rules/mod-installation.mjs";
@@ -39,6 +40,16 @@ export class LyrianItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     context.systemFields = item.system.schema.fields;
     context.type = item.type;
     context.summaryChips = this.#buildSummaryChips(item);
+    // Someone who can only read the item gets its numbers, not an empty page.
+    context.readerStats = !this.isEditable && ["weapon", "armor", "gear", "injury"].includes(item.type)
+      ? itemChatStats(item, {
+        localize: (key) => game.i18n.localize(key),
+        localizeKey: (table, key) => {
+          const entry = LYRIAN[table]?.[key];
+          const label = typeof entry === "string" ? entry : entry?.label;
+          return label ? game.i18n.localize(label) : key;
+        }
+      }) : [];
     context.hasSourceLink = /^https?:\/\//.test(item.system.sourceUrl ?? "");
     // An artifice's C mod slots, set by the artifice parts it was made from.
     context.artificeSlots = isArtificeHost(item) ? {

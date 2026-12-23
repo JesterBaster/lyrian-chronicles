@@ -29,7 +29,7 @@ const PACKS = {
   weapons: 45,
   "armor-shields": 9,
   consumables: 58,
-  "gear-kits": 31,
+  "gear-kits": 34,
   artifices: 49,
   monsters: 84,
   "monster-abilities": 307,

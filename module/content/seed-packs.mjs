@@ -3,7 +3,10 @@ import { stampDocumentSourceSchema } from "../rules/schema-versioning.mjs";
 const SYSTEM_ID = "lyrian-chronicles";
 
 /** Bump when content JSON changes so worlds pick up additions. */
-export const CONTENT_VERSION = "0.6.63-rulebook-0.13.3-monster-action-text-official-item-mods-local-artwork";
+export const CONTENT_VERSION = "0.6.65-rulebook-0.13.3-material-prices-bags-local-artwork";
+
+/** Entries that were shipped by mistake, by pack, taken out of filled packs. */
+const REMOVED = { materials: ["flos-madness:materials--alchemy-mats--name"] };
 
 /** Reviewed pack names, in mandatory rulebook review order. */
 const PACK_NAMES = [
@@ -115,7 +118,12 @@ export async function seedSystemPacks({ force = false } = {}) {
         incomingBuild !== currentBuild || currentSchema < incomingSchema;
     });
 
-    if (!missing.length && !changed.length) {
+    const removed = pack.index
+      .filter((entry) => REMOVED[packName]?.includes(
+        foundry.utils.getProperty(entry, `flags.${SYSTEM_ID}.seedKey`)))
+      .map((entry) => entry._id);
+
+    if (!missing.length && !changed.length && !removed.length) {
       summary[packName] = { created: 0, updated: 0, total: source.length };
       continue;
     }
@@ -123,6 +131,8 @@ export async function seedSystemPacks({ force = false } = {}) {
     const wasLocked = pack.locked;
     try {
       if (wasLocked) await pack.configure({ locked: false });
+
+      if (removed.length) await pack.documentClass.deleteDocuments(removed, { pack: pack.collection });
 
       // Chunked so hosted Foundry instances do not reject an oversized payload.
       for (let i = 0; i < missing.length; i += 100) {

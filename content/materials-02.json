@@ -2213,7 +2213,7 @@
       "description": "<section><h3>Effect</h3><p>Changes the physical damage type into Frost.</p></section>",
       "source": "Flo's Madness · Artificing Mats",
       "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=858813003",
-      "sourceHash": "18f5e4cd442d08d7caabd0a411ab4b0922e8ecfed71534b618c785cdbb17a811",
+      "sourceHash": "23950a204b28991de1d863956f56d8d56838ad4da520ae421a51bd79caf42c03",
       "rulebookVersion": "Flo's Madness",
       "stableId": "materials--artificing-mats--glacite",
       "relationships": {},
@@ -2224,7 +2224,7 @@
       "activationCost": "",
       "shellSize": "",
       "fuelUsage": "",
-      "craftingPoints": 15,
+      "craftingPoints": 10,
       "craftingType": "Artificing",
       "quantity": 1,
       "equipped": false,
@@ -2243,7 +2243,7 @@
         "seedKey": "flos-madness:materials--artificing-mats--glacite",
         "stableId": "materials--artificing-mats--glacite",
         "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=858813003",
-        "sourceHash": "18f5e4cd442d08d7caabd0a411ab4b0922e8ecfed71534b618c785cdbb17a811",
+        "sourceHash": "23950a204b28991de1d863956f56d8d56838ad4da520ae421a51bd79caf42c03",
         "rulebookVersion": "Flo's Madness",
         "contentBuild": "0.6.0"
       }

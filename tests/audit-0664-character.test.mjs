@@ -124,7 +124,8 @@ test("skill points from a race count towards the skill cap", () => {
 
 test("class proficiency text is read in full", () => {
   const grant = (name) => {
-    const entry = PACKS["player-abilities"].find((candidate) => candidate.name === name);
+    const entry = PACKS["player-abilities"].find((candidate) => candidate.name === name &&
+      /proficien/i.test(`${candidate.system.benefits} ${candidate.system.description}`));
     return parseProficiencyGrants(entry.system.description || entry.system.benefits);
   };
   assert.deepEqual(grant("Manifestor's Journey").armor.sort(), ["Light Armor", "Shields"]);
@@ -243,7 +244,7 @@ test("a double click applies once", async () => {
   for (const pool of (await run.app._prepareContext()).raceSkillPools) {
     run.state.raceSkillSpend[pool.race.id] = { [pool.skills[0].key]: pool.points };
   }
-  await Promise.all([finish(run), action(run.app, "finish", {})]);
+  await Promise.all([action(run.app, "finish", {}), action(run.app, "finish", {})]);
   assert.equal(owns(run.actor, "Fighter").length, 1);
   assert.equal(run.actor.system.exp.spent, 100);
 });

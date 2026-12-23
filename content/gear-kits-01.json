@@ -351,6 +351,45 @@
     }
   },
   {
+    "_id": "9b1e509a4417044f",
+    "name": "Botany Bag",
+    "type": "equipment",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "description": "<p>You can carry an additional 2000 units of each Lumber material + Alchemy units.</p><p>(May be stored for 0 burden while empty)</p><p>May be crafted using Direhide / Primehide / Dragonscale / Astrahide to hold an additional 1000 / 3000 / 6000 / 10000 units of each Lumber material + Alchemy units.</p><h4>Mods</h4><ul><li><i>A mods:</i><ul><li><i><strong>-</strong></i></li></ul></li><li><i>B mods:</i><ul><li><strong>One item container (50 points):</strong> The additional units this bag can carry is doubled, but it only works for a single material type rather than all of them.</li></ul></li></ul>",
+      "source": "The Lyrian Chronicles v0.13.3",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/botany-bag",
+      "sourceHash": "3fb712b6cec007d608214e0cb7a0aa1a9978884f1f71cabea2ab42da77a53c70",
+      "rulebookVersion": "0.13.3",
+      "stableId": "item--botany-bag",
+      "relationships": {
+        "_links": []
+      },
+      "category": "Equipment",
+      "subType": "Materials",
+      "cost": "500 Clim",
+      "burden": "1",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 50,
+      "craftingType": "Armorsmithing",
+      "quantity": 1,
+      "equipped": false
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "official:item--botany-bag",
+        "stableId": "item--botany-bag",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/botany-bag",
+        "sourceHash": "3fb712b6cec007d608214e0cb7a0aa1a9978884f1f71cabea2ab42da77a53c70",
+        "rulebookVersion": "0.13.3",
+        "contentBuild": "0.5.0",
+        "remoteImage": "https://cdn.angelssword.com/ttrpg/assets/18f366a2-7858-4822-8790-9ab8fb09fa78-BotanistBag.lg.webp"
+      }
+    }
+  },
+  {
     "_id": "5f271893932790be",
     "name": "Camping Kit",
     "type": "equipment",
@@ -624,6 +663,45 @@
     }
   },
   {
+    "_id": "15e9350872757407",
+    "name": "Food Bag",
+    "type": "equipment",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "description": "<p>You can carry an additional 2000 units of each Food material.</p><p>(May be stored for 0 burden while empty)</p><p>May be crafted using Direhide / Primehide / Dragonscale / Astrahide to hold an additional 1000 / 3000 / 6000 / 10000 units of each Food material.</p><h4>Mods</h4><ul><li><i>A mods:</i><ul><li><i><strong>-</strong></i></li></ul></li><li><i>B mods:</i><ul><li><strong>One item container (50 points):</strong> The additional units this bag can carry is doubled, but it only works for a single material type rather than all of them.</li></ul></li></ul>",
+      "source": "The Lyrian Chronicles v0.13.3",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/food-bag",
+      "sourceHash": "2cb2053f16a06f64bfcfb39f04c46402456cd269509ba63d2dc9b59ee3f944e3",
+      "rulebookVersion": "0.13.3",
+      "stableId": "item--food-bag",
+      "relationships": {
+        "_links": []
+      },
+      "category": "Equipment",
+      "subType": "Materials",
+      "cost": "500 Clim",
+      "burden": "1",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 50,
+      "craftingType": "Armorsmithing",
+      "quantity": 1,
+      "equipped": false
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "official:item--food-bag",
+        "stableId": "item--food-bag",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/food-bag",
+        "sourceHash": "2cb2053f16a06f64bfcfb39f04c46402456cd269509ba63d2dc9b59ee3f944e3",
+        "rulebookVersion": "0.13.3",
+        "contentBuild": "0.5.0",
+        "remoteImage": "https://cdn.angelssword.com/ttrpg/assets/fdde5d29-1484-45c6-b6a4-1fd23e9d70bc-culinarybag.lg.webp"
+      }
+    }
+  },
+  {
     "_id": "128ff60880229a76",
     "name": "Frying Pan",
     "type": "equipment",
@@ -893,6 +971,45 @@
         "rulebookVersion": "0.13.3",
         "contentBuild": "0.5.0",
         "remoteImage": "https://cdn.angelssword.com/ttrpg/assets/af382f15-4e35-41ab-875d-1d4df73ee864-Military Ration.lg.webp"
+      }
+    }
+  },
+  {
+    "_id": "10a35168a262c24d",
+    "name": "Mining Bag",
+    "type": "equipment",
+    "img": "icons/svg/item-bag.svg",
+    "system": {
+      "description": "<p>You can carry an additional 2000 units of each mining material.</p><p>(May be stored for 0 burden while empty)</p><p>May be crafted using Direhide / Primehide / Dragonscale / Astrahide to hold an additional 1000 / 3000 / 6000 / 10000 units of each mining material.</p><h4>Mods</h4><ul><li><i>A mods:</i><ul><li><i><strong>-</strong></i></li></ul></li><li><i>B mods:</i><ul><li><strong>One item container (50 points):</strong> The additional units this bag can carry is doubled, but it only works for a single material type rather than all of them.</li></ul></li></ul>",
+      "source": "The Lyrian Chronicles v0.13.3",
+      "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/mining-bag",
+      "sourceHash": "e9a70afd78ef1dc35168853ffdca09be90b952fbc1347f0f1e02641ccc7dca27",
+      "rulebookVersion": "0.13.3",
+      "stableId": "item--mining-bag",
+      "relationships": {
+        "_links": []
+      },
+      "category": "Equipment",
+      "subType": "Materials",
+      "cost": "500 Clim",
+      "burden": "1",
+      "activationCost": "",
+      "shellSize": "",
+      "fuelUsage": "",
+      "craftingPoints": 50,
+      "craftingType": "Armorsmithing",
+      "quantity": 1,
+      "equipped": false
+    },
+    "flags": {
+      "lyrian-chronicles": {
+        "seedKey": "official:item--mining-bag",
+        "stableId": "item--mining-bag",
+        "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/mining-bag",
+        "sourceHash": "e9a70afd78ef1dc35168853ffdca09be90b952fbc1347f0f1e02641ccc7dca27",
+        "rulebookVersion": "0.13.3",
+        "contentBuild": "0.5.0",
+        "remoteImage": "https://cdn.angelssword.com/ttrpg/assets/3579f238-f571-4f79-9aaa-b20f08f9863f-MiningBag.lg.webp"
       }
     }
   },

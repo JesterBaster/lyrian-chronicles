@@ -76,6 +76,8 @@ const CANONICAL = Object.freeze({
   "sickles": ["weapons", "Sickle"],
   "artificer's multitool": ["weapons", "Artificer's Multitool"],
   "smith's hammer": ["weapons", "Smith's Hammer"],
+  "cannon": ["weapons", "Cannons"],
+  "cannons": ["weapons", "Cannons"],
   "artifice chainsaw": ["weapons", "Artifice Chainsaws"],
   "artifice chainsaws": ["weapons", "Artifice Chainsaws"],
   "unarmed": ["weapons", "Unarmed"]

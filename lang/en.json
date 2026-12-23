@@ -1276,5 +1276,10 @@
   "LYRIAN.Creation.ReapplyPrompt": "{name} is already made. Your starting choices will be replaced with these. EXP, levels and skill ranks gained since are kept.",
   "LYRIAN.Creation.Passive.skills": "Skill points",
   "LYRIAN.Creation.Passive.heart": "+1 sub stat",
-  "LYRIAN.Creation.Passive.soul": "+1 main stat"
+  "LYRIAN.Creation.Passive.soul": "+1 main stat",
+  "LYRIAN.Weapon.Cannon": "Cannon",
+  "LYRIAN.Weapon.Chainsaw": "Chainsaw",
+  "LYRIAN.WeaponProp.Cannon": "Cannon: one ranged attack a round. Range drops to 60ft if you moved first, and a Heavy attack also hits everyone within 5ft of the target with a Light attack.",
+  "LYRIAN.WeaponProp.LetItRip": "Let it rip: after an attack with this weapon, further attacks with it deal +1 damage.",
+  "LYRIAN.UI.Details": "Details"
 }
