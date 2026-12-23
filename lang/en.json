@@ -1281,5 +1281,6 @@
   "LYRIAN.Weapon.Chainsaw": "Chainsaw",
   "LYRIAN.WeaponProp.Cannon": "Cannon: one ranged attack a round. Range drops to 60ft if you moved first, and a Heavy attack also hits everyone within 5ft of the target with a Light attack.",
   "LYRIAN.WeaponProp.LetItRip": "Let it rip: after an attack with this weapon, further attacks with it deal +1 damage.",
-  "LYRIAN.UI.Details": "Details"
+  "LYRIAN.UI.Details": "Details",
+  "LYRIAN.Creation.OverSkillCap": "Too many points in one skill: {skills}. The limit is 15, counting points from your race, classes and breakthroughs."
 }

@@ -13,6 +13,7 @@ import {
   proficiencyKey
 } from "../rules/proficiencies.mjs";
 import {
+  classExpCost,
   classFeatureGrants,
   normalizeClassLevel,
   raceAncestryRequirement,
@@ -1103,7 +1104,9 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         await owned.delete();
         return null;
       }
-      if (known) await owned.update({ "system.freeExp": unlockExp });
+      if (known) {
+        await owned.update({ "system.freeExp": unlockExp, "flags.lyrian-chronicles.refundedLevels": [1] });
+      }
       await this.document.update({
         "system.interlude.points": this.document.system.interlude.points - 1
       });
@@ -1777,7 +1780,9 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!grant) return "";
     return this.document.items.find((owned) => owned.type === "ability" &&
       owned.system.stableId === grant.stableId &&
-      owned.getFlag("lyrian-chronicles", "featureSource")?.sourceItemId !== item.id)?.name ?? "";
+      // One they had before is still known once the class has taken it over.
+      (owned.getFlag("lyrian-chronicles", "featureSource")?.adopted ||
+        owned.getFlag("lyrian-chronicles", "featureSource")?.sourceItemId !== item.id))?.name ?? "";
   }
 
   /** What the next class level gives, for the prompt that charges for it. */
@@ -1823,10 +1828,24 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       }));
       if (!paid) return;
       if (known) {
-        await item.update({ "system.freeExp": (item.system.freeExp ?? 0) + LYRIAN.progression.abilityCost });
+        await item.update({
+          "system.freeExp": (item.system.freeExp ?? 0) + LYRIAN.progression.abilityCost,
+          "flags.lyrian-chronicles.refundedLevels": [
+            ...item.getFlag("lyrian-chronicles", "refundedLevels") ?? [], level
+          ]
+        });
       }
     }
-    await item.update({ "system.abilitiesUnlocked": level });
+    const change = { "system.abilitiesUnlocked": level };
+    if (delta < 0 && item.system.freeExp) {
+      // The level that goes takes its own refund with it, and what is free can
+      // never be more than what is left costs.
+      const refunded = item.getFlag("lyrian-chronicles", "refundedLevels") ?? [];
+      const free = item.system.freeExp - (refunded.includes(before) ? LYRIAN.progression.abilityCost : 0);
+      change["system.freeExp"] = Math.max(0, Math.min(free, classExpCost(item.system, level)));
+      change["flags.lyrian-chronicles.refundedLevels"] = refunded.filter((entry) => entry !== before);
+    }
+    await item.update(change);
     await this.document.syncProgressionFeatures();
   }
 

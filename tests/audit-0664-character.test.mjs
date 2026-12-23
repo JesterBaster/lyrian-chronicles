@@ -239,6 +239,124 @@ test("a character from an older version is read back off the sheet", async () =>
   assert.equal(owns(actor, "Fighter").length, 1);
 });
 
+/** Reopen the wizard on a finished character, as the Create button does. */
+async function reopen(actor) {
+  const { LyrianCharacterCreation } = await import("../module/apps/character-creation.mjs");
+  const app = new LyrianCharacterCreation(actor);
+  app.render = () => app;
+  app.close = async () => app;
+  await app._prepareContext();
+  return { app, actor, state: app.creationState, keepRaceSkills: true };
+}
+const old = (actor) => {
+  const flag = actor.flags["lyrian-chronicles"].characterCreation;
+  delete flag.picks;
+  delete flag.interludeSpent;
+  for (const item of actor.items) {
+    if (item.type === "class") item.flags["lyrian-chronicles"] = {};
+  }
+  return actor;
+};
+
+test("levels gained in a race's free class survive a rerun", async () => {
+  const run = wizard();
+  run.input("raceId", find("races", "Demon")._id);
+  run.input("raceVariant", "un");
+  const actor = await finish(run);
+  await owns(actor, "Maid")[0].update({ "system.abilitiesUnlocked": 5, "system.choices.heart": ["subStats.presence"] });
+  await actor.update({ "system.exp.spent": actor.system.exp.spent + 400, "system.exp.total": actor.system.exp.total + 400 });
+  const available = actor.system.exp.available;
+  await finish(await reopen(actor));
+  assert.equal(owns(actor, "Maid").length, 1);
+  assert.equal(owns(actor, "Maid")[0].system.abilitiesUnlocked, 5);
+  assert.deepEqual(owns(actor, "Maid")[0].system.choices.heart, ["subStats.presence"]);
+  assert.equal(actor.system.exp.spent, 500);
+  assert.equal(actor.system.exp.available, available);
+});
+
+test("a class can be swapped or lowered on a character from an older version", async () => {
+  const swapped = old(await finish(wizard()));
+  const swap = await reopen(swapped);
+  await action(swap.app, "toggleClass", { id: find("classes", "Fighter")._id });
+  await action(swap.app, "toggleClass", { id: find("classes", "Mage")._id });
+  await finish(swap);
+  assert.deepEqual(swapped.items.filter((item) => item.type === "class").map((item) => item.name), ["Mage"]);
+  assert.equal(swapped.system.exp.spent, 100);
+
+  const first = wizard();
+  first.input(`classLevel.${find("classes", "Fighter")._id}`, "5");
+  const lowered = old(await finish(first));
+  const lower = await reopen(lowered);
+  lower.state.classPicks[0].level = 2;
+  await finish(lower);
+  assert.equal(owns(lowered, "Fighter")[0].system.abilitiesUnlocked, 2);
+  assert.equal(lowered.system.exp.spent, 200);
+});
+
+test("an older character with a raised stat reopens ready and keeps the raise", async () => {
+  const actor = old(await finish(wizard()));
+  await actor.update({ "system.subStats.fitness.value": actor.source.subStats.fitness.value + 1 });
+  const before = structuredClone([actor.source.stats, actor.source.subStats]);
+  const run = await reopen(actor);
+  assert.equal((await run.app._prepareContext()).creationReady, true);
+  await finish(run);
+  assert.deepEqual([actor.source.stats, actor.source.subStats], before);
+});
+
+test("an Active Effect is not saved into the stats by a rerun", async () => {
+  const actor = await finish(wizard());
+  const prepare = actor.prepare.bind(actor);
+  actor.prepare = () => { prepare(); actor.system.stats.power.value += 1; actor.system.skills.athletics.rank += 1; };
+  actor.prepare();
+  const before = structuredClone([actor.source.stats.power.value, actor.source.skills.athletics.rank]);
+  await finish(await reopen(actor));
+  await finish(await reopen(actor));
+  assert.deepEqual([actor.source.stats.power.value, actor.source.skills.athletics.rank], before);
+});
+
+test("an expertise stops at the cap, and unchanged ranks are not written again", async () => {
+  const run = wizard();
+  run.state.skillSpend = {};
+  run.state.expertises = [{ skill: "athletics", name: "Climbing", points: 6 }];
+  for (let click = 0; click < 4; click += 1) await action(run.app, "adjustExpertise", { index: "0", delta: "1" });
+  assert.equal(run.state.expertises[0].points, 7);
+
+  const actor = await finish(wizard());
+  const written = [];
+  const update = actor.update.bind(actor);
+  actor.update = (changes, options) => { written.push(...Object.keys(changes)); return update(changes, options); };
+  await finish(await reopen(actor));
+  assert.ok(!written.some((key) => /^system\.skills\..+\.rank$/.test(key)), written.join());
+});
+
+test("too many points in one skill are refused before anything is written", async () => {
+  const actor = await finish(wizard());
+  actor.add([itemData("breakthroughs", "Skill Training"), itemData("classes", "Mage")]);
+  actor.prepare();
+  await owns(actor, "Mage")[0].update({ "system.abilitiesUnlocked": 3, "system.choices.skills0": Array(5).fill("skills.magic") });
+  const run = await reopen(actor);
+  run.state.skillSpend = { magic: 11 };
+  run.state.skillPoints = 11;
+  const items = actor.items.size;
+  let warned = 0;
+  globalThis.ui.notifications.warn = () => { warned += 1; };
+  const user = globalThis.game.user;
+  globalThis.game.user = { ...user, isGM: false };
+  await action(run.app, "finish", {});
+  globalThis.game.user = user;
+  assert.equal(warned, 1);
+  assert.equal(actor.items.size, items);
+});
+
+test("a hand-added racial ability is not doubled by reruns", async () => {
+  const actor = new LyrianActor({ items: [itemData("player-abilities", "Fight or Flight")] });
+  await finish(wizard(actor));
+  for (let pass = 0; pass < 3; pass += 1) {
+    await finish(await reopen(actor));
+    assert.equal(owns(actor, "Fight or Flight").length, 1, `run ${pass + 1}`);
+  }
+});
+
 test("a double click applies once", async () => {
   const run = wizard();
   for (const pool of (await run.app._prepareContext()).raceSkillPools) {

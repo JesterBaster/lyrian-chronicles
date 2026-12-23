@@ -129,7 +129,6 @@ export class LyrianActor extends Actor {
     // The Skybound hold is about spending EXP here, and an import spends none.
     const imported = options?.lyrianCharacterImport;
     const baseline = imported ? importCapBaseline(changes, imported) : this.system;
-
     // Covers every route EXP is spent by, including a GM typing it in.
     const held = imported ? null : skyboundTrialViolation(this.system, changes);
     if (held) {
@@ -139,7 +138,14 @@ export class LyrianActor extends Actor {
       return this.#refuseUpdate();
     }
 
-    const violations = skillCapViolations(baseline, changes);
+    // The creation wizard is about to replace the race, so it says how many
+    // points each skill is given once it is done.
+    const granted = options?.lyrianSkillPoints;
+    const violations = skillCapViolations(!granted ? baseline : {
+      ...baseline,
+      skills: Object.fromEntries(Object.entries(baseline.skills ?? {})
+        .map(([key, skill]) => [key, { ...skill, points: granted[key] ?? 0 }]))
+    }, changes);
     if (!violations.length) return allowed;
 
     const gmOverride = Boolean(user?.isGM && options?.lyrianAllowSkillCapOverride);
@@ -319,16 +325,25 @@ export class LyrianActor extends Actor {
     const create = [];
     const update = [];
     const released = [];
+    const moved = new Set();
     for (const [key, grant] of expected) {
       if (generatedByKey.has(key)) continue;
 
-      const owned = this.items.find(
+      // A hand-added ability taken over by a source that has gone (a race the
+      // wizard replaced) passes to the new one instead of gaining a twin.
+      const orphan = generated.find((item) => {
+        const source = item.getFlag("lyrian-chronicles", "featureSource");
+        return source?.adopted && source.stableId === grant.stableId && !moved.has(item.id) &&
+          !duplicateIds.has(item.id) && !expected.has(featureSourceKey(source));
+      });
+      if (orphan) moved.add(orphan.id);
+      const owned = orphan ?? this.items.find(
         (item) => item.type === "ability" && item.system.stableId === grant.stableId &&
           !item.getFlag("lyrian-chronicles", "featureSource")
       );
       // Added by hand, so it stays the player's: taking it over would delete
       // it along with a breakthrough that was refused or changed.
-      if (owned && grant.kind === "breakthrough") continue;
+      if (owned && !orphan && grant.kind === "breakthrough") continue;
       const featureSource = {
         kind: grant.kind,
         sourceItemId: grant.sourceItemId,
@@ -359,6 +374,7 @@ export class LyrianActor extends Actor {
 
     const remove = generated.filter((item) => {
       const source = item.getFlag("lyrian-chronicles", "featureSource");
+      if (moved.has(item.id)) return false;
       return duplicateIds.has(item.id) || !expected.has(featureSourceKey(source));
     });
     // Re-checked against the collection rather than trusted from the scan

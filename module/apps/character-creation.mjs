@@ -1,11 +1,12 @@
-import { PASSIVE_LEVELS, classLevelText } from "../rules/class-passives.mjs";
+import { skillCapViolations } from "../rules/skill-caps.mjs";
+import { PASSIVE_LEVELS, classLevelText, classPassiveBonuses } from "../rules/class-passives.mjs";
 import { startingClasses } from "../rules/race-traits.mjs";
 import { LYRIAN } from "../config.mjs";
 import {
   classFeatureGrants, normalizeClassLevel, raceSkillGrant, repeatedBreakthroughCost, selectedRaceBonuses,
   wizardStartingClim
 } from "../rules/progression.mjs";
-import { breakthroughNeedsChoice } from "../rules/breakthrough-effects.mjs";
+import { breakthroughBonuses, breakthroughNeedsChoice } from "../rules/breakthrough-effects.mjs";
 import { convertOfficialEquipment } from "../rules/equipment-import.mjs";
 import { captureScroll, measureAnchor, restoreAnchor, restoreScroll } from "../rules/scroll-state.mjs";
 import { matchesSearch } from "../rules/search-filter.mjs";
@@ -295,6 +296,14 @@ function savedPicks(actor) {
   } catch {
     return {};
   }
+}
+
+/** Two ranks a point, up to the expertise cap of 15. */
+const MAX_EXPERTISE_POINTS = Math.floor(LYRIAN.skillCaps.base / 2);
+
+/** The compendium entry an owned class came from, as the wizard's picks name it. */
+function compendiumId(item) {
+  return item.getFlag?.("lyrian-chronicles", "creationId") ?? "";
 }
 
 /** Starting skill points used, in skills and in expertises. */
@@ -921,7 +930,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         ...entry,
         skillLabel: game.i18n.localize(LYRIAN.skills[entry.skill]?.label ?? entry.skill),
         ranks: entry.points * 2,
-        canRaise: skillPointsLeft > 0
+        canRaise: skillPointsLeft > 0 && entry.points < MAX_EXPERTISE_POINTS
       })),
       canAddExpertise: skillPointsLeft > 0,
 
@@ -1106,6 +1115,55 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     return states;
   }
 
+  /** Skill points a race, a breakthrough or a class gives, by skill, after this run. */
+  #grantedSkillPoints(context) {
+    const points = { ...breakthroughBonuses(this.actor.items).skills };
+    const add = (key, value) => { points[key] = (points[key] ?? 0) + (Number(value) || 0); };
+    for (const [key, value] of Object.entries(classPassiveBonuses(this.actor.items).skills)) add(key, value);
+    for (const pool of context.raceSkillPools) for (const skill of pool.skills) add(skill.key, skill.ranks);
+    return points;
+  }
+
+  /**
+   * The skill ranks and expertises this run writes. A reopened wizard takes the
+   * earlier run's back and adds this one's; what was raised since is later
+   * progress and stays. A rank that comes out the same is not written.
+   */
+  #skillPlan(raw, previousCreation, previousPicks) {
+    const s = this.creationState;
+    const update = {};
+    // Saved as a list so each run replaces it: a merged object kept the
+    // picks of every earlier run.
+    const previousSkills = Array.isArray(previousCreation.skills) ? previousCreation.skills : [];
+    const earlierRanks = Object.fromEntries(previousSkills.map(({ key, ranks }) => [key, Number(ranks) || 0]));
+    for (const key of new Set([...Object.keys(earlierRanks), ...Object.keys(s.skillSpend)])) {
+      const current = Number(raw.skills?.[key]?.rank) || 0;
+      const since = previousCreation.skills ? Math.max(0, current - (earlierRanks[key] ?? 0)) : 0;
+      const rank = (s.skillSpend[key] ?? 0) + since;
+      if (rank !== current) update[`system.skills.${key}.rank`] = rank;
+    }
+    // Expertises: the last run's come off, this run's go on, two ranks a point.
+    const earlier = previousPicks.expertises ?? [];
+    for (const skill of new Set([...earlier, ...s.expertises].map((entry) => entry.skill))) {
+      const list = Array.from(raw.skills?.[skill]?.expertises ?? [],
+        ({ name, rank }) => ({ name, rank: Number(rank) || 0 }));
+      const change = (entries, sign) => {
+        for (const { name, points } of entries.filter((entry) => entry.skill === skill)) {
+          const held = list.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
+          if (held) held.rank = Math.max(0, held.rank + sign * points * 2);
+          else if (sign > 0) list.push({ name, rank: points * 2 });
+        }
+      };
+      change(earlier, -1);
+      change(s.expertises, 1);
+      update[`system.skills.${skill}.expertises`] = list.filter((entry) => entry.rank > 0 ||
+        !earlier.some((old) => old.skill === skill && old.name.toLowerCase() === entry.name.toLowerCase()));
+    }
+    return update;
+  }
+
+  /** Picks read off a character an older version made; see #restoreFromActor. */
+  #restoredPicks = null;
   #actorRestored = false;
 
   /**
@@ -1145,6 +1203,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       }
       // Levels bought since are more than the starting EXP covers.
       let left = s.expBudget;
+      const classItemIds = [];
       for (const item of owned.filter((entry) => entry.type === "class").slice(0, LYRIAN.progression.startingInterludePoints)) {
         const entry = entryFor(item, classes);
         let level = normalizeClassLevel(item.system.abilitiesUnlocked);
@@ -1152,14 +1211,22 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         if (!entry || creationClassCost(entry.system, level) > left) continue;
         left -= creationClassCost(entry.system, level);
         s.classPicks.push({ id: entry.id, level });
+        classItemIds.push(item.id);
       }
       const fill = (table, source, array, target) => {
-        const values = Object.keys(table).map((key) => Number(source?.[key]?.value));
-        if ([...values].sort().join() !== [...array].sort().join()) return;
-        Object.keys(table).forEach((key, index) => { target[key] = values[index]; });
+        // Highest stat to highest value. One raised since sits above its value,
+        // and the difference is put back when the choices are applied.
+        const keys = Object.keys(table).sort((a, b) => (Number(source?.[b]?.value) || 0) - (Number(source?.[a]?.value) || 0));
+        const values = [...array].sort((a, b) => b - a);
+        if (keys.some((key, index) => (Number(source?.[key]?.value) || 0) < values[index])) return;
+        keys.forEach((key, index) => { target[key] = values[index]; });
       };
-      fill(LYRIAN.mainStats, actor.system.stats, LYRIAN.mainStatArray, s.mainAssign);
-      fill(LYRIAN.subStats, actor.system.subStats, LYRIAN.subStatArray, s.subAssign);
+      const raw = actor._source?.system ?? actor.system;
+      fill(LYRIAN.mainStats, raw.stats, LYRIAN.mainStatArray, s.mainAssign);
+      fill(LYRIAN.subStats, raw.subStats, LYRIAN.subStatArray, s.subAssign);
+      this.#restoredPicks = structuredClone({
+        classPicks: s.classPicks, mainAssign: s.mainAssign, subAssign: s.subAssign, classItemIds
+      });
       for (const { key, ranks } of Array.isArray(flag.skills) ? flag.skills : []) s.skillSpend[key] = Number(ranks) || 0;
     }
     this.#restoreCreationPicks(breakthroughEntries);
@@ -1331,11 +1398,12 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     if (!LYRIAN.skills[skill] || !name) {
       return ui.notifications.warn(game.i18n.localize("LYRIAN.Creation.ExpertiseIncomplete"));
     }
+    const held = s.expertises.find((entry) => entry.skill === skill && entry.name.toLowerCase() === name.toLowerCase());
+    if (held && held.points >= MAX_EXPERTISE_POINTS) return;
     if (creationSkillPointsSpent(s) >= s.skillPoints) {
       return ui.notifications.warn(game.i18n.localize("LYRIAN.Creation.NoSkillPoints"));
     }
-    const same = s.expertises.find((entry) => entry.skill === skill && entry.name.toLowerCase() === name.toLowerCase());
-    if (same) same.points += 1;
+    if (held) held.points += 1;
     else s.expertises.push({ skill, name, points: 1 });
     s.newExpertise = { skill: "", name: "" };
     this.render();
@@ -1345,7 +1413,8 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const s = this.creationState;
     const entry = s.expertises[Number(target.dataset.index)];
     const delta = Math.sign(Number(target.dataset.delta) || 0);
-    if (!entry || !delta || (delta > 0 && creationSkillPointsSpent(s) >= s.skillPoints)) return;
+    if (!entry || !delta || (delta > 0 && (creationSkillPointsSpent(s) >= s.skillPoints ||
+      entry.points >= MAX_EXPERTISE_POINTS))) return;
     entry.points += delta;
     if (entry.points < 1) s.expertises = s.expertises.filter((other) => other !== entry);
     this.render();
@@ -1552,7 +1621,23 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     }
 
     const previousCreation = actor.getFlag("lyrian-chronicles", "characterCreation") ?? {};
-    const previousPicks = savedPicks(actor);
+    const saved = savedPicks(actor);
+    // An older character saved none: what was read off the sheet on opening.
+    const previousPicks = Object.keys(saved).length ? saved : this.#restoredPicks ?? {};
+    // The saved figures: prepared ones include Active Effects.
+    const raw = actor._source?.system ?? actor.system;
+    const skillPlan = this.#skillPlan(raw, previousCreation, previousPicks);
+    const skillPoints = this.#grantedSkillPoints(context);
+    const violations = skillCapViolations({
+      ...actor.system,
+      skills: Object.fromEntries(Object.entries(actor.system.skills ?? {})
+        .map(([key, skill]) => [key, { ...skill, points: skillPoints[key] ?? 0 }]))
+    }, skillPlan);
+    if (violations.length && !game.user?.isGM) {
+      // Checked before anything is written, so nothing is left half done.
+      const names = [...new Set(violations.map(({ skill }) => game.i18n.localize(LYRIAN.skills[skill]?.label ?? skill)))];
+      return ui.notifications.warn(game.i18n.format("LYRIAN.Creation.OverSkillCap", { skills: names.join(", ") }));
+    }
     const { DialogV2 } = foundry.applications.api;
     if (previousCreation.applied && typeof DialogV2?.confirm === "function") {
       const confirmed = await DialogV2.confirm({
@@ -1663,7 +1748,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       const since = !owned || !previousCreation.applied ? 0
         : Math.max(0, owned.system.abilitiesUnlocked - (before ?? pick.level));
       const free = racial.get(classDoc.system.stableId) ?? 0;
-      const flags = { creationPick: true, ...(free ? { racialClass: free } : {}) };
+      const flags = { creationPick: true, creationId: pick.id, ...(free ? { racialClass: free } : {}) };
       const { existing } = await reconcileWizardClass({
         actorItems: actor.items,
         classDoc,
@@ -1673,7 +1758,9 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       if (existing) {
         keptClasses.add(existing.id);
         const wasRacial = existing.getFlag?.("lyrian-chronicles", "racialClass");
-        const change = { "flags.lyrian-chronicles.creationPick": true };
+        const change = {
+          "flags.lyrian-chronicles.creationPick": true, "flags.lyrian-chronicles.creationId": pick.id
+        };
         if (Boolean(free) !== Boolean(wasRacial)) {
           change["system.freeExp"] = free ? creationClassCost(classDoc.system, free) : 0;
           change["flags.lyrian-chronicles.racialClass"] = free;
@@ -1686,8 +1773,30 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         created.flags["lyrian-chronicles"] = { ...created.flags["lyrian-chronicles"], ...flags };
       }
     }
-    const droppedClasses = itemList(actor.items).filter((item) => item.type === "class" &&
-      item.getFlag?.("lyrian-chronicles", "creationPick") && !keptClasses.has(item.id));
+    const droppedClasses = [];
+    for (const item of itemList(actor.items)) {
+      if (item.type !== "class" || keptClasses.has(item.id)) continue;
+      const wizardMade = item.getFlag?.("lyrian-chronicles", "creationPick") ||
+        this.#restoredPicks?.classItemIds?.includes(item.id);
+      if (!wizardMade) continue;
+      const level = item.system.abilitiesUnlocked;
+      const free = racial.get(item.system.stableId) ?? 0;
+      const wasFree = Number(item.getFlag?.("lyrian-chronicles", "racialClass")) || 0;
+      const earlier = previousPicks.classPicks?.find((pick) => pick.id === compendiumId(item))?.level;
+      if (free) {
+        // Still the race's own: levels gained in play stay, levels the last
+        // run picked and this one didn't come off.
+        const since = Math.max(0, level - (earlier ?? wasFree));
+        await item.update({
+          "system.abilitiesUnlocked": normalizeClassLevel(free + since),
+          "system.freeExp": creationClassCost(item.system, free),
+          "flags.lyrian-chronicles.racialClass": free
+        });
+      } else if (wasFree && earlier === undefined && level > wasFree) {
+        // No longer free, but taken further since: theirs to keep, and to pay for.
+        await item.update({ "system.freeExp": 0, "flags.lyrian-chronicles.racialClass": 0 });
+      } else droppedClasses.push(item);
+    }
 
     // Copies an earlier run of this wizard bought are its picks to replace:
     // the ones chosen again are kept with their choices, the others go.
@@ -1799,40 +1908,12 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
 
     const update = {};
     for (const [key, value] of Object.entries(s.mainAssign)) {
-      update[`system.stats.${key}.value`] = value + raisedSince(actor.system.stats?.[key]?.value, previousPicks.mainAssign?.[key]);
+      update[`system.stats.${key}.value`] = value + raisedSince(raw.stats?.[key]?.value, previousPicks.mainAssign?.[key]);
     }
     for (const [key, value] of Object.entries(s.subAssign)) {
-      update[`system.subStats.${key}.value`] = value + raisedSince(actor.system.subStats?.[key]?.value, previousPicks.subAssign?.[key]);
+      update[`system.subStats.${key}.value`] = value + raisedSince(raw.subStats?.[key]?.value, previousPicks.subAssign?.[key]);
     }
-    // A reopened wizard rebuilds the starting picks: the ranks an earlier run
-    // gave are taken back and this run's added. What was raised since is later
-    // progress, not a creation pick, and stays.
-    // Saved as a list so each run replaces it: a merged object kept the
-    // picks of every earlier run.
-    const previousSkills = Array.isArray(previousCreation.skills) ? previousCreation.skills : [];
-    const earlierRanks = Object.fromEntries(previousSkills.map(({ key, ranks }) => [key, Number(ranks) || 0]));
-    for (const key of new Set([...Object.keys(earlierRanks), ...Object.keys(s.skillSpend)])) {
-      const since = previousCreation.skills
-        ? Math.max(0, (Number(actor.system.skills?.[key]?.rank) || 0) - (earlierRanks[key] ?? 0)) : 0;
-      update[`system.skills.${key}.rank`] = (s.skillSpend[key] ?? 0) + since;
-    }
-    // Expertises: the last run's come off, this run's go on, two ranks a point.
-    const earlierExpertises = previousPicks.expertises ?? [];
-    for (const skill of new Set([...earlierExpertises, ...s.expertises].map((entry) => entry.skill))) {
-      const list = Array.from(actor.system.skills?.[skill]?.expertises ?? [],
-        ({ name, rank }) => ({ name, rank: Number(rank) || 0 }));
-      const change = (entries, sign) => {
-        for (const { name, points } of entries.filter((entry) => entry.skill === skill)) {
-          const held = list.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
-          if (held) held.rank = Math.max(0, held.rank + sign * points * 2);
-          else if (sign > 0) list.push({ name, rank: points * 2 });
-        }
-      };
-      change(earlierExpertises, -1);
-      change(s.expertises, 1);
-      update[`system.skills.${skill}.expertises`] = list.filter((entry) => entry.rank > 0 ||
-        !earlierExpertises.some((old) => old.skill === skill && old.name.toLowerCase() === entry.name.toLowerCase()));
-    }
+    Object.assign(update, skillPlan);
     update["flags.lyrian-chronicles.characterCreation.skills"] = Object.entries(s.skillSpend)
       .map(([key, ranks]) => ({ key, ranks }));
 
@@ -1865,7 +1946,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
 
     // `diff: false` so an update that changes nothing still comes back: only
     // a refused one returns nothing.
-    if (!(await actor.update(update, { diff: false }))) {
+    if (!(await actor.update(update, { diff: false, lyrianSkillPoints: skillPoints }))) {
       return ui.notifications.warn(game.i18n.format("LYRIAN.Creation.NotApplied", { name: actor.name }));
     }
 

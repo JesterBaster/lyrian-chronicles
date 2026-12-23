@@ -161,7 +161,7 @@ test("a newly equipped Off Hand weapon still replaces what it displaces", () => 
 });
 
 test("the wizard doesn't read an unchanged update as refused, and replaces its skill record", () => {
-  assert.match(WIZARD, /if \(!\(await actor\.update\(update, \{ diff: false \}\)\)\) \{/);
+  assert.match(WIZARD, /if \(!\(await actor\.update\(update, \{ diff: false, [^}]+\}\)\)\) \{/);
   assert.match(WIZARD, /"flags\.lyrian-chronicles\.characterCreation\.expBase": expBase\n\s+\}, \{ diff: false \}\);/);
   assert.match(WIZARD, /update\["flags\.lyrian-chronicles\.characterCreation\.skills"\] = Object\.entries\(s\.skillSpend\)/);
 });

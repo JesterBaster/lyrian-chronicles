@@ -43,6 +43,7 @@ export async function harness() {
     getFlag(scope, key) { return this.flags?.[scope]?.[key]; }
     testUserPermission() { return true; }
     getRollData() { return { ...this.system }; }
+    get _source() { return { system: this.source }; }
     prepare() {
       this.system = new (this.type === "character" ? LyrianCharacter : LyrianNPC)(this.source, { parent: this });
       this.source = structuredClone(this.system._source);
