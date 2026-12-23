@@ -1,3 +1,4 @@
+import { requiredProficiency } from "../rules/equipment-import.mjs";
 import {
   isEmptyOffer,
   normalizeTradeOffer,
@@ -97,6 +98,8 @@ async function receiveOffer(message) {
 
   openOffers.set(offer.id, message);
   const { LyrianTradeReview } = await import("../apps/trade-review.mjs");
+  // Answered while the window's code was loading.
+  if (openOffers.get(offer.id) !== message) return;
   const review = new LyrianTradeReview({
     id: `lyrian-trade-review-${offer.id.replace(/[^a-z0-9]+/gi, "-")}`,
     offer,
@@ -114,6 +117,16 @@ export async function respondToTrade(offer, accepted) {
     return null;
   }
   const initiatorUserId = message.userId ?? "";
+  // A GM closing their copy doesn't answer for a player who was asked.
+  if (!accepted && game.user.isGM) {
+    const asked = respondersFor(await fromUuid(offer.toUuid), game.users)
+      .some((user) => !user.isGM && user.id !== initiatorUserId);
+    // Only the window goes: this client still settles it if they accept.
+    if (asked) {
+      reviews.delete(offer.id);
+      return null;
+    }
+  }
   openOffers.delete(offer.id);
 
   if (!accepted) {
@@ -227,6 +240,9 @@ async function moveGoods(giver, receiver, side) {
     // else is taken to know how to use what they are handed.
     if (receiver.type !== "character" && host.data.system && "proficient" in host.data.system) {
       host.data.system.proficient = true;
+    } else if (receiver.type === "character" && requiredProficiency(host.data)) {
+      // The seller's training doesn't come with the sword.
+      host.data.system.proficient = false;
     }
     const [created] = await receiver.createEmbeddedDocuments("Item", [host.data]);
     if (!created || !host.mods.length) continue;

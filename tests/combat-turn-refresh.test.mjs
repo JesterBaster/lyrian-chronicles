@@ -35,6 +35,22 @@ test("ending a turn writes nothing to the next combatant from the presser's clie
   assert.ok(!own.includes("nextRound"));
 });
 
+test("stepping back and forward does not refresh a turn twice, and a skipped turn not at all", async () => {
+  const refreshes = [];
+  const flags = {};
+  const a = {
+    ...combatant("a", refreshes),
+    getFlag: (_scope, key) => flags[key], setFlag: async (_scope, key, value) => { flags[key] = value; }
+  };
+  const combat = new LyrianCombat();
+  await combat._onStartTurn(a, { round: 1, turn: 0, skipped: true });
+  await combat._onStartTurn(a, { round: 1, turn: 0 });
+  await combat._onStartTurn(a, { round: 1, turn: 0 });
+  assert.deepEqual(refreshes, ["a"]);
+  await combat._onStartTurn(a, { round: 2, turn: 0 });
+  assert.deepEqual(refreshes, ["a", "a"]);
+});
+
 test("a combatant with no actor is passed over", async () => {
   await new LyrianCombat()._onStartTurn({ id: "x", actor: null }, {});
 });

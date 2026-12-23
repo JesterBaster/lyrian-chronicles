@@ -187,6 +187,26 @@ test("one Mod out of a stack is one Mod", async () => {
   assert.equal(t.actors.Bob.items[0].system.quantity, 1);
 });
 
+test("a sold weapon does not bring the seller's training", async () => {
+  const t = await table();
+  t.actor("Ann", 0, [{ id: "k", type: "weapon", name: "Katana", system: { group: "katana", proficient: true } }], ["ann"]);
+  t.actor("Bob", 0);
+  await t.service.settleTrade(offerOf({ items: [{ itemId: "k", quantity: 1 }] }, "o6"));
+  assert.equal(t.actors.Bob.items[0].system.proficient, false);
+});
+
+test("a GM closing their copy leaves the offer with the player who was asked", async () => {
+  const t = await table();
+  t.actor("Ann", 500, [], ["ann"]);
+  t.actor("Bob", 0, [], ["bob"]);
+  const offer = offerOf({ clim: 100 }, "o7");
+  await t.hear({ type: "offer", offer }, "ann");
+  await t.service.respondToTrade(offer, false);
+  assert.ok(!t.sent.some((payload) => payload.type === "declined"));
+  await t.hear({ type: "settle", offer, authorityId: "gm" }, "bob");
+  assert.equal(t.actors.Bob.system.clim, 100, "and the player can still accept");
+});
+
 /* ---- Seeding and migrations ---------------------------------------------- */
 
 test("empty packs are filled even in a world that says they were", async () => {

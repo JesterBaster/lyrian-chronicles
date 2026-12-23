@@ -1,3 +1,4 @@
+import { requiredProficiency } from "../rules/equipment-import.mjs";
 import { classLevelText, classPassiveRows } from "../rules/class-passives.mjs";
 import { breakthroughChoiceSlots, breakthroughNeedsChoice } from "../rules/breakthrough-effects.mjs";
 import { LYRIAN } from "../config.mjs";
@@ -995,6 +996,11 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (this.document.type !== "character" && ["weapon", "armor"].includes(owned.type)
       && owned.system.proficient === false) {
       await owned.update({ "system.proficient": true });
+    }
+    // Taken from somebody else's sheet, whose training doesn't come with it.
+    if (this.document.type === "character" && item.actor && owned.system.proficient !== false
+      && requiredProficiency(owned)) {
+      await owned.update({ "system.proficient": false });
     }
 
     // A Mod that lands in the inventory as stock keeps its own type. Converting

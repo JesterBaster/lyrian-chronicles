@@ -1,3 +1,5 @@
+const SYSTEM_ID = "lyrian-chronicles";
+
 /**
  * Initiative in Lyr is 1d4 + Agility (modified by armour).
  * Ties resolve in favour of player characters, then heroics, then grunts.
@@ -37,6 +39,9 @@ export class LyrianCombat extends Combat {
 
   /** @override */
   async startCombat() {
+    for (const combatant of this.combatants) {
+      if (combatant.getFlag?.(SYSTEM_ID, "refreshedRound")) await combatant.unsetFlag(SYSTEM_ID, "refreshedRound");
+    }
     const result = await super.startCombat();
     // Everyone refreshes AP and RP when the fight begins.
     for (const combatant of this.combatants) {
@@ -58,7 +63,14 @@ export class LyrianCombat extends Combat {
    */
   async _onStartTurn(combatant, context) {
     await super._onStartTurn?.(combatant, context);
-    await combatant?.actor?.refreshTurn?.();
+    // Core announces a turn again when the GM steps back and forward, and
+    // announces the ones it jumps over. Each combatant refreshes once a round;
+    // the round is kept on the combatant so a reload doesn't forget it.
+    if (!combatant?.actor || context?.skipped) return;
+    const round = Number(context?.round ?? this.round) || 0;
+    if (round && round <= (Number(combatant.getFlag?.(SYSTEM_ID, "refreshedRound")) || 0)) return;
+    if (round) await combatant.setFlag?.(SYSTEM_ID, "refreshedRound", round);
+    await combatant.actor.refreshTurn?.();
   }
 
   /** @override */
