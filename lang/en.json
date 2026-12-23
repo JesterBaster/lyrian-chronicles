@@ -1239,5 +1239,9 @@
   "LYRIAN.UI.BreakthroughAbilities": "Breakthrough Abilities",
   "LYRIAN.Creation.BreakthroughChoicesLeft": "Some of your breakthroughs still need a choice. Pick them on the Progression tab.",
   "LYRIAN.Creation.TakeFewer": "Take one less {name}",
-  "LYRIAN.Creation.TakeMore": "Take one more {name}"
+  "LYRIAN.Creation.TakeMore": "Take one more {name}",
+  "LYRIAN.Hint.TrickAttackCost": "Trick Attack: Dodge and Block cost 2 RP",
+  "LYRIAN.Warn.ActionFailover": "The lead GM just changed. Wait about 15 seconds and try again.",
+  "LYRIAN.Warn.HealingResolved": "{name} has already been healed by this card.",
+  "LYRIAN.Trade.AlreadyAnswered": "That trade has already been answered."
 }

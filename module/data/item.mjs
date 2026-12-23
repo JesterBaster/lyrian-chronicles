@@ -98,23 +98,45 @@ export class LyrianWeapon extends LyrianItemBase {
     this.isImprovised = this.group === "improvised";
     this.isUnarmed = this.group === "unarmed";
 
-    // Katana and similar groups widen the crit range.
-    this.effectiveCrit = Math.min(this.critThreshold, group.critThreshold ?? 20);
-
-    // Effective range. Group overrides beat the generic 60/120 default.
-    if (this.rangeOverride > 0) {
-      this.range = this.rangeOverride;
-    } else if (this.isRanged) {
-      this.range = group.range?.[this.hands] ?? LYRIAN.rangedDefaults[this.hands];
-    } else {
-      this.range = LYRIAN.meleeRange + (group.rangeBonus ?? 0);
-    }
-
-    this.threatenedRange = this.isRanged ? 0 : LYRIAN.meleeRange + (group.rangeBonus ?? 0);
     this.propertyLabel = group.property ?? "";
   }
 
   /* -------------------------------------------- */
+
+  // The four below are read when asked for, not prepared: whether a character
+  // is proficient is worked out from their sheet, after their items are ready.
+
+  /**
+   * "Using a weapon in which you aren't proficient negates any weapon group
+   * bonuses and you treat the weapon as an improvised weapon." Unarmed has a
+   * rule of its own and is not one of these.
+   */
+  get isUntrained() {
+    return this.proficient === false && !this.isUnarmed && !this.isImprovised;
+  }
+
+  /** Katana and similar groups widen the crit range. */
+  get effectiveCrit() {
+    const group = this.isUntrained ? {} : this.groupData ?? {};
+    return Math.min(this.critThreshold, group.critThreshold ?? 20);
+  }
+
+  /** Effective range. Group overrides beat the generic 60/120 default. */
+  get range() {
+    if (this.rangeOverride > 0) return this.rangeOverride;
+    const group = this.groupData ?? {};
+    if (this.isRanged) {
+      const standard = LYRIAN.rangedDefaults[this.hands];
+      const own = group.range?.[this.hands] ?? standard;
+      return this.isUntrained ? Math.min(own, standard) : own;
+    }
+    return LYRIAN.meleeRange + (this.isUntrained ? 0 : group.rangeBonus ?? 0);
+  }
+
+  get threatenedRange() {
+    if (this.isRanged) return 0;
+    return LYRIAN.meleeRange + (this.isUntrained ? 0 : this.groupData?.rangeBonus ?? 0);
+  }
 
   /**
    * What this weapon's installed Mods do to one attack. Read from the owning
@@ -162,8 +184,9 @@ export class LyrianWeapon extends LyrianItemBase {
     const mods = this.getModProfile(attackType, { basic });
     const damageBonus = flooredBonus(this.damageBonus, mods.damageFloor);
 
-    // Improvised weapons use their own reduced table.
-    if (this.isImprovised) {
+    // Improvised weapons, and any the wielder isn't trained in, use a reduced
+    // table.
+    if (this.isImprovised || this.isUntrained) {
       const imp = LYRIAN.improvisedDamage[attackType];
       const flat = power * imp.powerMultiplier + damageBonus;
       return { formula: imp.formula, flat };

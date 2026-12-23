@@ -1,3 +1,4 @@
+import { attackPinpoint } from "../rules/attack-verification.mjs";
 import { LYRIAN } from "../config.mjs";
 import { renderAttackCard } from "../rules/attack-card.mjs";
 import {
@@ -18,7 +19,7 @@ import { REFUND_FLAG, refundRecord, refundWindow } from "../rules/ability-refund
 import { isHeldWeapon } from "../rules/weapon-slots.mjs";
 import { applyChatMode, prepareItemChatContent } from "../rules/chat-content.mjs";
 import { itemChatKeywords, itemChatStats } from "../rules/item-summary.mjs";
-import { dualWieldFollowUp } from "../rules/dual-wield.mjs";
+import { dualWieldFollowUp, dualWieldHands } from "../rules/dual-wield.mjs";
 import { resolveDamageType } from "../rules/damage-types.mjs";
 import { buildHealingPayload } from "../rules/healing.mjs";
 import { armorBurdenForCategoryChange } from "../rules/armor.mjs";
@@ -119,15 +120,17 @@ export class LyrianItem extends Item {
     // swing in between closes the window.
     const equipment = actor.system.equipment ?? {};
     const turn = actor.system.turn ?? {};
-    const dualWield = dualWieldFollowUp({
-      attackType,
-      weaponId: this.id,
-      mainHandId: equipment.mainHand?.id ?? "",
-      offHandId: equipment.offHand?.id ?? "",
-      dualWielding: Boolean(equipment.dualWielding),
-      openerId: turn.dualWieldOpenerId ?? "",
-      used: Boolean(turn.dualWieldUsed)
-    });
+    // A swing nobody pays for (a macro, a reaction) is not the off-hand one and
+    // leaves that allowance alone. A multi-attack has already priced it in.
+    const dualWield = options.free && !options.prepaid
+      ? { free: false, openerId: turn.dualWieldOpenerId ?? "", used: Boolean(turn.dualWieldUsed) }
+      : dualWieldFollowUp({
+        attackType,
+        weaponId: this.id,
+        ...dualWieldHands(equipment),
+        openerId: turn.dualWieldOpenerId ?? "",
+        used: Boolean(turn.dualWieldUsed)
+      });
     // Pay AP unless the attack is free.
     const free = options.free || dualWield.free;
     if (!free) {
@@ -380,11 +383,14 @@ export class LyrianItem extends Item {
       attackRoll,
       damageRoll,
       isCrit,
-      pinpoint: profile.pinpoint ? actor.system.stats.focus.total : 0,
+      pinpoint: attackPinpoint({
+        profile, sourceKeywords: sys.keywords, focus: actor.system.stats.focus.total
+      }),
       halfPierce: isCrit || sys.keywords?.has("halfPierce"),
       fullPierce: sys.keywords?.has("fullPierce"),
       damageType: sys.damageType,
       weaponGroup: weaponContext.weaponGroup,
+      weaponUuid: weaponContext.weapon?.uuid ?? null,
       ranged: weaponContext.ranged,
       sureHit,
       keywords: sys.keywords,

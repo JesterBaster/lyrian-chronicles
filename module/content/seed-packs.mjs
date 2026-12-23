@@ -43,11 +43,15 @@ export async function seedSystemPacks({ force = false } = {}) {
   if (!game.user?.isGM) return { skipped: "not-gm" };
 
   const seeded = game.settings.get(SYSTEM_ID, "contentSeedVersion");
-  if (!force && seeded === CONTENT_VERSION) return { skipped: "up-to-date" };
+  const catalog = await _loadContentIndex();
+  // The stamp belongs to the world and the packs to the installed system, so a
+  // reinstalled system has empty packs in a world that says they are filled.
+  const emptied = PACK_NAMES.some((name) =>
+    catalog?.packs?.[name]?.count > 0 && game.packs.get(`${SYSTEM_ID}.${name}`)?.index?.size === 0);
+  if (!force && !emptied && seeded === CONTENT_VERSION) return { skipped: "up-to-date" };
 
   const summary = {};
   let total = 0;
-  const catalog = await _loadContentIndex();
   if (!catalog) throw new Error("Lyrian Chronicles compendium index is missing");
 
   for (const packName of PACK_NAMES) {
@@ -86,20 +90,20 @@ export async function seedSystemPacks({ force = false } = {}) {
     });
     const present = new Map(
       pack.index
+        // By id as well: a GM's duplicate of an entry carries its seedKey too.
         .map((entry) => [
-          foundry.utils.getProperty(entry, `flags.${SYSTEM_ID}.seedKey`),
+          `${foundry.utils.getProperty(entry, `flags.${SYSTEM_ID}.seedKey`) ?? ""}|${entry._id}`,
           entry
         ])
-        .filter(([key]) => key)
     );
 
     const missing = source.filter((d) => {
       const key = foundry.utils.getProperty(d, `flags.${SYSTEM_ID}.seedKey`);
-      return key && !present.has(key);
+      return key && !present.has(`${key}|${d._id}`);
     });
     const changed = source.filter((document) => {
       const key = foundry.utils.getProperty(document, `flags.${SYSTEM_ID}.seedKey`);
-      const current = present.get(key);
+      const current = present.get(`${key}|${document._id}`);
       if (!current) return false;
       const incomingHash = foundry.utils.getProperty(document, `flags.${SYSTEM_ID}.sourceHash`);
       const currentHash = foundry.utils.getProperty(current, `flags.${SYSTEM_ID}.sourceHash`);

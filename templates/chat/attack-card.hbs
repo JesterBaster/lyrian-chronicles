@@ -41,11 +41,13 @@
     </details>
   {{/if}}
 
-  {{#if (or pinpoint halfPierce fullPierce)}}
+  {{#if (or pinpoint halfPierce fullPierce lockOn trickAttack)}}
     <p class="lyrian-card__tags">
       {{#if pinpoint}}<span>{{localize "LYRIAN.Keyword.Pinpoint"}} {{pinpoint}}</span>{{/if}}
       {{#if halfPierce}}<span>{{localize "LYRIAN.Keyword.HalfPierce"}}</span>{{/if}}
       {{#if fullPierce}}<span>{{localize "LYRIAN.Keyword.FullPierce"}}</span>{{/if}}
+      {{#if lockOn}}<span>{{localize "LYRIAN.Keyword.LockOn"}}</span>{{/if}}
+      {{#if trickAttack}}<span>{{localize "LYRIAN.Hint.TrickAttackCost"}}</span>{{/if}}
     </p>
   {{/if}}
 

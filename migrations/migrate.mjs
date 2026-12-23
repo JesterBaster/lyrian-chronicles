@@ -122,6 +122,18 @@ async function withMigratablePack(pack, includeLockedSystemPacks, callback) {
 /* -------------------------------------------- */
 
 /**
+ * Mark a brand new world as current, so none of the old migrations run on it.
+ * Called before the compendiums are filled, which takes long enough for
+ * somebody to make a character.
+ */
+export async function stampNewWorld(systemId, currentVersion) {
+  if (!game.user.isGM || game.settings.get(systemId, "lastMigration")) return false;
+  if (game.actors.size + game.items.size + game.scenes.size > 0) return false;
+  await game.settings.set(systemId, "lastMigration", currentVersion);
+  return true;
+}
+
+/**
  * Decide what needs to run and run it. Called from a `ready` hook, GM only.
  * @param {string} systemId
  * @param {string} currentVersion

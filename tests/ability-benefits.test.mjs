@@ -52,13 +52,12 @@ test("a critical grants half pierce without the keyword", () => {
   assert.equal(crit.halfPierce, true);
 });
 
-test("pinpoint follows the attack type, not the keyword", () => {
-  // Marking an ability Pinpoint does nothing on its own: the value comes from
-  // a Precise attack profile. Worth knowing before relying on the keyword.
+test("pinpoint comes from a Precise attack or from the keyword", () => {
   const precise = verifiedPierce({ sourceKeywords: [], attackType: "precise", focus: 4 });
   const light = verifiedPierce({ sourceKeywords: ["pinpoint"], attackType: "light", focus: 4 });
   assert.equal(precise.pinpoint, 4);
-  assert.equal(light.pinpoint, 0, "the keyword alone grants no pinpoint");
+  assert.equal(light.pinpoint, 4, "Pinpoint: ignore Guard equal to your Focus");
+  assert.equal(verifiedPierce({ attackType: "light", focus: 4 }).pinpoint, 0);
 });
 
 test("only the keywords with real machinery behind them are enforced", () => {

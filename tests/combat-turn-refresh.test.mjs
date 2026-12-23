@@ -1,81 +1,40 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-/**
- * Stubs mirroring the parts of core Combat this system overrides.
- *
- * The important detail reproduced here is that core `nextTurn()` delegates to
- * `nextRound()` when the turn order wraps, rather than falling through to its
- * own update — that is what makes a naive refresh in both places fire twice.
- */
+/** Core calls `_onStartTurn` on one GM's client for every turn that begins. */
 globalThis.Combatant = class {};
 globalThis.ChatMessage = { create: async () => ({}) };
 globalThis.game = { i18n: { localize: (key) => key } };
 Number.isNumeric = (value) => typeof value === "number" && Number.isFinite(value);
 
+const core = [];
 globalThis.Combat = class {
-  constructor(combatants = []) {
-    this.round = 0;
-    this.turn = 0;
-    this.combatants = combatants;
-  }
-
-  get turns() { return this.combatants; }
-
-  get combatant() { return this.turns[this.turn] ?? null; }
-
-  async nextTurn() {
-    const next = this.turn + 1;
-    if (next >= this.turns.length) return this.nextRound();
-    this.turn = next;
-    return this;
-  }
-
-  async nextRound() {
-    this.round += 1;
-    this.turn = 0;
-    return this;
-  }
+  async nextTurn() { core.push("nextTurn"); return this; }
+  async nextRound() { core.push("nextRound"); return this; }
+  async _onStartTurn(combatant) { core.push(`start:${combatant.id}`); }
 };
 
 const { LyrianCombat } = await import("../module/documents/combat.mjs");
 
-function combat() {
-  const refreshes = [];
-  const combatant = (id) => ({
-    id,
-    actor: { refreshTurn: async () => refreshes.push(id) }
-  });
-  const encounter = new LyrianCombat([combatant("a"), combatant("b")]);
-  return { encounter, refreshes };
+function combatant(id, refreshes) {
+  return { id, actor: { refreshTurn: async () => refreshes.push(id) } };
 }
 
-test("advancing a turn refreshes the combatant whose turn began", async () => {
-  const { encounter, refreshes } = combat();
-  await encounter.nextTurn();
-  assert.deepEqual(refreshes, ["b"]);
-});
-
-test("the next-round control refreshes the first combatant of the round", async () => {
-  const { encounter, refreshes } = combat();
-  await encounter.nextRound();
-  assert.equal(encounter.round, 1);
-  // Without the nextRound override this combatant starts the round with stale
-  // AP, because the tracker's round control never reaches nextTurn.
+test("a turn that begins refreshes its combatant, after core's own handling", async () => {
+  const refreshes = [];
+  await new LyrianCombat()._onStartTurn(combatant("a", refreshes), { round: 2, turn: 0 });
   assert.deepEqual(refreshes, ["a"]);
+  assert.deepEqual(core, ["start:a"]);
 });
 
-test("a turn that rolls the round over refreshes exactly once", async () => {
-  const { encounter, refreshes } = combat();
-  await encounter.nextTurn();   // -> b
-  await encounter.nextTurn();   // wraps, delegating to nextRound -> a
-  assert.equal(encounter.round, 1);
-  assert.deepEqual(refreshes, ["b", "a"]);
+test("ending a turn writes nothing to the next combatant from the presser's client", async () => {
+  // A player may not update the monster that acts next: refreshing from
+  // nextTurn() was refused there and nobody else ran it.
+  const own = Object.getOwnPropertyNames(LyrianCombat.prototype);
+  assert.ok(!own.includes("nextTurn"));
+  assert.ok(!own.includes("nextRound"));
 });
 
-test("the same combatant refreshes again in a later round", async () => {
-  const { encounter, refreshes } = combat();
-  await encounter.nextRound();
-  await encounter.nextRound();
-  assert.deepEqual(refreshes, ["a", "a"]);
+test("a combatant with no actor is passed over", async () => {
+  await new LyrianCombat()._onStartTurn({ id: "x", actor: null }, {});
 });

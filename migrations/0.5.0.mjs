@@ -19,9 +19,15 @@ export async function runMigration() {
 
   await forEachDocument("Item", async (item) => {
     if (item.type === "class") {
+      // Already on the new scale: made since, or raised by a run of this
+      // migration that stopped part-way.
+      if (Number(item._source?.system?.schemaVersion ?? 0) >= 1 ||
+          item.getFlag?.("lyrian-chronicles", "levelScale") === 8) return;
       const oldStep = Number(item._source?.system?.abilitiesUnlocked ?? 0);
       const level = Math.max(1, Math.min(8, oldStep + 1));
-      if (level !== oldStep) await item.update({ "system.abilitiesUnlocked": level });
+      if (level !== oldStep) await item.update({
+        "system.abilitiesUnlocked": level, "flags.lyrian-chronicles.levelScale": 8
+      });
       return;
     }
 

@@ -339,6 +339,7 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     out.offHand = weaponSlots.offHand;
     out.weaponConflicts = weaponSlots.conflicts;
     out.dualWielding = weaponSlots.dualWielding;
+    out.twinStrike = weaponSlots.twinStrike;
     out.weapons = weaponSlots.held;
 
     // Always-on Mods: only while their armour is worn or their weapon held,

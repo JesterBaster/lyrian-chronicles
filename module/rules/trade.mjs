@@ -24,9 +24,12 @@ const SYSTEM_ID = "lyrian-chronicles";
 /** Item types that live in a bag and can therefore change hands. */
 export const TRADEABLE_ITEM_TYPES = Object.freeze(["weapon", "armor", "gear", "equipment"]);
 
-/** Only gear keeps a count; everything else is a single object. */
+/** Item types with a quantity: gear, and Mod stock. */
+const STACKED_TYPES = ["gear", "equipment"];
+
+/** How many an item stands for; weapons and armour are single objects. */
 export function stackSize(item) {
-  if (item?.type !== "gear") return 1;
+  if (!STACKED_TYPES.includes(item?.type)) return 1;
   const quantity = Number(item?.system?.quantity ?? 1);
   return Number.isFinite(quantity) ? Math.max(0, Math.trunc(quantity)) : 0;
 }
@@ -180,7 +183,7 @@ export function planTradeSide({ side, items = [] } = {}) {
     // Arriving equipped would put a stranger's sword straight into the
     // receiver's hand, and their armour straight onto their body.
     if (data.system && "equipped" in data.system) data.system.equipped = false;
-    if (item.type === "gear") data.system = { ...data.system, quantity: line.quantity };
+    if (STACKED_TYPES.includes(item.type)) data.system = { ...data.system, quantity: line.quantity };
 
     // A Mod belongs to its host, so it can only travel when the host does.
     const mods = whole

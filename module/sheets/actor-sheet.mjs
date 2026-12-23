@@ -56,7 +56,7 @@ const READONLY_ALLOWED = '[data-action="tab"], [data-action="editItem"]';
 import { parseMonsterAttackProfile } from "../rules/monster-attack.mjs";
 import { collapseKey } from "../rules/collapsible.mjs";
 import { weaponsDisplacedBy } from "../rules/weapon-slots.mjs";
-import { pendingDualWieldWeaponId } from "../rules/dual-wield.mjs";
+import { dualWieldHands, pendingDualWieldWeaponId } from "../rules/dual-wield.mjs";
 import { damageTypeChoices } from "../rules/damage-types.mjs";
 import { craftActionOptions, craftStatus } from "../rules/crafting-session.mjs";
 import { queueDocumentWrite } from "../rules/action-transactions.mjs";
@@ -594,9 +594,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // The off-hand light attack that is currently free, so the button can say
     // 0 AP rather than leaving the player to spend AP finding out.
     const freeWeaponId = pendingDualWieldWeaponId({
-      mainHandId: context.system.equipment?.mainHand?.id ?? "",
-      offHandId: context.system.equipment?.offHand?.id ?? "",
-      dualWielding: context.dualWielding,
+      ...dualWieldHands(context.system.equipment),
       openerId: context.system.turn?.dualWieldOpenerId ?? "",
       used: Boolean(context.system.turn?.dualWieldUsed)
     });

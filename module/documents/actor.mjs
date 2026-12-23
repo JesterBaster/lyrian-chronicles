@@ -1,3 +1,4 @@
+import { dualWieldApSaved } from "../rules/dual-wield.mjs";
 import { abilitiesLostToBreakthroughs, breakthroughAbilityGrants } from "../rules/breakthrough-effects.mjs";
 import { LYRIAN } from "../config.mjs";
 import { parseMonsterAttackProfile } from "../rules/monster-attack.mjs";
@@ -1174,7 +1175,14 @@ export class LyrianActor extends Actor {
   }
 
   async _rollMultiAttack(plan, weapon, free) {
-    const cost = multiAttackCost(plan, LYRIAN.attackTypes);
+    const attacks = expandAttackPlan(plan);
+    const cost = multiAttackCost(plan, LYRIAN.attackTypes) - (weapon && !free ? dualWieldApSaved({
+      attacks,
+      weaponId: weapon.id,
+      equipment: this.system.equipment,
+      turn: this.system.turn,
+      lightAp: LYRIAN.attackTypes.light.ap
+    }) : 0);
     // Charged once, so the sequence either happens or costs nothing.
     if (!free && cost > 0) {
       const paid = await this.spendResources({ ap: cost });
@@ -1182,9 +1190,9 @@ export class LyrianActor extends Actor {
     }
 
     const results = [];
-    for (const attackType of expandAttackPlan(plan)) {
+    for (const attackType of attacks) {
       const result = weapon
-        ? await weapon._rollWeaponAttack(attackType, { free: true })
+        ? await weapon._rollWeaponAttack(attackType, { free: true, prepaid: !free })
         : await this._rollUniversalAttack(attackType, { free: true });
       results.push(result ?? null);
     }
@@ -1556,7 +1564,8 @@ export class LyrianActor extends Actor {
       coverGuard = 0
     } = options;
     const s = this.system;
-    const normalizedAmount = positiveInteger(amount);
+    // A formula with a division in it rolls a fraction; round down.
+    const normalizedAmount = positiveInteger(Math.floor(Number(amount)));
     if (!normalizedAmount) {
       return { applied: 0, guardUsed: 0, hp: s.hp.value };
     }
@@ -1643,7 +1652,8 @@ export class LyrianActor extends Actor {
     if (!mortal && !downed) return;
 
     // Grunts die outright; everyone else goes down.
-    if (downed && (this.type === "npc" || this.type === "monster") && this.system.diesWhenDropped) {
+    if ((this.type === "npc" || this.type === "monster") && this.system.diesWhenDropped) {
+      if (!downed) return;
       await this.toggleStatusEffect("dead", { active: true, overlay: true });
       return;
     }
@@ -1930,9 +1940,10 @@ export class LyrianActor extends Actor {
     // Resting fills HP and mana; it never takes away an overheal or overcharge.
     await this.update({
       "system.hp.value": Math.max(this.system.hp.value, this.system.hp.max),
-      "system.hp.temp": tempHp,
+      // "Only the higher number will take effect."
+      "system.hp.temp": Math.max(Number(this.system.hp.temp) || 0, tempHp),
       "system.mana.value": Math.max(this.system.mana.value, this.system.mana.max),
-      "system.mana.temp": tempMana
+      "system.mana.temp": Math.max(Number(this.system.mana.temp) || 0, tempMana)
     });
 
     await this.toggleStatusEffect("downed", { active: false });
