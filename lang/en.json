@@ -1017,7 +1017,7 @@
   "LYRIAN.ModEffect.When.outOfRp": "while out of RP",
   "LYRIAN.ModEffect.When.otherHandFree": "when your other hand is free",
   "LYRIAN.Transfer.Title": "Move this character",
-  "LYRIAN.Transfer.Description": "Save this character to a file, then import it on a character in another world to carry on playing there. Items, abilities, Mods, skills, EXP and notes all come along. Pictures uploaded to this world stay here; the other world keeps its own until you upload them there.",
+  "LYRIAN.Transfer.Description": "Save this character to a file, then import it on a character in another world to carry on playing there. Files saved on an older version still work after an update. Items, abilities, Mods, skills, EXP and notes all come along. Pictures uploaded to this world stay here; the other world keeps its own until you upload them there.",
   "LYRIAN.Transfer.Export": "Export character",
   "LYRIAN.Transfer.Import": "Import character",
   "LYRIAN.Transfer.ImportWarning": "Importing replaces everything on this character. Your browser downloads a backup of the current character first; keep it until you are happy with the import.",
@@ -1293,5 +1293,7 @@
   "LYRIAN.Result.Uses": "{name} uses this",
   "LYRIAN.Result.Shows": "{name} is only showing this. Not used.",
   "LYRIAN.Creation.ExpertiseNoPoints": "No skill points left. Take one back above with − to put it in an expertise.",
-  "LYRIAN.Result.RpCost": "{rp} RP"
+  "LYRIAN.Result.RpCost": "{rp} RP",
+  "LYRIAN.Transfer.Invalid": "That file could not be brought up to this version, so nothing on this character changed. See the console (F12) for details.",
+  "LYRIAN.Transfer.Replaced": "{count} values in the file aren't valid in this version and were set to their defaults: {list}. The full list is in the console (F12)."
 }

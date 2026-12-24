@@ -14,6 +14,33 @@ const SYSTEM_ID = "lyrian-chronicles";
 /** Bumped only if the file layout itself changes. */
 export const TRANSFER_FORMAT = 1;
 
+/**
+ * The oldest system version whose files this one still reads.
+ *
+ * A world is migrated when it loads; a file is not, so a file has to be brought
+ * forward here instead. Files are never refused for being from before an
+ * update: a new world migration that changes character data adds the same
+ * change below, and this number stays where it is.
+ */
+export const OLDEST_CHARACTER_FILE = "0.6.40";
+
+/**
+ * What each later migration does to a character file, by version:
+ * `"0.7.0": (data) => { ...change data in place... }`. A migration with nothing
+ * to do here (monsters, scenes) is listed with an empty function, so that the
+ * tests can tell "nothing needed" from "forgotten".
+ */
+export const CHARACTER_FILE_UPGRADES = Object.freeze({});
+
+/** Bring a file's data forward from the version it was written by. */
+export function upgradeCharacterFile(data, version, upgrades = CHARACTER_FILE_UPGRADES) {
+  if (!version) return data;
+  for (const step of Object.keys(upgrades).sort(compareVersions)) {
+    if (compareVersions(step, version) > 0) upgrades[step](data);
+  }
+  return data;
+}
+
 /** Actor types a file can carry. NPCs and monsters stay with the GM's tools. */
 const TRANSFERABLE = new Set(["character"]);
 
@@ -130,6 +157,8 @@ export function characterImportPlan(input, {
     return { ok: false, error: "TooNew", version };
   }
 
+  data = upgradeCharacterFile(clone(data), version);
+
   const list = (value) => (Array.isArray(value) ? value : [])
     .filter((entry) => entry && typeof entry === "object" && !Array.isArray(entry))
     .map(clone);
@@ -182,4 +211,55 @@ export function characterImportPlan(input, {
   const ambitionExp = Number(primaryRace?.system?.ambitionExp) || raceAmbitionExp(primaryRace?.system?.ambition);
 
   return { ok: true, name: update.name, update, tokenUpdate, items, effects, ambitionExp };
+}
+
+/** Values a document changed because this version doesn't accept them. */
+function replacedValues(before, after, path = "") {
+  if (before === null || typeof before !== "object") {
+    // Cleaning trims text and turns "5" into 5; neither loses anything.
+    const same = before === after || String(before ?? "").trim() === String(after ?? "").trim();
+    return same || after === undefined || /</.test(String(before)) ? [] : [path];
+  }
+  if (after === null || typeof after !== "object") return after === undefined ? [] : [path];
+  return Object.keys(before).flatMap((key) =>
+    replacedValues(before[key], after[key], path ? `${path}.${key}` : key));
+}
+
+/**
+ * Rebuild a plan's data with this version's own documents before writing it.
+ *
+ * A file from an older version lacks the fields added since. The import
+ * replaces the character outright, and Foundry treats an update as partial
+ * data: it fills in nothing, so those fields would be missing from the live
+ * character and the sheet reading them would break. Building the documents
+ * first gives every field its default, runs each model's own data migration,
+ * and turns a value this version no longer accepts into a valid one instead of
+ * failing the whole import on it.
+ *
+ * @param {object} plan  From characterImportPlan.
+ * @param {object} classes  The document classes: { Actor, Item, ActiveEffect }.
+ * @returns {{plan: object, replaced: string[]}} `replaced` names what had to be
+ *   changed, for telling the player.
+ */
+export function completeImportPlan(plan, { Actor, Item, ActiveEffect }) {
+  const replaced = [];
+  const rebuild = (Document, data, label) => {
+    const source = new Document(clone(data), { strict: false, fallback: true }).toObject();
+    if (data.system) {
+      for (const path of replacedValues(data.system, source.system)) replaced.push(`${label}: ${path}`);
+    }
+    // A document without an id has a null one, which can't be created with.
+    if (!data._id) delete source._id;
+    return source;
+  };
+  const actor = rebuild(Actor, { name: plan.name, type: "character", system: plan.update.system }, plan.name);
+  return {
+    plan: {
+      ...plan,
+      update: { ...plan.update, system: actor.system },
+      items: plan.items.map((item) => rebuild(Item, item, item.name)),
+      effects: ActiveEffect ? plan.effects.map((effect) => rebuild(ActiveEffect, effect, effect.name)) : plan.effects
+    },
+    replaced
+  };
 }

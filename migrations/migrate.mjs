@@ -9,6 +9,8 @@
  * Adding a migration:
  *   1. Create migrations/<version>.mjs exporting `runMigration()`.
  *   2. Append that version string to VERSIONS below, in order.
+ *   3. Say what it does to an exported character in CHARACTER_FILE_UPGRADES
+ *      (module/rules/character-transfer.mjs): files are not migrated by this.
  *
  * Never delete an old migration. A world can sit unopened for a year and needs
  * to walk every step from where it stopped.

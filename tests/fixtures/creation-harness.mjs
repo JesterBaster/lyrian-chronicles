@@ -27,7 +27,7 @@ export async function harness() {
   const MODELS = {
     class: ItemModels.LyrianClass, race: ItemModels.LyrianRace, breakthrough: ItemModels.LyrianBreakthrough,
     ability: ItemModels.LyrianAbility, weapon: ItemModels.LyrianWeapon, armor: ItemModels.LyrianArmor,
-    gear: ItemModels.LyrianGear
+    gear: ItemModels.LyrianGear, equipment: ItemModels.LyrianEquipment
   };
 
   /** An Actor that really stores what it is told, so a whole run can be checked. */

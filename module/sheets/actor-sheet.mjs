@@ -66,10 +66,11 @@ import { craftActionOptions, craftStatus } from "../rules/crafting-session.mjs";
 import { queueDocumentWrite } from "../rules/action-transactions.mjs";
 import {
   characterExportData,
+  OLDEST_CHARACTER_FILE,
   characterExportFileName,
-  characterImportPlan
+  characterImportPlan,
+  completeImportPlan
 } from "../rules/character-transfer.mjs";
-import { VERSIONS as MIGRATION_VERSIONS } from "../../migrations/migrate.mjs";
 import { injuryChangeList } from "../rules/injuries.mjs";
 import { activationCostOf, isConsumable } from "../rules/consumables.mjs";
 import {
@@ -2403,8 +2404,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       console.error("Lyrian Chronicles | Could not read the character file", err);
       return ui.notifications.error(game.i18n.localize("LYRIAN.Transfer.Unreadable"));
     }
-    const minimum = MIGRATION_VERSIONS.at(-1) ?? "";
-    const plan = characterImportPlan(text, {
+    const minimum = OLDEST_CHARACTER_FILE;
+    let plan = characterImportPlan(text, {
       targetType: actor.type,
       minVersion: minimum,
       maxVersion: game.system?.version ?? "",
@@ -2418,6 +2419,20 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         current: game.system?.version ?? "",
         types: (plan.types ?? []).join(", ")
       }));
+    }
+
+    // Bring it up to this version before anything is replaced. If that can't be
+    // done the character on the sheet is still untouched.
+    let replaced = [];
+    try {
+      ({ plan, replaced } = completeImportPlan(plan, {
+        Actor: actor.constructor,
+        Item: CONFIG.Item.documentClass,
+        ActiveEffect: CONFIG.ActiveEffect.documentClass
+      }));
+    } catch (err) {
+      console.error("Lyrian Chronicles | The character file could not be brought up to this version", err);
+      return ui.notifications.error(game.i18n.localize("LYRIAN.Transfer.Invalid"));
     }
 
     const escape = foundry.utils.escapeHTML ?? Handlebars.escapeExpression;
@@ -2458,6 +2473,12 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           : "LYRIAN.Transfer.FailedUseBackup"), { permanent: restored !== "done" });
       }
       ui.notifications.info(game.i18n.format("LYRIAN.Transfer.Imported", { name: actor.name }));
+      if (replaced.length) {
+        console.warn("Lyrian Chronicles | Values this version doesn't accept, set to their defaults", replaced);
+        ui.notifications.warn(game.i18n.format("LYRIAN.Transfer.Replaced", {
+          count: replaced.length, list: replaced.slice(0, 3).join(", ")
+        }), { permanent: true });
+      }
     } finally {
       this.#importing = false;
     }
@@ -2514,7 +2535,13 @@ async function replaceCharacter(actor, plan, { ambitionExp = 0 } = {}) {
   // Read by the progression hook (skip until the items are all back) and by
   // the actor's update guard (check the incoming character against itself).
   const options = { lyrianCharacterImport: { ambitionExp } };
-  const updated = await actor.update(plan.update, { ...options, recursive: false, diff: false });
+  let updated;
+  try {
+    updated = await actor.update(plan.update, { ...options, recursive: false, diff: false });
+  } catch (err) {
+    // Thrown by validation, before anything was written.
+    console.error("Lyrian Chronicles | The imported character was not accepted", err);
+  }
   if (!updated) return "refused";
   try {
     await actor.update(plan.tokenUpdate, options);
