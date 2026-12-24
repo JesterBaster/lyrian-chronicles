@@ -1,0 +1,1270 @@
+{
+ "_id": "oldcharacter0001",
+ "name": "Old Mira",
+ "type": "character",
+ "img": "icons/svg/mystery-man.svg",
+ "system": {
+  "schemaVersion": 0,
+  "hp": {
+   "value": 30,
+   "max": 30,
+   "temp": 0,
+   "maxBonus": 0
+  },
+  "mana": {
+   "value": 6,
+   "max": 6,
+   "temp": 0,
+   "maxBonus": 0
+  },
+  "ap": {
+   "value": 4,
+   "max": 4,
+   "temp": 0,
+   "bonus": 0
+  },
+  "rp": {
+   "value": 2,
+   "max": 2,
+   "temp": 0,
+   "bonus": 0
+  },
+  "stats": {
+   "power": {
+    "value": 5,
+    "bonus": 0
+   },
+   "focus": {
+    "value": 4,
+    "bonus": 0
+   },
+   "agility": {
+    "value": 4,
+    "bonus": 0
+   },
+   "toughness": {
+    "value": 3,
+    "bonus": 0
+   }
+  },
+  "subStats": {
+   "fitness": {
+    "value": 5,
+    "bonus": 0
+   },
+   "cunning": {
+    "value": 1,
+    "bonus": 0
+   },
+   "reason": {
+    "value": 1,
+    "bonus": 0
+   },
+   "awareness": {
+    "value": 1,
+    "bonus": 0
+   },
+   "presence": {
+    "value": 1,
+    "bonus": 0
+   }
+  },
+  "defences": {
+   "guardBonus": 0,
+   "evasionBonus": 0,
+   "blockBonus": 0,
+   "potencyBonus": 0,
+   "saveBonus": 0,
+   "accuracyBonus": 0
+  },
+  "movement": {
+   "speed": 20,
+   "bonus": 0,
+   "fly": 0,
+   "swim": 0
+  },
+  "initiative": {
+   "bonus": 0
+  },
+  "size": "medium",
+  "biography": "",
+  "clim": 1234,
+  "universalDamageType": "physical",
+  "turn": {
+   "dualWieldOpenerId": "",
+   "dualWieldUsed": false
+  },
+  "exp": {
+   "total": 1500,
+   "spent": 650,
+   "outsideCore": 0
+  },
+  "skyboundTrial": false,
+  "interlude": {
+   "points": 0,
+   "errandPoints": 0
+  },
+  "skills": {
+   "athletics": {
+    "rank": 10,
+    "expertises": [
+     {
+      "name": "Climbing",
+      "rank": 4
+     }
+    ],
+    "bonus": 0
+   },
+   "riding": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "deception": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "roguecraft": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "stealth": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "artifice": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "appraise": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "commonKnowledge": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "flight": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "history": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "linguistics": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "magic": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "medicine": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "religion": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "animalHusbandry": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "insight": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "perception": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "survival": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "art": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "intimidation": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "negotiation": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   }
+  },
+  "artisan": {
+   "blacksmith": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "alchemist": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "farmer": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "carpenter": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "armorsmith": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   },
+   "artificer": {
+    "rank": 0,
+    "expertises": [],
+    "bonus": 0
+   }
+  },
+  "gathering": {
+   "mining": {
+    "rank": 0,
+    "bonus": 0
+   },
+   "woodcutting": {
+    "rank": 0,
+    "bonus": 0
+   },
+   "botany": {
+    "rank": 0,
+    "bonus": 0
+   },
+   "hunting": {
+    "rank": 0,
+    "bonus": 0
+   },
+   "fishing": {
+    "rank": 0,
+    "bonus": 0
+   }
+  },
+  "crafting": {
+   "projects": [
+    {
+     "name": "New blade",
+     "skill": "blacksmith",
+     "requiredPoints": 30
+    }
+   ]
+  },
+  "proficiencies": {
+   "weapons": [
+    "Katana"
+   ],
+   "armor": [],
+   "languages": [
+    "Common"
+   ],
+   "unarmed": false
+  },
+  "proficiencyChoiceSelections": {},
+  "details": {
+   "race": "",
+   "subrace": "",
+   "gender": "",
+   "age": "",
+   "height": "",
+   "weight": "",
+   "worship": "",
+   "pronouns": "",
+   "party": "",
+   "partyRole": ""
+  },
+  "encounter": {
+   "secretArtUsed": false,
+   "encounterStartUsed": false,
+   "conclusionUsed": false,
+   "downedThisEncounter": 0
+  }
+ },
+ "prototypeToken": {
+  "name": "Old Mira"
+ },
+ "effects": [],
+ "flags": {
+  "lyrian-chronicles": {
+   "characterCreation": {
+    "applied": true
+   },
+   "transfer": {
+    "format": 1,
+    "systemVersion": "0.6.64",
+    "coreVersion": "14.371",
+    "world": "old-world",
+    "exportedAt": "2026-12-17T00:00:00.000Z"
+   }
+  }
+ },
+ "items": [
+  {
+   "_id": "old0000000000001",
+   "name": "Chimera",
+   "type": "race",
+   "img": "icons/svg/mystery-man.svg",
+   "effects": [],
+   "flags": {
+    "lyrian-chronicles": {
+     "seedKey": "official:primary-race--chimera",
+     "stableId": "primary-race--chimera",
+     "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/races/primary/chimera",
+     "sourceHash": "4b7bf6bde8faba0b8aa8b81cec3f31ef1d4c7e75e496018596ae71c5ac024b96",
+     "rulebookVersion": "0.13.3",
+     "contentBuild": "0.5.1",
+     "remoteImage": "https://cdn.angelssword.com/ttrpg/assets/1bf33da4-b9ac-44cf-ae53-ce85f84ee58f-Slime_GIrl_New_raw_1.sm.webp"
+    }
+   },
+   "system": {
+    "schemaVersion": 0,
+    "description": "<p>Chimera are creatures that have been mutated due to magic and have gained sentience. &nbsp;Almost all Chimera can be traced back to areas of high magical concentration and a lifeform that was mutated. &nbsp;Despite being quite varied in physical characteristics, all Chimera are effectively the same race at their core. &nbsp;It is unknown how arcane magic was able to pattern itself in such a way…</p><p>From Slime Chimera to the more common Feline Chimeras, there are varied sub-races that can be found throughout the world. And those sub-races can vary widely, even within the same phenotypes. Coloration, ear and tail shapes, and even number of physical characteristics. These widely varying phenotypes are broadly categorized in two ways: kanolith and zoalith.</p><p>Kanolith chimera have limited physical characteristics. Most kanoliths will have ears, tails, or both corresponding to their sub-race. Kanoliths are the most common type of chimera overall and what most will think of when imagining a chimera of any sub-race.</p><p>Zoalith chimera have exaggerated or prevalent physical characteristics. Fur, scales, replaced or altered limbs, and animalistic face shapes are all examples of zoalith features. This often leads to zoalith chimera having a far more “bestial” appearance which can sometimes bring social challenges. While zoalith chimera are overall rarer than kanolith, there are some sub-races that this trend is reversed. Centaurs, harpies, lamiafolk, and slimefolk are all examples of sub-races which trend toward zoalith.</p>",
+    "source": "The Lyrian Chronicles v0.13.3",
+    "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/races/primary/chimera",
+    "sourceHash": "4b7bf6bde8faba0b8aa8b81cec3f31ef1d4c7e75e496018596ae71c5ac024b96",
+    "rulebookVersion": "0.13.3",
+    "stableId": "primary-race--chimera",
+    "relationships": {
+     "abilities": [
+      "ability--fight-or-flight"
+     ],
+     "variant_traits": [],
+     "_links": [
+      {
+       "stableId": "ability--fight-or-flight",
+       "name": "Fight or Flight",
+       "pack": "player-abilities",
+       "documentId": "1b90f35c7ce0f7d3",
+       "uuid": "Compendium.lyrian-chronicles.player-abilities.Item.1b90f35c7ce0f7d3"
+      }
+     ]
+    },
+    "raceKind": "primary",
+    "primaryRace": "Chimera",
+    "subrace": "",
+    "clan": "",
+    "attributes": "You gain +1 in toughness and +1 in awareness.",
+    "ambition": "",
+    "ambitionExp": 0,
+    "attributeBonuses": {
+     "main": {
+      "toughness": 1
+     },
+     "sub": {
+      "awareness": 1
+     },
+     "chooseMain": 0,
+     "chooseSub": 0
+    },
+    "selectedMainStat": "",
+    "selectedSubStat": "",
+    "selectedVariant": "",
+    "variants": [],
+    "grantedProficiencies": "You can speak, read and write Common as well as the special dialect of your sub-race. ",
+    "grantedSkills": "You gain +5 skill points in either Magic, Survival, Animal Husbandry, Perception, Insight, Linguistics or Artifice.",
+    "skillGrant": {
+     "points": 5,
+     "allowedSkills": [
+      "artifice",
+      "linguistics",
+      "magic",
+      "animalHusbandry",
+      "insight",
+      "perception",
+      "survival"
+     ]
+    },
+    "selectedSkillBonuses": {},
+    "size": "medium",
+    "speed": 20
+   }
+  },
+  {
+   "_id": "old0000000000002",
+   "name": "Catfolk",
+   "type": "race",
+   "img": "icons/svg/mystery-man.svg",
+   "effects": [],
+   "flags": {
+    "lyrian-chronicles": {
+     "seedKey": "official:ancestry--catfolk",
+     "stableId": "ancestry--catfolk",
+     "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/races/secondary/catfolk",
+     "sourceHash": "0c67fddcd6e8bac58994ccf1c2f342ff2367e6b5ff578d4ac5585ef4a7520213",
+     "rulebookVersion": "0.13.3",
+     "contentBuild": "0.5.1",
+     "remoteImage": "https://cdn.angelssword.com/ttrpg/assets/29021f50-7d80-438a-bd41-04fbe0167bc1-Catfolk_New_raw.sm.webp"
+    }
+   },
+   "system": {
+    "schemaVersion": 0,
+    "description": "<p>The Catfolk, a subrace of the Chimera, are the most populous inhabitants of the world, surpassing even Humans in numbers. Predominantly hailing from the nation of Northi, their agile and instinctual nature once allowed them to dominate vast continents through swift and strategic warfare. Today, their presence is found everywhere, thriving from the enchanted Fae forests of Easter to the tranquil Kiraran Islands. This widespread distribution showcases their remarkable adaptability and resilience, enabling them to flourish in diverse environments and integrate seamlessly with various cultures.</p><p>Playing a Catfolk means embodying grace, agility, and a keen survival instinct. Their heritage as former rulers and fierce warriors grants them a natural prowess in both combat and leadership, making them ideal for roles that require quick thinking and dexterity. Catfolk are fiercely independent yet deeply communal, valuing both personal achievement and the strength of their kin. Whether navigating the political landscapes of Northi’s cities or exploring uncharted wilds, Catfolk characters bring a dynamic blend of tradition and innovation, resilience and adaptability, to any adventuring party</p><p><strong>Size</strong>: Medium</p>",
+    "source": "The Lyrian Chronicles v0.13.3",
+    "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/races/secondary/catfolk",
+    "sourceHash": "0c67fddcd6e8bac58994ccf1c2f342ff2367e6b5ff578d4ac5585ef4a7520213",
+    "rulebookVersion": "0.13.3",
+    "stableId": "ancestry--catfolk",
+    "relationships": {
+     "primary_race": "primary-race--chimera",
+     "traits": [
+      "ability--nightvision",
+      "ability--fast-runner",
+      "ability--graceful-landing"
+     ],
+     "variant_traits": [],
+     "_links": [
+      {
+       "stableId": "primary-race--chimera",
+       "name": "Chimera",
+       "pack": "races",
+       "documentId": "78bb26d2ba54864c",
+       "uuid": "Compendium.lyrian-chronicles.races.Item.78bb26d2ba54864c"
+      },
+      {
+       "stableId": "ability--nightvision",
+       "name": "Nightvision",
+       "pack": "player-abilities",
+       "documentId": "1777e62c4fa46096",
+       "uuid": "Compendium.lyrian-chronicles.player-abilities.Item.1777e62c4fa46096"
+      },
+      {
+       "stableId": "ability--fast-runner",
+       "name": "Fast Runner",
+       "pack": "player-abilities",
+       "documentId": "6e5d0964367d661c",
+       "uuid": "Compendium.lyrian-chronicles.player-abilities.Item.6e5d0964367d661c"
+      },
+      {
+       "stableId": "ability--graceful-landing",
+       "name": "Graceful Landing",
+       "pack": "player-abilities",
+       "documentId": "8d6d26952fd280fe",
+       "uuid": "Compendium.lyrian-chronicles.player-abilities.Item.8d6d26952fd280fe"
+      }
+     ]
+    },
+    "raceKind": "ancestry",
+    "primaryRace": "Chimera",
+    "subrace": "Catfolk",
+    "clan": "",
+    "attributes": "",
+    "ambition": "",
+    "ambitionExp": 0,
+    "attributeBonuses": {
+     "main": {},
+     "sub": {},
+     "chooseMain": 0,
+     "chooseSub": 0
+    },
+    "selectedMainStat": "",
+    "selectedSubStat": "",
+    "selectedVariant": "",
+    "variants": [],
+    "grantedProficiencies": "",
+    "grantedSkills": "",
+    "skillGrant": {
+     "points": 0,
+     "allowedSkills": []
+    },
+    "selectedSkillBonuses": {},
+    "size": "medium",
+    "speed": 20
+   }
+  },
+  {
+   "_id": "old0000000000003",
+   "name": "Fighter",
+   "type": "class",
+   "img": "icons/svg/book.svg",
+   "effects": [],
+   "flags": {
+    "lyrian-chronicles": {
+     "seedKey": "official:class--fighter",
+     "stableId": "class--fighter",
+     "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/classes/fighter",
+     "sourceHash": "83ad639b889b13693c4d6b6601850778e2bd3d493bbbec9165cb4583f39110e5",
+     "rulebookVersion": "0.13.3",
+     "contentBuild": "0.5.0",
+     "remoteImage": "https://cdn.angelssword.com/ttrpg/assets/f1e439a7-fae2-4135-8d1c-edc05de4a757-Fighter - Copy.lg.webp"
+    }
+   },
+   "system": {
+    "schemaVersion": 0,
+    "description": "<p>Fighters come from many backgrounds. They can be adventurers, soldiers or even just travelers who've decided to master the arts of combat. They wield weapons with expert skill, making them the backbone of any adventuring party.<br><br>What sets them apart from ordinary soldiers is their ability to perceive and control mana within their bodies. This keen understanding gives them an edge—allowing them to move at high speeds and deliver powerful blows. Fighters are a force to be reckoned with on the battlefield and welcome allies.</p>",
+    "source": "The Lyrian Chronicles v0.13.3",
+    "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/classes/fighter",
+    "sourceHash": "83ad639b889b13693c4d6b6601850778e2bd3d493bbbec9165cb4583f39110e5",
+    "rulebookVersion": "0.13.3",
+    "stableId": "class--fighter",
+    "relationships": {
+     "key_ability": "key-ability--fighter-s-journey",
+     "abilities": [
+      "ability--charge",
+      "ability--power-strike",
+      "ability--slam"
+     ],
+     "ultimate_ability": "ability--defensive-flexibility",
+     "_links": [
+      {
+       "stableId": "key-ability--fighter-s-journey",
+       "name": "Fighter's Journey",
+       "pack": "player-abilities",
+       "documentId": "27c20ae776f32063",
+       "uuid": "Compendium.lyrian-chronicles.player-abilities.Item.27c20ae776f32063"
+      },
+      {
+       "stableId": "ability--charge",
+       "name": "Charge",
+       "pack": "player-abilities",
+       "documentId": "c93a8cbac3344cae",
+       "uuid": "Compendium.lyrian-chronicles.player-abilities.Item.c93a8cbac3344cae"
+      },
+      {
+       "stableId": "ability--power-strike",
+       "name": "Power Strike",
+       "pack": "player-abilities",
+       "documentId": "11708e7ae86792dc",
+       "uuid": "Compendium.lyrian-chronicles.player-abilities.Item.11708e7ae86792dc"
+      },
+      {
+       "stableId": "ability--slam",
+       "name": "Slam",
+       "pack": "player-abilities",
+       "documentId": "2adcd15870cab3aa",
+       "uuid": "Compendium.lyrian-chronicles.player-abilities.Item.2adcd15870cab3aa"
+      },
+      {
+       "stableId": "ability--defensive-flexibility",
+       "name": "Defensive Flexibility",
+       "pack": "player-abilities",
+       "documentId": "6c0dd4fc685d3f01",
+       "uuid": "Compendium.lyrian-chronicles.player-abilities.Item.6c0dd4fc685d3f01"
+      }
+     ]
+    },
+    "tier": 1,
+    "difficulty": 2,
+    "role1": "Striker",
+    "role2": "Defender",
+    "guide": "<p>Fighters are versatile front liners that are able to defend against attacks effectively while also exerting pressure on the enemy.&nbsp; A good fighter is expected to draw the enemy to them and to create space for the rest of their allies to unleash their full potential.&nbsp;&nbsp;<br><br>Charge can be used to gain position in a fight without sacrificing attack. When moving in in the first round of a combat, you normally have to sacrifice attacks for the movement. Charge helps mitigate this, allowing the fighter to take point and still do damage.</p><p>Slam is only a small knockback, but the AP cost of the attack is low and it has no other cost. It can be used to create space for an ally to safely escape, but a fighter can also use it at the end of their attack sequence. This way the target will need to spend 1 AP on movement again to get in range, lowering their attacks.</p><p>Defensive Flexibility gives high RP economy, but it requires a bit of thinking ahead. It has to be used after you take one of the two basic reactions, and youll have to predict what your opponent will do next or force them to do suboptimal attacks. In long fights, consider what attacks you can safely tank without the use of RP to allow for more defensive flexibility uses in the future. Every RP you can spend that leads into defensive flexibility is effectively doubled.</p><p>Power Strike is an attack that can deal a lot of damage, but is not very mana-efficient. It should almost always only be used against a target with no RP left. Fighters themselves don't have anything else that uses mana, so it's worth using for new characters. As you unlock more classes and get other abilities that use mana, Power Strike will probably not see much use anymore.</p>",
+    "skills": "You gain +5 skill points to spend on Athletics, Riding, Intimidation, Perception or Common Knowledge.  You can exchange any skill point for 2 expertise points, but must spend them in these skills.",
+    "heart": "You gain +1 Fitness.",
+    "soul": "You gain +1 to Power, Focus, Agility or Toughness.",
+    "abilitiesUnlocked": 4,
+    "keyAbilities": "key-ability--fighter-s-journey",
+    "requirements": "<p>None.</p>",
+    "artisan": false,
+    "gathering": false
+   }
+  },
+  {
+   "_id": "old0000000000004",
+   "name": "Wide Circuits I",
+   "type": "breakthrough",
+   "img": "icons/svg/upgrade.svg",
+   "effects": [],
+   "flags": {
+    "lyrian-chronicles": {
+     "seedKey": "official:breakthrough--wide-circuits-i",
+     "stableId": "breakthrough--wide-circuits-i",
+     "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/breakthroughs",
+     "sourceHash": "b5f51ae7e294c4c93f5c06f0373d6c5c968e9162bb75ec6678996638eea06cd2",
+     "rulebookVersion": "0.13.3",
+     "contentBuild": "0.5.0"
+    }
+   },
+   "system": {
+    "schemaVersion": 0,
+    "description": "<p>Your maximum mana increases by 1.</p>",
+    "source": "The Lyrian Chronicles v0.13.3",
+    "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/breakthroughs",
+    "sourceHash": "b5f51ae7e294c4c93f5c06f0373d6c5c968e9162bb75ec6678996638eea06cd2",
+    "rulebookVersion": "0.13.3",
+    "stableId": "breakthrough--wide-circuits-i",
+    "relationships": {
+     "granted_ability": null,
+     "_links": []
+    },
+    "expCost": 150,
+    "rawCost": "150",
+    "level": 1,
+    "requirements": "-",
+    "repeatable": false,
+    "choices": {}
+   }
+  },
+  {
+   "_id": "old0000000000005",
+   "name": "Fight or Flight",
+   "type": "ability",
+   "img": "icons/svg/lightning.svg",
+   "effects": [],
+   "flags": {
+    "lyrian-chronicles": {
+     "seedKey": "official:ability--fight-or-flight",
+     "stableId": "ability--fight-or-flight",
+     "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
+     "sourceHash": "1d6918bfacd7078b5a6881af76d745ee730b57d265576d201c907d939ef89190",
+     "rulebookVersion": "0.13.3",
+     "contentBuild": "0.5.0",
+     "featureSource": {
+      "kind": "race",
+      "sourceItemId": "old0000000000001",
+      "sourceName": "Chimera",
+      "stableId": "ability--fight-or-flight",
+      "requiredLevel": 0,
+      "role": "Racial Trait"
+     }
+    }
+   },
+   "system": {
+    "schemaVersion": 0,
+    "description": "<p><strong>Fight: </strong>You immediately gain 2 AP that can be used on basic abilities, but lose 1 RP.</p><p><strong>Flight:</strong> You immediately gain 1 RP, but recover 2 less AP on your next turn.</p><p>You regain the use of this ability after the Encounter Conclusion phase.</p>",
+    "source": "The Lyrian Chronicles v0.13.3",
+    "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
+    "sourceHash": "1d6918bfacd7078b5a6881af76d745ee730b57d265576d201c907d939ef89190",
+    "rulebookVersion": "0.13.3",
+    "stableId": "ability--fight-or-flight",
+    "relationships": {
+     "classes": [],
+     "_links": []
+    },
+    "apCost": 0,
+    "rpCost": 0,
+    "manaCost": 0,
+    "upkeep": 0,
+    "timing": "action",
+    "keywords": [
+     "Rage"
+    ],
+    "rawKeywords": "Rage",
+    "rawCost": "0 RP",
+    "otherCosts": "",
+    "benefits": "",
+    "isKeyAbility": false,
+    "patchVersion": "0.13.3",
+    "range": "Self",
+    "requirement": "",
+    "hasAttack": false,
+    "attackType": "light",
+    "damageFormula": "",
+    "damageType": "physical",
+    "usesWeapon": false,
+    "attackCount": 1,
+    "hasHealing": false,
+    "healingFormula": "",
+    "classSource": "",
+    "classStep": 0,
+    "usedThisRound": false
+   }
+  },
+  {
+   "_id": "old0000000000006",
+   "name": "Nightvision",
+   "type": "ability",
+   "img": "icons/svg/lightning.svg",
+   "effects": [],
+   "flags": {
+    "lyrian-chronicles": {
+     "seedKey": "official:ability--nightvision",
+     "stableId": "ability--nightvision",
+     "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
+     "sourceHash": "2931a3f46b95ca6e5775241a28d729cede8482c180c07fb6d682a081b29d02dd",
+     "rulebookVersion": "0.13.3",
+     "contentBuild": "0.5.0",
+     "featureSource": {
+      "kind": "race",
+      "sourceItemId": "old0000000000002",
+      "sourceName": "Catfolk",
+      "stableId": "ability--nightvision",
+      "requiredLevel": 0,
+      "role": "Racial Trait"
+     }
+    }
+   },
+   "system": {
+    "schemaVersion": 0,
+    "description": "As long as there is a source of weak light (even a weak moon) you do not suffer penalties to your vision due to darkness up to 120ft.",
+    "source": "The Lyrian Chronicles v0.13.3",
+    "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
+    "sourceHash": "2931a3f46b95ca6e5775241a28d729cede8482c180c07fb6d682a081b29d02dd",
+    "rulebookVersion": "0.13.3",
+    "stableId": "ability--nightvision",
+    "relationships": {
+     "classes": [],
+     "_links": []
+    },
+    "apCost": 0,
+    "rpCost": 0,
+    "manaCost": 0,
+    "upkeep": 0,
+    "timing": "action",
+    "keywords": [],
+    "rawKeywords": "",
+    "rawCost": "",
+    "otherCosts": "",
+    "benefits": "",
+    "isKeyAbility": false,
+    "patchVersion": "0.13.3",
+    "range": "",
+    "requirement": "",
+    "hasAttack": false,
+    "attackType": "light",
+    "damageFormula": "",
+    "damageType": "physical",
+    "usesWeapon": false,
+    "attackCount": 1,
+    "hasHealing": false,
+    "healingFormula": "",
+    "classSource": "",
+    "classStep": 0,
+    "usedThisRound": false
+   }
+  },
+  {
+   "_id": "old0000000000007",
+   "name": "Fast Runner",
+   "type": "ability",
+   "img": "icons/svg/lightning.svg",
+   "effects": [],
+   "flags": {
+    "lyrian-chronicles": {
+     "seedKey": "official:ability--fast-runner",
+     "stableId": "ability--fast-runner",
+     "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
+     "sourceHash": "177e62afdc53ca2de9f1d480ec3a41ad8ab6fb7032116649d8fd39ca8b44a36b",
+     "rulebookVersion": "0.13.3",
+     "contentBuild": "0.5.0",
+     "featureSource": {
+      "kind": "race",
+      "sourceItemId": "old0000000000002",
+      "sourceName": "Catfolk",
+      "stableId": "ability--fast-runner",
+      "requiredLevel": 0,
+      "role": "Racial Trait"
+     }
+    }
+   },
+   "system": {
+    "schemaVersion": 0,
+    "description": "Your base movement speed is 25ft instead of 20ft.",
+    "source": "The Lyrian Chronicles v0.13.3",
+    "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
+    "sourceHash": "177e62afdc53ca2de9f1d480ec3a41ad8ab6fb7032116649d8fd39ca8b44a36b",
+    "rulebookVersion": "0.13.3",
+    "stableId": "ability--fast-runner",
+    "relationships": {
+     "classes": [],
+     "_links": []
+    },
+    "apCost": 0,
+    "rpCost": 0,
+    "manaCost": 0,
+    "upkeep": 0,
+    "timing": "action",
+    "keywords": [],
+    "rawKeywords": "",
+    "rawCost": "",
+    "otherCosts": "",
+    "benefits": "",
+    "isKeyAbility": false,
+    "patchVersion": "0.13.3",
+    "range": "",
+    "requirement": "",
+    "hasAttack": false,
+    "attackType": "light",
+    "damageFormula": "",
+    "damageType": "physical",
+    "usesWeapon": false,
+    "attackCount": 1,
+    "hasHealing": false,
+    "healingFormula": "",
+    "classSource": "",
+    "classStep": 0,
+    "usedThisRound": false
+   }
+  },
+  {
+   "_id": "old0000000000008",
+   "name": "Graceful Landing",
+   "type": "ability",
+   "img": "icons/svg/lightning.svg",
+   "effects": [],
+   "flags": {
+    "lyrian-chronicles": {
+     "seedKey": "official:ability--graceful-landing",
+     "stableId": "ability--graceful-landing",
+     "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
+     "sourceHash": "c6a3886a1725871e48d11b4aff2beb43af6eacb64148bea7607f30d01a016a3b",
+     "rulebookVersion": "0.13.3",
+     "contentBuild": "0.5.0",
+     "featureSource": {
+      "kind": "race",
+      "sourceItemId": "old0000000000002",
+      "sourceName": "Catfolk",
+      "stableId": "ability--graceful-landing",
+      "requiredLevel": 0,
+      "role": "Racial Trait"
+     }
+    }
+   },
+   "system": {
+    "schemaVersion": 0,
+    "description": "<p>You gain Graceful Landing until the start of your next turn, treating all fall distance as 50ft lower.</p>",
+    "source": "The Lyrian Chronicles v0.13.3",
+    "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
+    "sourceHash": "c6a3886a1725871e48d11b4aff2beb43af6eacb64148bea7607f30d01a016a3b",
+    "rulebookVersion": "0.13.3",
+    "stableId": "ability--graceful-landing",
+    "relationships": {
+     "classes": [],
+     "_links": []
+    },
+    "apCost": 0,
+    "rpCost": 0,
+    "manaCost": 0,
+    "upkeep": 0,
+    "timing": "action",
+    "keywords": [],
+    "rawKeywords": "",
+    "rawCost": "0 RP",
+    "otherCosts": "",
+    "benefits": "",
+    "isKeyAbility": false,
+    "patchVersion": "0.13.3",
+    "range": "Self",
+    "requirement": "<p>-</p>",
+    "hasAttack": false,
+    "attackType": "light",
+    "damageFormula": "",
+    "damageType": "physical",
+    "usesWeapon": false,
+    "attackCount": 1,
+    "hasHealing": false,
+    "healingFormula": "",
+    "classSource": "",
+    "classStep": 0,
+    "usedThisRound": false
+   }
+  },
+  {
+   "_id": "old0000000000009",
+   "name": "Fighter's Journey",
+   "type": "ability",
+   "img": "icons/svg/lightning.svg",
+   "effects": [],
+   "flags": {
+    "lyrian-chronicles": {
+     "seedKey": "official:key-ability--fighter-s-journey",
+     "stableId": "key-ability--fighter-s-journey",
+     "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
+     "sourceHash": "58eebb0758f65b022ee56cc2e0467efc05bd31fa97e9e95c1a284fb2bc414213",
+     "rulebookVersion": "0.13.3",
+     "contentBuild": "0.5.0",
+     "featureSource": {
+      "kind": "class",
+      "sourceItemId": "old0000000000003",
+      "sourceName": "Fighter",
+      "stableId": "key-ability--fighter-s-journey",
+      "requiredLevel": 1,
+      "role": "Key Ability"
+     }
+    }
+   },
+   "system": {
+    "schemaVersion": 0,
+    "description": "<section><h3>Benefit 1</h3><p>You gain proficiency in 5 common weapons groups.</p></section><section><h3>Benefit 2</h3><p>You gain proficiency in all light armor, medium armor and normal shields.</p></section><section><h3>Benefit 3</h3><p>You gain +5 HP.</p></section>",
+    "source": "The Lyrian Chronicles v0.13.3",
+    "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
+    "sourceHash": "58eebb0758f65b022ee56cc2e0467efc05bd31fa97e9e95c1a284fb2bc414213",
+    "rulebookVersion": "0.13.3",
+    "stableId": "key-ability--fighter-s-journey",
+    "relationships": {
+     "associated_ability": null,
+     "classes": [
+      {
+       "class": "class--fighter",
+       "slot": "keyAbility"
+      }
+     ],
+     "_links": [
+      {
+       "stableId": "class--fighter",
+       "name": "Fighter",
+       "pack": "classes",
+       "documentId": "0740a929b6d9daed",
+       "uuid": "Compendium.lyrian-chronicles.classes.Item.0740a929b6d9daed"
+      }
+     ]
+    },
+    "apCost": 0,
+    "rpCost": 0,
+    "manaCost": 0,
+    "upkeep": 0,
+    "timing": "action",
+    "keywords": [],
+    "rawKeywords": "",
+    "rawCost": "",
+    "otherCosts": "",
+    "benefits": "<section><h3>Benefit 1</h3><p>You gain proficiency in 5 common weapons groups.</p></section><section><h3>Benefit 2</h3><p>You gain proficiency in all light armor, medium armor and normal shields.</p></section><section><h3>Benefit 3</h3><p>You gain +5 HP.</p></section>",
+    "isKeyAbility": true,
+    "patchVersion": "0.13.3",
+    "range": "",
+    "requirement": "",
+    "hasAttack": false,
+    "attackType": "light",
+    "damageFormula": "",
+    "damageType": "physical",
+    "usesWeapon": false,
+    "attackCount": 1,
+    "hasHealing": false,
+    "healingFormula": "",
+    "classSource": "class--fighter",
+    "classStep": 1,
+    "usedThisRound": false
+   }
+  },
+  {
+   "_id": "old0000000000010",
+   "name": "Charge",
+   "type": "ability",
+   "img": "icons/svg/lightning.svg",
+   "effects": [],
+   "flags": {
+    "lyrian-chronicles": {
+     "seedKey": "official:ability--charge",
+     "stableId": "ability--charge",
+     "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
+     "sourceHash": "9a2c42f9509c2923e273b826658cf18526fed05c8ac43ac3094dbedd19bf133f",
+     "rulebookVersion": "0.13.3",
+     "contentBuild": "0.5.0",
+     "featureSource": {
+      "kind": "class",
+      "sourceItemId": "old0000000000003",
+      "sourceName": "Fighter",
+      "stableId": "ability--charge",
+      "requiredLevel": 2,
+      "role": "Ability 1"
+     }
+    }
+   },
+   "system": {
+    "schemaVersion": 0,
+    "description": "<p>You may spend 2 or 4 AP on this ability and move as though you had spent that AP on movement.</p><p>After you finish moving, you may spend half of the AP you used on this ability on basic Light, Heavy or Precise Melee Attacks.</p>",
+    "source": "The Lyrian Chronicles v0.13.3",
+    "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
+    "sourceHash": "9a2c42f9509c2923e273b826658cf18526fed05c8ac43ac3094dbedd19bf133f",
+    "rulebookVersion": "0.13.3",
+    "stableId": "ability--charge",
+    "relationships": {
+     "classes": [
+      {
+       "class": "class--fighter",
+       "slot": "ability1"
+      }
+     ],
+     "_links": [
+      {
+       "stableId": "class--fighter",
+       "name": "Fighter",
+       "pack": "classes",
+       "documentId": "0740a929b6d9daed",
+       "uuid": "Compendium.lyrian-chronicles.classes.Item.0740a929b6d9daed"
+      }
+     ]
+    },
+    "apCost": 2,
+    "rpCost": 0,
+    "manaCost": 0,
+    "upkeep": 0,
+    "timing": "action",
+    "keywords": [],
+    "rawKeywords": "",
+    "rawCost": "2 AP",
+    "otherCosts": "",
+    "benefits": "",
+    "isKeyAbility": false,
+    "patchVersion": "0.13.3",
+    "range": "Self",
+    "requirement": "<p>-</p>",
+    "hasAttack": false,
+    "attackType": "light",
+    "damageFormula": "",
+    "damageType": "physical",
+    "usesWeapon": false,
+    "attackCount": 1,
+    "hasHealing": false,
+    "healingFormula": "",
+    "classSource": "class--fighter",
+    "classStep": 2,
+    "usedThisRound": false
+   }
+  },
+  {
+   "_id": "old0000000000011",
+   "name": "Power Strike",
+   "type": "ability",
+   "img": "icons/svg/lightning.svg",
+   "effects": [],
+   "flags": {
+    "lyrian-chronicles": {
+     "seedKey": "official:ability--power-strike",
+     "stableId": "ability--power-strike",
+     "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
+     "sourceHash": "b364424328c3576c48160d57ecf09e677d74b00d3ce74f95ece8a6cc1439cdcb",
+     "rulebookVersion": "0.13.3",
+     "contentBuild": "0.5.0",
+     "featureSource": {
+      "kind": "class",
+      "sourceItemId": "old0000000000003",
+      "sourceName": "Fighter",
+      "stableId": "ability--power-strike",
+      "requiredLevel": 4,
+      "role": "Ability 2"
+     }
+    }
+   },
+   "system": {
+    "schemaVersion": 0,
+    "description": "<p>You make a Light (1 AP), Heavy (2 AP) or Precise (2 AP) attack against the enemy.&nbsp;</p>",
+    "source": "The Lyrian Chronicles v0.13.3",
+    "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
+    "sourceHash": "b364424328c3576c48160d57ecf09e677d74b00d3ce74f95ece8a6cc1439cdcb",
+    "rulebookVersion": "0.13.3",
+    "stableId": "ability--power-strike",
+    "relationships": {
+     "classes": [
+      {
+       "class": "class--fighter",
+       "slot": "ability2"
+      }
+     ],
+     "_links": [
+      {
+       "stableId": "class--fighter",
+       "name": "Fighter",
+       "pack": "classes",
+       "documentId": "0740a929b6d9daed",
+       "uuid": "Compendium.lyrian-chronicles.classes.Item.0740a929b6d9daed"
+      }
+     ]
+    },
+    "apCost": 1,
+    "rpCost": 0,
+    "manaCost": 0,
+    "upkeep": 0,
+    "timing": "action",
+    "keywords": [
+     "Crushing"
+    ],
+    "rawKeywords": "Crushing",
+    "rawCost": "1 AP",
+    "otherCosts": "",
+    "benefits": "",
+    "isKeyAbility": false,
+    "patchVersion": "0.13.3",
+    "range": "Melee Weapon Range",
+    "requirement": "<p>-</p>",
+    "hasAttack": false,
+    "attackType": "light",
+    "damageFormula": "",
+    "damageType": "physical",
+    "usesWeapon": false,
+    "attackCount": 1,
+    "hasHealing": false,
+    "healingFormula": "",
+    "classSource": "class--fighter",
+    "classStep": 4,
+    "usedThisRound": false
+   }
+  },
+  {
+   "_id": "old0000000000012",
+   "name": "Katana (One-Handed)",
+   "type": "weapon",
+   "img": "icons/svg/item-bag.svg",
+   "effects": [],
+   "flags": {
+    "lyrian-chronicles": {
+     "seedKey": "official:item--katana-one-handed",
+     "stableId": "item--katana-one-handed",
+     "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/katana--one-handed-",
+     "sourceHash": "07768e3df397949f60058243e76e3cf9a0e571bcfceeae38980ab0c89a2e16d5",
+     "rulebookVersion": "0.13.3",
+     "contentBuild": "0.5.0",
+     "remoteImage": "https://cdn.angelssword.com/ttrpg/assets/35ec8673-a836-42af-a5bf-37755e0a2ed9-Katana.lg.webp",
+     "officialEquipment": {
+      "sourceItemId": "bbf53bdda9b73b2e",
+      "sourceName": "Katana (One-Handed)",
+      "category": "Equipment",
+      "subType": "Weapon",
+      "cost": "500 Clim",
+      "burden": "1",
+      "activationCost": "-"
+     }
+    }
+   },
+   "system": {
+    "schemaVersion": 0,
+    "description": "<p><strong>Keen:</strong> You score a critical hit on a 19 or 20.</p><h4>Mods</h4><ul><li><i>A mods:</i><ul><li><strong>Mastercrafted Saya (20 points): </strong>The first single target attack made with this weapon per combat also draws the weapon simultaneously.&nbsp; This first attack has its crit threshold lowered by 1.</li><li><strong>Sori Curve (20 points):</strong> When you roll a 1 on an accuracy roll, you can reroll the attack. Your target(s) can make an opportunity attack, even with a ranged weapon.&nbsp; This opportunity attack does not provoke other opportunity attacks.</li><li><strong>Beneri Special (35 points): </strong>Grants a +1/+1 Bonus, doesn’t stack with material bonuses.&nbsp;Weapon shatters, becoming irreparably broken on a 1 roll for an accuracy roll.</li></ul></li><li><i>B mods:</i><ul><li><strong>Equilibrium Forging (25 points):</strong> You do not roll damage on this weapon, but deal slightly higher than average damage. Instead it deals 6 damage on light attacks or 15 damage (1h) or 19 damage (2h).&nbsp;Critical strikes apply maximum damage as normal.</li><li><strong>Hamon Line (50 points): </strong>Grants Keen II lowers the crit threshold by 2 (replaces Keen).</li><li><strong>Swallow's Edge (80 points):</strong> The crit threshold decreases by 1 for each attack made this turn with a Swallow’s Edge weapon.&nbsp;This bonus resets if you land a critical hit. If both your mainhand and offhand weapon have this mod, the effect aplies to both weapons at the same time.</li></ul></li></ul>",
+    "source": "The Lyrian Chronicles v0.13.3",
+    "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/katana--one-handed-",
+    "sourceHash": "07768e3df397949f60058243e76e3cf9a0e571bcfceeae38980ab0c89a2e16d5",
+    "rulebookVersion": "0.13.3",
+    "stableId": "item--katana-one-handed",
+    "relationships": {
+     "_links": []
+    },
+    "group": "katana",
+    "hands": "one",
+    "damageType": "physical",
+    "equipped": true,
+    "proficient": true,
+    "offHand": false,
+    "accuracyBonus": 0,
+    "damageBonus": 0,
+    "critThreshold": 20,
+    "rangeOverride": 0,
+    "burden": 1,
+    "value": 500,
+    "enchantment": "",
+    "poison": {
+     "name": "",
+     "hitsRemaining": 0
+    }
+   }
+  },
+  {
+   "_id": "old0000000000013",
+   "name": "Beneri Special",
+   "type": "equipment",
+   "img": "icons/svg/upgrade.svg",
+   "effects": [],
+   "flags": {
+    "lyrian-chronicles": {
+     "seedKey": "flos-madness:mods--item-specific--beneri-special--1ebe2766cedd",
+     "stableId": "mods--item-specific--beneri-special--1ebe2766cedd",
+     "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
+     "sourceHash": "39eae5b930aaf0116e2522dada2d827b50c38905fddf081a5add1886faca314d",
+     "rulebookVersion": "Flo's Madness",
+     "contentBuild": "0.6.0",
+     "installedMod": {
+      "targetItemId": "old0000000000012",
+      "targetName": "Katana (One-Handed)",
+      "slot": "A"
+     }
+    }
+   },
+   "system": {
+    "schemaVersion": 0,
+    "description": "<section><h3>Effect</h3><p>Grants a +1/+1 Bonus, doesn’t stack with material bonuses. Weapon shatters, becoming irreparably broken on a 1 roll for an accuracy roll.</p></section>",
+    "source": "Flo's Madness · Weapons item mods",
+    "sourceUrl": "https://docs.google.com/spreadsheets/d/1S7ygwpW8p6rqOjf7bfmfylhzx9R3uFfP3ZYBFGlDeLs/edit#gid=0",
+    "sourceHash": "39eae5b930aaf0116e2522dada2d827b50c38905fddf081a5add1886faca314d",
+    "rulebookVersion": "Flo's Madness",
+    "stableId": "mods--item-specific--beneri-special--1ebe2766cedd",
+    "relationships": {},
+    "category": "Crafting Mods",
+    "subType": "Mod",
+    "cost": "",
+    "burden": "",
+    "activationCost": "",
+    "shellSize": "",
+    "fuelUsage": "",
+    "craftingPoints": 35,
+    "craftingType": "Item-specific",
+    "unitCost": "",
+    "modSlot": "A",
+    "polarityType": "",
+    "polarityUnits": 0,
+    "targetType": "Weapon",
+    "compatibleTargets": [
+     "Katana (One-Handed)",
+     "Katana (Two-Handed)"
+    ],
+    "rarity": "",
+    "multiplier": "",
+    "growingTime": 0,
+    "difficulty": 0,
+    "quantity": 1,
+    "equipped": false
+   }
+  },
+  {
+   "_id": "old0000000000014",
+   "name": "Antidote Shot Potion",
+   "type": "gear",
+   "img": "icons/svg/item-bag.svg",
+   "effects": [],
+   "flags": {
+    "lyrian-chronicles": {
+     "seedKey": "official:item--antidote-shot-potion",
+     "stableId": "item--antidote-shot-potion",
+     "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/antidote-shot-potion",
+     "sourceHash": "db2f0e1c8c3d64cda2149022712b207dd7f7b64b71951c8398fdfe790e3d7cb5",
+     "rulebookVersion": "0.13.3",
+     "contentBuild": "0.5.0",
+     "remoteImage": "https://cdn.angelssword.com/ttrpg/assets/287e202b-f500-43b9-96b1-a0cba7dc2c19-Antivenom.lg.webp",
+     "officialEquipment": {
+      "sourceItemId": "e788e39ee1557172",
+      "sourceName": "Antidote Shot Potion",
+      "category": "Alchemy",
+      "subType": "Potion",
+      "cost": "1000 Clim",
+      "burden": "1",
+      "activationCost": "1 AP"
+     }
+    }
+   },
+   "system": {
+    "schemaVersion": 0,
+    "description": "<p>Created with Goblin Medical Science, a universal antidote for all common poisons.&nbsp; Stored inside of a glass vial syringe that is injected into the body. When used, immediately removes a single common poison effect and grants immunity to that poison for the next hour.</p><p><strong>Crafting:</strong><br><strong>Materials:</strong> 1400 Alchemy Materials<br><strong>Herbs:</strong></p><ul><li>1x Mystic Earth</li><li>1x Rare Water</li></ul>",
+    "source": "The Lyrian Chronicles v0.13.3",
+    "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/items/antidote-shot-potion",
+    "sourceHash": "db2f0e1c8c3d64cda2149022712b207dd7f7b64b71951c8398fdfe790e3d7cb5",
+    "rulebookVersion": "0.13.3",
+    "stableId": "item--antidote-shot-potion",
+    "relationships": {
+     "_links": []
+    },
+    "quantity": 3,
+    "burden": 1,
+    "value": 1000,
+    "combatItem": true,
+    "isKit": false,
+    "stored": false,
+    "materialType": "",
+    "units": 0
+   }
+  }
+ ]
+}
