@@ -15,7 +15,7 @@ import {
   isCriticalHit
 } from "../rules/ability-attack.mjs";
 import { abilityRefused, abilitySucceeded } from "../rules/ability-result.mjs";
-import { REFUND_FLAG, refundRecord, refundWindow } from "../rules/ability-refund.mjs";
+import { spentSummary, REFUND_FLAG, refundRecord, refundWindow } from "../rules/ability-refund.mjs";
 import { isHeldWeapon } from "../rules/weapon-slots.mjs";
 import { applyChatMode, prepareItemChatContent } from "../rules/chat-content.mjs";
 import { itemChatKeywords, itemChatStats } from "../rules/item-summary.mjs";
@@ -304,7 +304,7 @@ export class LyrianItem extends Item {
     if (!sys.hasAttack) {
       const message = healingRoll
         ? await this.postHealingCard(healingRoll)
-        : await this.postToChat();
+        : await this.postToChat({ used: true, spent });
       await this._attachRefund(message, refund);
       return abilitySucceeded({ healingRoll, message });
     }
@@ -410,8 +410,15 @@ export class LyrianItem extends Item {
    * Nothing is spent and nothing is rolled: this is the "show the table what
    * this is" path, so it carries the stat lines a reader would otherwise have
    * to open the sheet for.
+   *
+   * The card says at the top whether the item was used or only shown: the two
+   * read the same otherwise, and the table has to know which one happened.
+   *
+   * @param {object} [options]
+   * @param {boolean} [options.used]   Posted by a use, which has been paid for.
+   * @param {object|null} [options.spent]  What the use cost, from spendResources.
    */
-  async postToChat({ rollMode } = {}) {
+  async postToChat({ rollMode, used = false, spent = null } = {}) {
     if (!requireActorActionPermission(this.actor)) return null;
     const enrichHTML = foundry.applications.ux.TextEditor.implementation.enrichHTML;
     const enrichOptions = { relativeTo: this, rollData: this.getRollData() };
@@ -433,6 +440,11 @@ export class LyrianItem extends Item {
         item: this,
         actor: this.actor,
         system: this.system,
+        used,
+        useLabel: game.i18n.format(used ? "LYRIAN.Result.Uses" : "LYRIAN.Result.Shows", {
+          name: this.actor?.name ?? game.user.name
+        }),
+        spentLabel: used ? spentSummary(spent) : "",
         typeLabel: game.i18n.localize(`TYPES.Item.${this.type}`),
         stats: itemChatStats(this, { localize: (key) => game.i18n.localize(key), localizeKey }),
         keywords: itemChatKeywords(this, { localizeKey }),

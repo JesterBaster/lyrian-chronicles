@@ -1,3 +1,4 @@
+import { attackOutcome, postResultCard } from "./rules/result-card.mjs";
 import { hasStrayHouseAbilities, missingBreakthroughAbilities } from "./rules/breakthrough-effects.mjs";
 import { LYRIAN } from "./config.mjs";
 import { LyrianCharacter, LyrianNPC } from "./data/actor.mjs";
@@ -263,6 +264,7 @@ async function preloadTemplates() {
     "chat/craft-card",
     "chat/healing-card",
     "chat/item-card",
+    "chat/result-card",
     "chat/trade-card",
     "apps/trade-offer",
     "apps/trade-review"
@@ -375,14 +377,14 @@ async function applyHealingFromCard(healing, messageId) {
       ui.notifications.warn(game.i18n.format("LYRIAN.Warn.HealingResolved", { name: actor.name }));
       continue;
     }
-    await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor }),
-      content: `<p>${game.i18n.format("LYRIAN.Msg.HealingApplied", {
-        name: actor.name,
-        amount
-      })}</p>`
-    });
+    await postResultCard({ actor, outcome: "healed", source: healing.itemName ?? "", amount });
   }
+}
+
+/** "Longsword · Heavy Attack", for the card that answers it. */
+function attackLabel(attack) {
+  const type = LYRIAN.attackTypes[attack.attackType]?.label;
+  return [attack.itemName, type ? game.i18n.localize(type) : ""].filter(Boolean).join(" · ");
 }
 
 /**
@@ -492,12 +494,8 @@ async function onChatAction(event, message) {
       }));
 
       if (!outcome.hits) {
-        await ChatMessage.create({
-          speaker: ChatMessage.getSpeaker({ actor }),
-          content: `<p>${game.i18n.format(
-            outcome.reason === "dodged" ? "LYRIAN.Msg.AttackDodged" : "LYRIAN.Msg.AttackMissed",
-            { name: actor.name }
-          )}</p>`
+        await postResultCard({
+          actor, outcome: attackOutcome({ ...outcome, defence }), source: attackLabel(attack), rpCost: outcome.rpCost
         });
         return { resolved: true };
       }
@@ -551,14 +549,14 @@ async function onChatAction(event, message) {
       // blocker took. It was evaluated and thrown away: the table never saw the
       // dice, and a 3D dice module had nothing to animate because the message
       // carried no roll. Attaching it fixes both.
-      await ChatMessage.create({
-        speaker: ChatMessage.getSpeaker({ actor }),
-        content: `<p>${game.i18n.format("LYRIAN.Msg.DamageApplied", {
-          name: actor.name,
-          amount: result.applied,
-          guard: result.guardUsed,
-          defence: game.i18n.localize(LYRIAN.defenceReactions[defence])
-        })}</p>`,
+      await postResultCard({
+        actor,
+        outcome: attackOutcome({ ...outcome, defence }),
+        source: attackLabel(attack),
+        amount: result.applied,
+        guard: result.guardUsed,
+        rpCost: outcome.rpCost,
+        critBlocked: Boolean(blockRoll),
         rolls: blockRoll ? [blockRoll] : []
       });
       return { resolved: true };

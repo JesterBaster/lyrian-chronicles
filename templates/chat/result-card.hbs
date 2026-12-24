@@ -1,0 +1,23 @@
+<div class="lyrian-card lyr-result-card {{tone}}">
+  <header class="lyrian-card__head">
+    {{#if img}}<img src="{{img}}" alt="" />{{/if}}
+    <div>
+      <h3>{{name}}</h3>
+      {{#if source}}<span class="lyrian-card__sub">{{source}}</span>{{/if}}
+    </div>
+    <span class="lyr-result-card__outcome"><i class="{{icon}}" aria-hidden="true"></i> {{localize label}}</span>
+  </header>
+  {{#if hasAmount}}
+    <div class="lyr-result-card__amount">
+      <strong>{{amount}}</strong> <span>{{localize amountLabel}}</span>
+    </div>
+  {{/if}}
+  {{#if (or guard rpCost)}}
+    <ul class="lyrian-card__stats">
+      {{#if guard}}<li><span>{{localize "LYRIAN.Result.GuardStopped"}}</span> <strong>{{guard}}</strong></li>{{/if}}
+      {{#if rpCost}}<li><span>{{localize "LYRIAN.Result.Reaction"}}</span> <strong>{{localize "LYRIAN.Result.RpCost" rp=rpCost}}</strong></li>{{/if}}
+    </ul>
+  {{/if}}
+  {{#if critBlocked}}<p class="lyrian-card__hint">{{localize "LYRIAN.Result.CritBlocked"}}</p>{{/if}}
+  {{#if note}}<p class="lyrian-card__line">{{note}}</p>{{/if}}
+</div>

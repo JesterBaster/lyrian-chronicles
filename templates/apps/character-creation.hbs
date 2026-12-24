@@ -458,6 +458,7 @@
                   aria-label="{{localize "LYRIAN.Creation.RaiseSkill" skill=entry.name}}" {{#unless entry.canRaise}}disabled{{/unless}}>+</button>
         </div>
       {{/each}}
+      {{#unless canAddExpertise}}<p class="lyr-note">{{localize "LYRIAN.Creation.ExpertiseNoPoints"}}</p>{{/unless}}
       <div class="lyr-expertise-add">
         <select id="lyr-cc-expertise-skill" name="newExpertise.skill" aria-label="{{localize "LYRIAN.Breakthrough.ChooseSkill"}}">
           <option value="">{{localize "LYRIAN.Breakthrough.ChooseSkill"}}</option>
@@ -465,7 +466,7 @@
         </select>
         <input type="text" id="lyr-cc-expertise-name" name="newExpertise.name" value="{{state.newExpertise.name}}"
                placeholder="{{localize "LYRIAN.Creation.ExpertiseName"}}" aria-label="{{localize "LYRIAN.Creation.ExpertiseName"}}" />
-        <button type="button" class="lyr-row__btn" data-action="addExpertise" {{#unless canAddExpertise}}disabled{{/unless}}>{{localize "LYRIAN.Creation.Add"}}</button>
+        <button type="button" class="lyr-row__btn" data-action="addExpertise">{{localize "LYRIAN.Creation.Add"}}</button>
       </div>
 
       {{#each raceSkillPools as |pool|}}

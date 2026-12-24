@@ -1,4 +1,5 @@
-<div class="lyrian-card">
+<div class="lyrian-card {{#if used}}is-used{{else}}is-shown{{/if}}">
+  <p class="lyrian-card__use"><i class="fa-solid {{#if used}}fa-bolt{{else}}fa-eye{{/if}}" aria-hidden="true"></i> {{useLabel}}{{#if spentLabel}} <strong>{{spentLabel}}</strong>{{/if}}</p>
   <header class="lyrian-card__head">
     <img src="{{item.img}}" alt="" />
     <div>
