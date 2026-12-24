@@ -813,7 +813,7 @@
   --lyr-hp: #d94a5a; --lyr-ink: #e6e3dc; --lyr-ink-dim: #8b93a5;
   /* Chat cards render outside .application.lyrian, so anything they use has
      to be redeclared here rather than inherited from the sheet palette. */
-  --lyr-guard: #5fbf7a; --lyr-radius: 4px;
+  --lyr-guard: #5fbf7a; --lyr-radius: 4px; --lyr-tone: #d94a5a;
   --lyr-font-display: "Cinzel", "Modesto Condensed", "Palatino Linotype", Georgia, serif;
 
   background: linear-gradient(160deg, var(--lyr-plate), var(--lyr-void));
@@ -858,6 +858,25 @@
 .lyrian-card__stats span { color: var(--lyr-ink-dim); font-variant: small-caps; letter-spacing: 0.06em; }
 .lyrian-card__stats strong { color: var(--lyr-gold-bright); font-weight: 600; }
 .lyrian-card__text { font-size: 0.8rem; margin-top: 0.4rem; }
+
+/* Used, or only shown: said in words and told apart at a glance. */
+.lyrian-card__use { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; margin: -0.55rem -0.55rem 0.5rem; padding: 0.3rem 0.55rem; font-size: 0.74rem; border-bottom: 1px solid var(--lyr-rule); }
+.lyrian-card.is-used .lyrian-card__use { background: var(--lyr-gold); color: var(--lyr-void); font-weight: 600; }
+.lyrian-card.is-used .lyrian-card__use strong { margin-left: auto; }
+.lyrian-card.is-shown { border-style: dashed; border-left-width: 1px; }
+.lyrian-card.is-shown .lyrian-card__use { color: var(--lyr-ink-dim); border-bottom-style: dashed; }
+
+/* What an attack or a heal did. */
+.lyrian-card.lyr-result-card { --lyr-tone: var(--lyr-hp); border-left-color: var(--lyr-tone); }
+.lyrian-card.lyr-result-card.is-safe { --lyr-tone: var(--lyr-guard); }
+.lyrian-card.lyr-result-card.is-blocked { --lyr-tone: #5b9bd9; }
+.lyrian-card.lyr-result-card.is-missed { --lyr-tone: var(--lyr-ink-dim); }
+.lyr-result-card .lyrian-card__head > div { flex: 1 1 auto; min-width: 0; }
+.lyr-result-card .lyrian-card__head h3 { overflow-wrap: anywhere; }
+.lyr-result-card__outcome { flex: 0 0 auto; padding: 0.15rem 0.5rem; font-size: 0.74rem; font-weight: 600; color: var(--lyr-tone); border: 1px solid currentColor; border-radius: 999px; }
+.lyr-result-card__amount { display: flex; align-items: baseline; justify-content: center; gap: 0.4rem; margin-top: 0.45rem; padding: 0.25rem; background: var(--lyr-void); border: 1px solid var(--lyr-rule); border-radius: var(--lyr-radius); }
+.lyr-result-card__amount strong { font-family: "IBM Plex Mono", "Courier New", monospace; font-size: 1.7rem; line-height: 1.2; color: var(--lyr-tone); }
+.lyr-result-card__amount span { font-size: 0.74rem; color: var(--lyr-ink-dim); }
 
 .lyrian-banner { text-align: center; font-family: "Cinzel", "Modesto Condensed", Georgia, serif; font-variant: small-caps; letter-spacing: 0.16em; color: #c9a227; }
 

@@ -298,6 +298,11 @@ function savedPicks(actor) {
   }
 }
 
+/** What a stat's list offers: its own value and those no other stat has. */
+function freeStatValues(array, used, own) {
+  return [...new Set([...(own ? [own] : []), ...unusedArrayValues(array, used)])].sort((a, b) => b - a);
+}
+
 /** Two ranks a point, up to the expertise cap of 15. */
 const MAX_EXPERTISE_POINTS = Math.floor(LYRIAN.skillCaps.base / 2);
 
@@ -854,8 +859,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         label: game.i18n.localize(label),
         hint: `LYRIAN.Creation.StatHint.${key}`,
         assigned: s.mainAssign[key] ?? null,
-        // Every value, once: picking one another stat holds swaps the two.
-        options: [...new Set(LYRIAN.mainStatArray)]
+        options: freeStatValues(LYRIAN.mainStatArray, usedMain, s.mainAssign[key])
       })),
 
       subStats: Object.entries(LYRIAN.subStats).map(([key, label]) => ({
@@ -863,7 +867,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         label: game.i18n.localize(label),
         hint: `LYRIAN.Creation.StatHint.${key}`,
         assigned: s.subAssign[key] ?? null,
-        options: [...LYRIAN.subStatArray]
+        options: freeStatValues(LYRIAN.subStatArray, usedSub, s.subAssign[key])
       })),
 
       statsComplete,
@@ -990,6 +994,11 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
   /** @override Restore once the replacement content is actually in the DOM. */
   _onRender(context, options) {
     this.#onRenderSearch(context, options);
+    this.element.querySelector('[name="newExpertise.name"]')?.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      LyrianCharacterCreation.#onAddExpertise.call(this);
+    });
     restoreScroll(this.element, this.#scrollOffsets);
     // Then pin the pressed row in place, since the content above it may have
     // grown or shrunk; the restored offset stays as the fallback.
@@ -1336,6 +1345,9 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
   /** Handle all dropdown and radio changes through ApplicationV2's native form pipeline. */
   static async #onChangeForm(event) {
     if (!applyCreationInput(this.creationState, event.target)) return;
+    // Leaving the name box to press Add is a change too. Drawing the window
+    // again there took the button away under the mouse, and the click with it.
+    if (String(event.target.name ?? "").startsWith("newExpertise.")) return;
     await this.render();
   }
 
@@ -1393,6 +1405,11 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
   /** Put a point into an expertise: "adds 2 points instead of 1". */
   static async #onAddExpertise() {
     const s = this.creationState;
+    // Straight from the boxes: pressing Enter in one never counts as a change.
+    for (const field of ["skill", "name"]) {
+      const box = this.element?.querySelector?.(`[name="newExpertise.${field}"]`);
+      if (box) s.newExpertise[field] = box.value;
+    }
     const skill = s.newExpertise.skill;
     const name = String(s.newExpertise.name ?? "").trim();
     if (!LYRIAN.skills[skill] || !name) {

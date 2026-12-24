@@ -149,3 +149,9 @@ export function refundUpdates(record, actorSystem = {}, { resetsAllowances = tru
 export function refundSummary(restored = {}, labels = { ap: "AP", rp: "RP", mana: "Mana" }) {
   return POOLS.filter((key) => restored[key]).map((key) => `${restored[key]} ${labels[key]}`).join(", ");
 }
+
+/** "2 AP, 1 Mana" — what a use took, for the card that announces it. */
+export function spentSummary(spent, labels = { ap: "AP", rp: "RP", mana: "Mana" }) {
+  return POOLS.map((key) => [key, (Number(spent?.[key]?.value) || 0) + (Number(spent?.[key]?.temp) || 0)])
+    .filter(([, amount]) => amount > 0).map(([key, amount]) => `${amount} ${labels[key]}`).join(", ");
+}

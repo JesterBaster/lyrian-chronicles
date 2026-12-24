@@ -1,3 +1,4 @@
+import { postResultCard } from "../rules/result-card.mjs";
 import { houseAbilityIds, houseStartingClass, startingClasses } from "../rules/race-traits.mjs";
 import { dualWieldApSaved } from "../rules/dual-wield.mjs";
 import { abilitiesLostToBreakthroughs, breakthroughAbilityGrants, mixedHouse } from "../rules/breakthrough-effects.mjs";
@@ -1742,11 +1743,10 @@ export class LyrianActor extends Actor {
       await this.toggleStatusEffect("mortalWound", { active: true });
     }
 
-    await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      content: `<p><strong>${this.name}</strong> ${game.i18n.localize(
-        mortal ? "LYRIAN.Msg.MortallyWounded" : "LYRIAN.Msg.Downed"
-      )}</p>`
+    await postResultCard({
+      actor: this,
+      outcome: mortal ? "mortal" : "downed",
+      note: mortal ? game.i18n.localize("LYRIAN.Result.MortalNote") : ""
     });
   }
 
@@ -1962,12 +1962,13 @@ export class LyrianActor extends Actor {
       costText = String(entry?.system?.activationCost ?? "");
     }
     const cost = parseActivationCost(costText);
+    let paid = null;
     if (cost.ap || cost.mana) {
-      const paid = await this.spendResources({ ap: cost.ap, mana: cost.mana });
+      paid = await this.spendResources({ ap: cost.ap, mana: cost.mana });
       if (!paid) return null;
     }
 
-    await item.postToChat();
+    await item.postToChat({ used: true, spent: paid });
     if (quantity > 1) await item.update({ "system.quantity": quantity - 1 });
     else await item.delete();
     return { item, cost, remaining: quantity - 1 };
