@@ -515,6 +515,7 @@ export class LyrianActor extends Actor {
     let chosen = null;
 
     if (Number.isInteger(options.expertiseIndex)) chosen = list[options.expertiseIndex];
+    else if (Number.isInteger(options.freeIndex)) chosen = skill.free?.[options.freeIndex];
     else if (options.useBest) chosen = skill.bestExpertise;
 
     if (!chosen) return { bonus: skill.total, suffix: "" };

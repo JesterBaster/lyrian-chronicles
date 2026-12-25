@@ -1,5 +1,7 @@
+import { masteredElements } from "./elements.mjs";
 import { LYRIAN } from "../config.mjs";
-import { collectActorProficiencies } from "./proficiencies.mjs";
+import { ELEMENTAL_MASTERIES } from "./breakthrough-effects.mjs";
+import { collectActorProficiencies, coversProficiency, isWeaponKind, proficienciesNamedIn } from "./proficiencies.mjs";
 
 export const REQUIREMENT_STATUS = Object.freeze({
   PASS: "pass",
@@ -31,6 +33,8 @@ export function normalizeRequirement(value = "") {
     .replace(/&#39;|&apos;/gi, "'")
     // The rulebook's Racial Flight spells the Willo Wisp as one word.
     .replace(/\bWillowisp\b/gi, "Willo Wisp")
+    // Sword Saint asks for the Iai Style class by another spelling.
+    .replace(/\bIaido style\b/gi, "Iai Style")
     .replace(/\s+/g, " ")
     .replace(/\.\s*\./g, ".")
     .trim();
@@ -87,6 +91,66 @@ function addCheck(checks, id, labelKey, labelData, passed) {
     labelData,
     status: passed ? REQUIREMENT_STATUS.PASS : REQUIREMENT_STATUS.FAIL
   });
+}
+
+/** "Proficient with shields and medium or heavy armor", clause by clause. */
+function proficiencyRequirement(text, context, checks) {
+  const owned = context.actor.proficiencies.map((entry) => entry?.name ?? entry);
+  const check = (wanted, passed) => addCheck(checks,
+    `proficiency:${wanted.map((name) => key(name)).join("|")}`, "LYRIAN.Requirement.Check.ProficientWith",
+    { names: wanted.join(" / ") }, passed);
+  for (const sentence of text.split(/[.;]/)) {
+    const start = sentence.search(/\bproficien(?:t|cy)\b/i);
+    if (start < 0) continue;
+    const clause = sentence.slice(start);
+    // "in at least 1 melee weapon", "in any two-handed melee weapon"
+    const any = clause.match(/\b(?:in|with)\s+(?:at least\s+)?(?:1|one|any|a)\s+(two[- ]handed\s+)?(?:(melee|ranged)\s+)?weapon\b/i);
+    if (any) {
+      const kind = { twoHanded: Boolean(any[1]), melee: /melee/i.test(any[2] ?? ""), ranged: /ranged/i.test(any[2] ?? "") };
+      check([any[0].replace(/^(?:in|with)\s+/i, "")], owned.some((name) => isWeaponKind(name, kind)));
+      continue;
+    }
+    // "one of A, B or C" is one choice; otherwise "and" joins separate needs.
+    const parts = /\b(?:one|any) of\b/i.test(clause) ? [clause] : clause.split(/\band\b(?!\s+(?:light|medium|heavy)\b)/i);
+    for (const part of parts) {
+      const wanted = proficienciesNamedIn(part);
+      if (!wanted.length) continue;
+      const either = /\bor\b|\b(?:one|any) of\b/i.test(part);
+      const has = (name) => coversProficiency(owned, name);
+      if (either) check(wanted, wanted.some(has));
+      else for (const name of wanted) check([name], has(name));
+    }
+  }
+}
+
+/**
+ * "5 skill points in the history skill", or a route past a class or race:
+ * "or 10 points in Art (Flute) expertise".
+ */
+function skillRequirement(text, skills, checks, manual) {
+  for (const sentence of text.split(".")) {
+    const match = sentence.match(/(\d+)\s+(?:skill )?points? in (?:the |an )?([a-z]+)\b/i);
+    const skillKey = match && Object.keys(LYRIAN.skills).find((entry) => entry.toLowerCase() === match[2].toLowerCase());
+    if (!skillKey) continue;
+    const minimum = Number(match[1]);
+    const skill = skills[skillKey] ?? {};
+    const named = [...sentence.matchAll(/\(([^)]+)\)/g)].map(([, name]) => key(name));
+    const ranked = (skill.expertises ?? []).filter((entry) => Number(entry.rank) >= minimum);
+    const met = named.length ? ranked.some((entry) => named.some((name) => key(entry.name).includes(name)))
+      : (Number(skill.points) || 0) >= minimum;
+    const alternative = /\balternatively\b|\bor\s+(?:at least\s+)?\d+\s+(?:skill )?points?\b/i.test(sentence);
+    const orRace = /\bor be an?\b/i.test(sentence);
+    if (!alternative && !orRace) {
+      addCheck(checks, `skill:${skillKey}:${minimum}`, "LYRIAN.Requirement.Check.SkillPoints",
+        { minimum, skill: game.i18n.localize(LYRIAN.skills[skillKey].label) }, met);
+      continue;
+    }
+    const route = checks.find((check) => check.id.startsWith(orRace ? "race" : "class:named:"));
+    if (!route) continue;
+    const instrument = !met && ranked.length > 0 && /\bof an instrument\b/i.test(sentence);
+    if (met || instrument) route.status = REQUIREMENT_STATUS.PASS;
+    if (instrument) manual.push("The expertise must be for an instrument");
+  }
 }
 
 /**
@@ -280,19 +344,46 @@ export function evaluateRequirement(requirement, context = {}) {
       Boolean(context.atCharacterCreation));
   }
 
-  const proficiencyNames = names(context.actor?.proficiencies);
-  if (/\bproficien(?:t|cy)\b/i.test(text)) {
-    const proficiencyCatalog = names(context.catalog?.proficiencies);
-    const requested = mentioned(proficiencyCatalog, text);
-    if (requested.length) {
-      recognized = true;
-      const passed = /\b(?:one of|at least one|any)\b/i.test(text)
-        ? requested.some((candidate) => ownedByName(proficiencyNames, candidate))
-        : requested.every((candidate) => ownedByName(proficiencyNames, candidate));
-      addCheck(checks, `proficiency:${requested.map((entry) => entry.key).join("|")}`,
-        "LYRIAN.Requirement.Check.ProficientWith",
-        { names: requested.map((entry) => entry.name).join(" / ") }, passed);
+  // "Any class mastered or Fire mastery", "Mage mastered or Wind mastered":
+  // the element stands in for the class.
+  const elements = context.actor?.elements;
+  const elementRoute = text.match(new RegExp(
+    `\\bor\\s+(?:have\\s+)?(?:the\\s+)?(${Object.keys(ELEMENTAL_MASTERIES).join("|")}|ice)\\b(?:\\s+element)?\\s+master(?:ed|y)\\b`, "i"));
+  if (elements && elementRoute) {
+    const wanted = elementRoute[1].toLowerCase() === "ice" ? "frost" : elementRoute[1].toLowerCase();
+    const route = checks.find((check) => /^class:(?:any-mastered|named:)/.test(check.id));
+    if (route) {
+      route.labelKey = "LYRIAN.Requirement.Check.ClassOrElement";
+      route.labelData = {
+        class: route.labelData.classes ?? game.i18n.localize("LYRIAN.Requirement.AnyClass"),
+        element: ELEMENTAL_MASTERIES[wanted].name
+      };
+      if (elements.includes(wanted)) route.status = REQUIREMENT_STATUS.PASS;
+      else if (route.status !== REQUIREMENT_STATUS.PASS && context.actor.openElements?.includes(wanted)) {
+        route.status = REQUIREMENT_STATUS.PASS;
+        manual.push(`The element picked must be ${ELEMENTAL_MASTERIES[wanted].name}`);
+      }
     }
+  }
+  if (elements && /\bone element mastered\b/i.test(text)) {
+    recognized = true;
+    addCheck(checks, "element:any", "LYRIAN.Requirement.Check.AnyElement", {}, elements.length > 0);
+  }
+
+  const spells = context.actor?.spells;
+  if (Number.isFinite(spells) && /\bat least (?:1|one) spell\b/i.test(text)) {
+    recognized = true;
+    addCheck(checks, "spell:any", "LYRIAN.Requirement.Check.AnySpell", {}, spells > 0);
+    if (spells && /\bspell that deals damage\b/i.test(text)) manual.push("The spell must deal damage");
+  }
+
+  if (context.actor?.skills) skillRequirement(text, context.actor.skills, checks, manual);
+  if (checks.some((check) => check.id.startsWith("skill:"))) recognized = true;
+
+  if (context.actor?.proficiencies && /\bproficien(?:t|cy)\b/i.test(text)) {
+    const before = checks.length;
+    proficiencyRequirement(text, context, checks);
+    if (checks.length > before) recognized = true;
   }
 
   const equipped = names(context.actor?.equippedWeapons);
@@ -374,18 +465,6 @@ export async function actorRequirementContext(actor, options = {}) {
       breakthroughs,
       abilities,
       races,
-      proficiencies: [
-        ...Object.entries(LYRIAN.weaponGroups).flatMap(([group, definition]) => [
-          group, game.i18n.localize(definition.label)
-        ]),
-        ...Object.entries(LYRIAN.armorCategories).flatMap(([category, definition]) => [
-          category, game.i18n.localize(definition.label),
-          `${game.i18n.localize(definition.label)} armor`,
-          `${game.i18n.localize(definition.label)} armour`
-        ]),
-        ...proficiencies.groups.weapons.map((entry) => entry.name),
-        ...proficiencies.groups.armor.map((entry) => entry.name)
-      ],
       weapons: Object.entries(LYRIAN.weaponGroups).flatMap(([group, definition]) => [
         group, game.i18n.localize(definition.label)
       ])
@@ -400,12 +479,16 @@ export async function actorRequirementContext(actor, options = {}) {
       breakthroughs: actor.items.filter((item) => item.type === "breakthrough").map((item) => item.name),
       abilities: actor.items.filter((item) => ["ability", "monsterAbility"].includes(item.type)).map((item) => item.name),
       races: ownedRaces,
-      proficiencies: [
-        ...proficiencies.groups.weapons.map((entry) => entry.name),
-        ...proficiencies.groups.armor.map((entry) => entry.name),
-        // "Proficient with Light and Medium armor" leaves the word off Light.
-        ...proficiencies.groups.armor.map((entry) => entry.name.replace(/\s+armou?r$/i, ""))
-      ],
+      // Unarmed as this table's baseline is not a proficiency anyone earned.
+      proficiencies: [...proficiencies.groups.weapons, ...proficiencies.groups.armor]
+        .filter((entry) => !entry.granted || entry.sources.length).map((entry) => entry.name),
+      elements: actor.system.elements ?? [],
+      spells: actor.items.filter((item) => item.type === "ability" &&
+        /\bspell\b/i.test(Array.from(item.system.keywords ?? []).join(" "))).length,
+      skills: Object.fromEntries(Object.entries(actor.system.skills ?? {}).map(([name, skill]) => [name, {
+        points: (Number(skill.rank) || 0) + (Number(skill.points) || 0),
+        expertises: [...(skill.expertises ?? []), ...(skill.free ?? [])]
+      }])),
       spiritCore: actor.system.spiritCore,
       equippedWeapons: (equipment.weapons ?? []).flatMap((weapon) => [
         weapon.name,
@@ -422,6 +505,14 @@ export async function evaluateItemRequirements(actor, item, options = {}) {
   const requirement = item?.system?.requirements ?? item?.system?.requirement ?? "";
   const context = await actorRequirementContext(actor, options);
   context.subject = item?.type === "class" ? item.name : "";
+  if (item?.type === "class") {
+    // A class just dropped is on the sheet already, and can't be its own
+    // prerequisite, by level or by the element it teaches.
+    const others = actor.items.filter((owned) => owned.id !== item.id &&
+      !(owned.type === "class" && owned.system.stableId && owned.system.stableId === item.system.stableId));
+    context.actor.elements = masteredElements(others);
+    context.actor.classes = context.actor.classes.filter((owned) => owned.name !== item.name);
+  }
   return evaluateRequirement(requirement, context);
 }
 

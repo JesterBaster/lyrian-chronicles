@@ -211,7 +211,7 @@ test("reopening the wizard starts from the last choices and changes nothing by i
   }
 });
 
-test("a class taken off on a rerun goes, and its EXP comes back", async () => {
+test("a class taken off on a rerun goes, and its EXP with it", async () => {
   const actor = await finish(wizard());
   const run = wizard(actor);
   run.input("classPick", find("classes", "Fighter")._id, false);
@@ -219,7 +219,9 @@ test("a class taken off on a rerun goes, and its EXP comes back", async () => {
   await finish(run);
   assert.equal(owns(actor, "Fighter").length, 0);
   assert.equal(owns(actor, "Mage").length, 1);
-  assert.equal(actor.system.exp.available, 900);
+  // Only Mage is paid for, and what the starting 1000 has left is lost.
+  assert.equal(actor.system.exp.spent, 100);
+  assert.equal(actor.system.exp.available, 0);
   assert.equal(actor.system.interlude.points, 2);
 });
 
@@ -372,7 +374,8 @@ test("relics without a price can't be picked", async () => {
   const context = await run.app._prepareContext();
   const unpriced = context.equipment.filter((entry) => entry.noPrice);
   assert.deepEqual(unpriced.map((entry) => entry.name).sort(),
-    ["Armorsmithing Materials", "Ghostblade", "Polaris Pair", "Timeworn Katana"]);
+    ["Adjustable Lens Refractor Gun", "Aerial Staff (Custom Model)", "Armorsmithing Materials", "Ghostblade",
+      "Memory Bubble", "Polaris Pair", "Refractor Gun", "Timeworn Katana"]);
   assert.ok(unpriced.every((entry) => entry.locked));
   globalThis.ui.notifications.warn = () => {};
   await action(run.app, "toggleEquipment", { key: unpriced[0].key, cost: "0" });

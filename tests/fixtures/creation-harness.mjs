@@ -97,7 +97,7 @@ export async function harness() {
     races: content("races-01"), classes: content("classes-01", "classes-02"),
     breakthroughs: content("breakthroughs-01"), weapons: content("weapons-01"),
     "armor-shields": content("armor-shields-01"), consumables: content("consumables-01"),
-    "gear-kits": content("gear-kits-01"), "player-abilities": []
+    "gear-kits": content("gear-kits-01"), artifices: content("artifices-01"), "player-abilities": []
   };
   PACKS["player-abilities"] = content(...readdirSync(path.join(ROOT, "content"))
     .filter((file) => file.startsWith("player-abilities")).map((file) => file.replace(".json", "")));

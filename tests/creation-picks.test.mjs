@@ -276,9 +276,9 @@ test("passesFilters applies every active filter", () => {
   assert.equal(passesFilters("cat:weaponsmith", { category: "cat:weapons" }), false, "tags match whole");
 });
 
-test("EQUIPMENT_CATEGORIES lists the four equipment packs in order", () => {
+test("EQUIPMENT_CATEGORIES lists the five equipment packs in order", () => {
   assert.deepEqual(EQUIPMENT_CATEGORIES.map((category) => category.pack),
-    ["weapons", "armor-shields", "consumables", "gear-kits"]);
+    ["weapons", "armor-shields", "consumables", "gear-kits", "artifices"]);
   assert.ok(Object.isFrozen(EQUIPMENT_CATEGORIES));
   assert.ok(EQUIPMENT_CATEGORIES.every((category) => category.label.startsWith("LYRIAN.Creation.Category.")));
 });
@@ -746,9 +746,6 @@ test("class requirements are re-checked only when classes, breakthroughs or race
 test("a class with a route the checker cannot see is never locked", () => {
   const failedClass = { status: "fail", checks: [check("class:any-mastered", "fail")] };
   for (const text of [
-    "Any class mastered or Fire mastery.",
-    "Mage mastered or Wind mastered.",
-    "Any class mastered or have Lightning element mastered.",
     "<p>Idol mastered. Alternatively, have at least 5 skill points in Art (Singing).</p>",
     "Idol or Bard mastered or 10 points in Art (Flute) expertise and any class mastered."
   ]) {
@@ -775,22 +772,27 @@ test("clauses the checker skips are left to the GM even when the rest passes", (
   assert.equal(classRequirementState(passed, "Any class mastered.").manual, false);
 });
 
-test("shipped classes: element-mastery routes are open, Battlemaster waits for Fighter", async () => {
+test("shipped classes: an element opens its classes, Battlemaster waits for Fighter", async () => {
   const { evaluateRequirement } = await import("../module/rules/requirements.mjs");
   const read = (file) => JSON.parse(readFileSync(new URL(`../content/${file}`, import.meta.url), "utf8"));
   const classes = [...read("classes-01.json"), ...read("classes-02.json")];
   const catalog = { classes: classes.map((entry) => ({ name: entry.name, tier: entry.system.tier })) };
-  const state = (name, picks = []) => {
+  const state = (name, picks = [], elements = []) => {
     const entry = classes.find((candidate) => candidate.name.trim() === name);
     assert.ok(entry, name);
     return classRequirementState(
-      evaluateRequirement(entry.system.requirements, { atCharacterCreation: true, catalog, actor: { classes: picks } }),
+      evaluateRequirement(entry.system.requirements, { atCharacterCreation: true, catalog, actor: { classes: picks, elements } }),
       entry.system.requirements
     );
   };
-  for (const name of ["Pyromancer", "Windbringer", "Shadow Thief", "Electromancer", "Phosphomancer", "Bard"]) {
-    assert.equal(state(name).locked, false, name);
+  for (const [name, element] of Object.entries({
+    Pyromancer: "fire", Windbringer: "wind", "Shadow Thief": "dark", Electromancer: "lightning", Phosphomancer: "holy",
+    Cryomancer: "frost", Geomancer: "earth", Hydromancer: "water"
+  })) {
+    assert.equal(state(name).locked, true, name);
+    assert.equal(state(name, [], [element]).locked, false, name);
   }
+  assert.equal(state("Bard").locked, false);
   assert.equal(state("Battlemaster").locked, true);
   const fighter = [{ name: "Fighter", tier: 1, level: 8 }];
   assert.equal(state("Battlemaster", fighter).locked, false);
