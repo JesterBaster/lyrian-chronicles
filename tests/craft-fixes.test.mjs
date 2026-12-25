@@ -55,7 +55,7 @@ test("forged items get their schema defaults before Mods are checked", () => {
 });
 
 test("a craft must know its output before the first action spends anything", () => {
-  const start = ACTOR.indexOf("async _craftAction(projectIndex, actionKey)");
+  const start = ACTOR.indexOf("async _craftAction(projectIndex, actionKey, manual = {})");
   const body = ACTOR.slice(start, ACTOR.indexOf("\n  async _resolveCraft", start));
   const check = body.indexOf("LYRIAN.Warn.CraftNoOutput");
   assert.ok(check > 0, "no output check");

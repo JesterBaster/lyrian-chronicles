@@ -49,6 +49,26 @@ export function withoutGranted(items = [], granted = []) {
     !grantedIds.has(item.id) && !grantedIdentities.has(identity(item)));
 }
 
+/** "Fireball II" and "Fireball" are one ability with an upgrade. */
+export function abilityFamily(name = "") {
+  return String(name).trim().replace(/\s+(?:I{1,3}|IV|V|[2-5])$/, "").toLowerCase();
+}
+
+/**
+ * Whether an ability is spent for the round. "Upgraded abilities count as the
+ * same ability. For example casting Fireball 2 expends the usage of Fireball."
+ */
+export function usedThisRound(ability, items = []) {
+  if (ability.system?.usedThisRound) return true;
+  // A class's key ability often shares the name of an ability it teaches
+  // ("Jump"): that is the class's text, not another version of it.
+  const isKey = (item) => /^key-ability--/.test(item.system?.stableId ?? "");
+  if (isKey(ability)) return false;
+  const family = abilityFamily(ability.name);
+  return [...items].some((item) => item.id !== ability.id && !isKey(item) && ["ability", "monsterAbility"].includes(item.type) &&
+    item.system?.usedThisRound && abilityFamily(item.name) === family);
+}
+
 /**
  * True when adding this ability would duplicate one the actor already has.
  *

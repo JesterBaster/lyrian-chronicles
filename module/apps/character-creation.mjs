@@ -896,9 +896,9 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       ["Hp", 20 + toughness * 10 + fromClasses.hp],
       ["Mana", 6 + power + fromClasses.mana + fromBreakthroughs.mana],
       ["Rp", LYRIAN.actionEconomy.heroic.rp + agility],
-      ["Evasion", 7 + agility],
+      ["Evasion", 7 + agility + race.evasion],
       ["Potency", 11 + focus],
-      ["Guard", toughness],
+      ["Guard", toughness + race.guard],
       ["Initiative", agility + fromClasses.initiative + fromBreakthroughs.initiative],
       ["Speed", (race.speed || LYRIAN.baseSpeed) + fromBreakthroughs.speed]
     ].map(([key, value]) => ({
@@ -1274,11 +1274,34 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     return states;
   }
 
+  /** Whether a class on the sheet came from an earlier run of this wizard. */
+  #wizardMade(item) {
+    return Boolean(item.getFlag?.("lyrian-chronicles", "creationPick") ||
+      this.#restoredPicks?.classItemIds?.includes(item.id));
+  }
+
   /** Skill points a race, a breakthrough or a class gives, by skill, after this run. */
-  #grantedSkillPoints(context) {
-    const points = { ...breakthroughBonuses(this.actor.items).skills };
+  #grantedSkillPoints(context, previousPicks = {}) {
+    // Only what stays on the sheet: a class taken off takes its points along,
+    // and one picked at a lower level its later ones.
+    const left = new Map(context.selectedBreakthroughs.map((entry) => [entry.system.stableId, entry.quantity]));
+    const staying = itemList(this.actor.items).flatMap((item) => {
+      if (item.type === "breakthrough") {
+        if (!item.getFlag?.("lyrian-chronicles", "creationPick")) return [item];
+        const copies = left.get(item.system.stableId) ?? 0;
+        left.set(item.system.stableId, copies - 1);
+        return copies > 0 ? [item] : [];
+      }
+      if (item.type !== "class") return [];
+      const pick = context.classPicks.find((entry) => entry.system.stableId === item.system.stableId);
+      if (!pick) return this.#wizardMade(item) ? [] : [item];
+      const before = previousPicks.classPicks?.find((entry) => entry.id === pick.id)?.level ?? pick.level;
+      const since = Math.max(0, item.system.abilitiesUnlocked - before);
+      return [{ type: "class", system: { ...item.system, abilitiesUnlocked: normalizeClassLevel(pick.level + since) } }];
+    });
+    const points = { ...breakthroughBonuses(staying).skills };
     const add = (key, value) => { points[key] = (points[key] ?? 0) + (Number(value) || 0); };
-    for (const [key, value] of Object.entries(classPassiveBonuses(this.actor.items).skills)) add(key, value);
+    for (const [key, value] of Object.entries(classPassiveBonuses(staying).skills)) add(key, value);
     for (const pool of context.raceSkillPools) for (const skill of pool.skills) add(skill.key, skill.ranks);
     for (const [key, value] of Object.entries(raceChoiceSkills(context.pickedItems))) add(key, value);
     return points;
@@ -1815,7 +1838,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     // The saved figures: prepared ones include Active Effects.
     const raw = actor._source?.system ?? actor.system;
     const skillPlan = this.#skillPlan(raw, previousCreation, previousPicks);
-    const skillPoints = this.#grantedSkillPoints(context);
+    const skillPoints = this.#grantedSkillPoints(context, previousPicks);
     const violations = skillCapViolations({
       ...actor.system,
       skills: Object.fromEntries(Object.entries(actor.system.skills ?? {})
@@ -1845,17 +1868,34 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const itemExp = () => itemList(actor.items).reduce((total, item) => total +
       (item.type === "class" ? Number(item.system.expInvested) || 0
         : item.type === "breakthrough" ? Number(item.system.expCost) || 0 : 0), 0);
-    // Levels of the last run a GM took off since stay in the spent EXP, but
-    // the class is about to be paid for again.
-    const lostExp = (previousPicks.classPicks ?? []).reduce((total, { id, level }) => {
+    // What the last run bought and the sheet lost since stays in the spent
+    // EXP, but these picks replace it, so it isn't charged on top of them.
+    let classPaid = {};
+    try {
+      classPaid = JSON.parse(previousCreation.classPaid ?? "{}");
+    } catch {
+      // Not kept by an older version: the full price then.
+    }
+    const lostClasses = (previousPicks.classPicks ?? []).reduce((total, { id, level }) => {
       const entry = context.classes.find((candidate) => candidate.id === id);
+      if (!entry) return total;
       const owned = itemList(actor.items).find((item) =>
-        item.type === "class" && item.system.stableId === entry?.system.stableId);
-      if (!entry || !owned || owned.system.abilitiesUnlocked >= level) return total;
+        item.type === "class" && item.system.stableId === entry.system.stableId);
+      if (!owned) return total + (classPaid[entry.system.stableId] ?? creationClassCost(entry.system, level));
+      if (owned.system.abilitiesUnlocked >= level) return total;
       const refunded = (owned.getFlag?.("lyrian-chronicles", "creationRefunded") ?? [])
         .filter((step) => step > owned.system.abilitiesUnlocked && step <= level);
       return total + (level - owned.system.abilitiesUnlocked - refunded.length) * p.abilityCost;
     }, 0);
+    // An older version saved only what came out of the creation budget, and
+    // the oldest didn't mark which breakthroughs those were.
+    const marked = Number.isFinite(previousCreation.breakthroughPaid);
+    const lostBreakthroughs = Math.max(0, (marked ? previousCreation.breakthroughPaid
+      : Number(actor.system.exp?.outsideCore) || 0) - itemList(actor.items)
+      .filter((item) => item.type === "breakthrough" && (!marked ||
+        item.getFlag?.("lyrian-chronicles", "creationPick") || isHybridBreakthrough(item)))
+      .reduce((total, item) => total + (Number(item.system.expCost) || 0), 0));
+    const lostExp = lostClasses + lostBreakthroughs;
     const otherExp = previousCreation.applied
       ? Math.max(0, (Number(actor.system.exp?.spent) || 0) - itemExp() - lostExp) : 0;
 
@@ -1947,6 +1987,9 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       ...(ancestryDoc ? [{ system: ancestryDoc.system }] : [])
     ]).map(({ stableId, level }) => [stableId, level]));
     const keptClasses = new Set();
+    // Classes unlocked in play, now picked here: their Interlude Point is
+    // spent already.
+    let unlockedInPlay = 0;
     for (const [index, classDoc] of classDocs.entries()) {
       const pick = s.classPicks[index];
       const owned = itemList(actor.items).find((item) =>
@@ -1956,6 +1999,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       const since = !owned || !previousCreation.applied ? 0
         : Math.max(0, owned.system.abilitiesUnlocked - (before ?? pick.level));
       const free = racial.get(classDoc.system.stableId) ?? 0;
+      if (owned && !free && !this.#wizardMade(owned) && !owned.getFlag?.("lyrian-chronicles", "racialClass")) unlockedInPlay += 1;
       const view = context.classPicks.find((entry) => entry.id === pick.id);
       const flags = {
         creationPick: true, creationId: pick.id, creationFreeExp: view.freeExp, creationRefunded: view.refundedLevels,
@@ -1998,9 +2042,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const droppedClasses = [];
     for (const item of itemList(actor.items)) {
       if (item.type !== "class" || keptClasses.has(item.id)) continue;
-      const wizardMade = item.getFlag?.("lyrian-chronicles", "creationPick") ||
-        this.#restoredPicks?.classItemIds?.includes(item.id);
-      if (!wizardMade) continue;
+      if (!this.#wizardMade(item)) continue;
       const level = item.system.abilitiesUnlocked;
       const free = racial.get(item.system.stableId) ?? 0;
       const wasFree = Number(item.getFlag?.("lyrian-chronicles", "racialClass")) || 0;
@@ -2017,7 +2059,10 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         });
       } else if (wasFree && earlier === undefined && level > wasFree) {
         // No longer free, but taken further since: theirs to keep, and to pay for.
-        await item.update({ "system.freeExp": 0, "flags.lyrian-chronicles.racialClass": 0 });
+        await item.update({
+          "system.freeExp": 0, "flags.lyrian-chronicles.racialClass": 0,
+          "flags.lyrian-chronicles.creationPick": false, "flags.lyrian-chronicles.creationFreeExp": 0
+        });
       } else droppedClasses.push(item);
     }
 
@@ -2149,8 +2194,10 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       update["system.interlude.points"] = Math.max(0, p.startingInterludePoints - context.interludeSpent);
     } else if (Number.isFinite(previousCreation.interludeSpent)) {
       update["system.interlude.points"] = Math.max(0, (Number(actor.system.interlude?.points) || 0) +
-        previousCreation.interludeSpent - context.interludeSpent);
+        previousCreation.interludeSpent + unlockedInPlay - context.interludeSpent);
     }
+    update["flags.lyrian-chronicles.characterCreation.classPaid"] = JSON.stringify(
+      Object.fromEntries(context.classPicks.map((entry) => [entry.system.stableId, entry.cost])));
     update["flags.lyrian-chronicles.characterCreation.interludeSpent"] = context.interludeSpent;
     update["flags.lyrian-chronicles.characterCreation.picks"] = JSON.stringify(
       Object.fromEntries(SAVED_PICKS.map((key) => [key, s[key]])));
@@ -2232,6 +2279,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       "system.exp.spent": classExp + breakthroughExp + otherExp,
       "system.exp.outsideCore": fromBreakthroughBudget,
       "flags.lyrian-chronicles.characterCreation.unspentLost": !context.keepsUnspent,
+      "flags.lyrian-chronicles.characterCreation.breakthroughPaid": pickedFromBudget,
       "flags.lyrian-chronicles.characterCreation.expBase": expBase
     }, { diff: false });
     if (!expApplied) {

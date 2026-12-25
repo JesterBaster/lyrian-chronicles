@@ -43,6 +43,7 @@ export class LyrianCombat extends Combat {
       if (combatant.getFlag?.(SYSTEM_ID, "refreshedRound")) await combatant.unsetFlag(SYSTEM_ID, "refreshedRound");
     }
     const result = await super.startCombat();
+    await this.#noteJoined(Array.from(this.combatants, (combatant) => combatant.actor?.uuid));
     // Everyone refreshes AP and RP when the fight begins.
     for (const combatant of this.combatants) {
       await combatant.actor?.startEncounter?.();
@@ -73,11 +74,44 @@ export class LyrianCombat extends Combat {
     await combatant.actor.refreshTurn?.();
   }
 
-  /** @override */
-  async endCombat() {
+  /**
+   * @override
+   * The conclusion is announced once the fight is really over. Core's "End
+   * Combat" asks first, and announcing it beforehand told the table the fight
+   * had ended when the GM pressed No. Runs for whoever ended it.
+   */
+  _onDelete(options, userId) {
+    super._onDelete?.(options, userId);
+    if (userId !== game.user.id || !this.round) return;
+    this.#conclude().catch((error) => console.error("Lyrian Chronicles | Ending the encounter failed", error));
+  }
+
+  async #conclude() {
     await ChatMessage.create({
       content: `<p class="lyrian-banner">${game.i18n.localize("LYRIAN.Msg.EncounterConclusion")}</p>`
     });
-    return super.endCombat();
+    // "Once per round" lasts until your next turn, and there is none coming.
+    const actors = new Set(Array.from(this.combatants, (combatant) => combatant.actor).filter(Boolean));
+    for (const actor of actors) if (actor.isOwner) await actor.clearRoundLocks?.();
+  }
+
+  /** Somebody who joins a fight under way starts it like everyone else did. */
+  async welcome(combatant) {
+    const actor = combatant?.actor;
+    if (!this.round || !actor) return;
+    // Once a fight: a second token, or one taken out and put back, is no
+    // fresh start.
+    if ((this.getFlag?.(SYSTEM_ID, "joined") ?? []).includes(actor.uuid) || this.#joining.has(actor.uuid)) return;
+    this.#joining.add(actor.uuid);
+    await this.#noteJoined([actor.uuid]);
+    await actor.startEncounter?.();
+  }
+
+  #joining = new Set();
+
+  /** Remember who has started this fight. */
+  async #noteJoined(uuids) {
+    const joined = new Set([...this.getFlag?.(SYSTEM_ID, "joined") ?? [], ...this.#joining, ...uuids.filter(Boolean)]);
+    await this.setFlag?.(SYSTEM_ID, "joined", [...joined]);
   }
 }

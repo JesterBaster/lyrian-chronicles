@@ -115,6 +115,14 @@ export class LyrianTradeOffer extends HandlebarsApplicationMixin(ApplicationV2) 
     }));
   }
 
+  /**
+   * Redraw once the click that left a number box has landed. Drawing at once
+   * took the Send button away between the press and the release.
+   */
+  #renderSoon() {
+    setTimeout(() => { if (this.rendered) this.render(); }, 200);
+  }
+
   #hasContents() {
     return this.give.size > 0 || this.take.size > 0 || this.giveClim > 0 || this.takeClim > 0;
   }
@@ -169,7 +177,7 @@ export class LyrianTradeOffer extends HandlebarsApplicationMixin(ApplicationV2) 
         const value = Math.max(0, Math.trunc(Number(event.currentTarget.value) || 0));
         if (value > 0) selection.set(itemId, value);
         else selection.delete(itemId);
-        this.render();
+        this.#renderSoon();
       });
     }
     for (const input of this.element.querySelectorAll("[data-trade-clim]")) {
@@ -177,7 +185,7 @@ export class LyrianTradeOffer extends HandlebarsApplicationMixin(ApplicationV2) 
         const value = Math.max(0, Math.trunc(Number(event.currentTarget.value) || 0));
         if (event.currentTarget.dataset.tradeClim === "take") this.takeClim = value;
         else this.giveClim = value;
-        this.render();
+        this.#renderSoon();
       });
     }
     const note = this.element.querySelector("[data-trade-note]");

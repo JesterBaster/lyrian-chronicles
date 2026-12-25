@@ -209,7 +209,10 @@ export function classRequirementState(result = {}, text = "") {
     ? checks.filter((check) => check.status === "fail")
     : [];
   const isClass = (check) => String(check.id ?? "").startsWith("class:");
-  const blockers = otherRoute ? [] : failed.filter(isClass);
+  // "Idol or Bard mastered or 10 points in ... and any class mastered": the
+  // other route replaces the named class, not the last part.
+  const always = /\band any class mastered\b/i.test(requirement);
+  const blockers = otherRoute ? failed.filter((check) => always && check.id === "class:any-mastered") : failed.filter(isClass);
   const classChecks = checks.filter(isClass);
   return {
     locked: blockers.length > 0,

@@ -1,3 +1,4 @@
+import { byText } from "./action-transactions.mjs";
 /**
  * Who sees a trade offer, and who is allowed to settle it.
  *
@@ -63,5 +64,5 @@ export function canOfferFrom({ user, actor } = {}) {
 export function selectTradeAuthority(users = []) {
   return Array.from(users)
     .filter((user) => user?.active && user?.isGM)
-    .sort((a, b) => String(a.id).localeCompare(String(b.id)))[0] ?? null;
+    .sort((a, b) => byText(a.id, b.id))[0] ?? null;
 }

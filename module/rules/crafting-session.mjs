@@ -46,6 +46,12 @@ export const CRAFT_ACTIONS = Object.freeze({
     // "Double the current crafting points and end crafting."
     key: "standardFinish", dice: 2, rapid: false,
     doubles: true, ends: true
+  }),
+  // A class's own crafting ability ("Steady Craft II", "Temperature Shock",
+  // Transmuter points). There are dozens, each with its own text, so the
+  // player says what it costs and gives, and the card shows the table.
+  otherAbility: Object.freeze({
+    key: "otherAbility", dice: 1, rapid: true, manual: true
   })
 });
 
@@ -78,16 +84,25 @@ export function diceRemaining(session = {}) {
 }
 
 /**
+ * The dice an action costs. A typed-in one may be free, but not as the first:
+ * the materials are paid with the first die.
+ */
+function manualDice(session, action, dice) {
+  if (!action.manual || dice === undefined) return action.dice;
+  return Math.max((session.diceSpent ?? 0) > 0 ? 0 : 1, Math.trunc(Number(dice) || 0));
+}
+
+/**
  * Whether an action may be taken right now, and why not when it may not.
  *
  * Returned as a reason rather than a bare false so the sheet can say what is
  * wrong instead of presenting a button that quietly does nothing.
  */
-export function canUseCraftAction(session = {}, actionKey = "") {
+export function canUseCraftAction(session = {}, actionKey = "", { dice } = {}) {
   const action = CRAFT_ACTIONS[actionKey];
   if (!action) return { ok: false, reason: "unknown" };
   if (session.finished) return { ok: false, reason: "finished" };
-  if (diceRemaining(session) < action.dice) return { ok: false, reason: "dice" };
+  if (diceRemaining(session) < manualDice(session, action, dice)) return { ok: false, reason: "dice" };
   if (!action.rapid && (session.usedActions ?? []).includes(actionKey)) {
     return { ok: false, reason: "used" };
   }
@@ -102,7 +117,8 @@ export function canUseCraftAction(session = {}, actionKey = "") {
 /** Every action, with its availability — what the sheet renders. */
 export function craftActionOptions(session = {}) {
   return Object.values(CRAFT_ACTIONS).map((action) => {
-    const check = canUseCraftAction(session, action.key);
+    // What a typed-in ability costs is asked first; it may be nothing.
+    const check = canUseCraftAction(session, action.key, action.manual ? { dice: 0 } : {});
     return { ...action, available: check.ok, reason: check.reason };
   });
 }
@@ -116,8 +132,8 @@ export function craftActionOptions(session = {}) {
  *
  * @returns {{session: object, added: number, doubled: boolean}}
  */
-export function applyCraftAction(session, actionKey, { dieTotal = 0, skillBonus = 0 } = {}) {
-  const check = canUseCraftAction(session, actionKey);
+export function applyCraftAction(session, actionKey, { dieTotal = 0, skillBonus = 0, dice, points = 0 } = {}) {
+  const check = canUseCraftAction(session, actionKey, { dice });
   if (!check.ok) return { session, added: 0, doubled: false, refused: check.reason };
 
   const action = CRAFT_ACTIONS[actionKey];
@@ -125,8 +141,14 @@ export function applyCraftAction(session, actionKey, { dieTotal = 0, skillBonus 
     ...session,
     usedActions: [...(session.usedActions ?? []), actionKey],
     installedMods: [...(session.installedMods ?? [])],
-    diceSpent: (session.diceSpent ?? 0) + action.dice
+    diceSpent: (session.diceSpent ?? 0) + manualDice(session, action, dice)
   };
+
+  if (action.manual) {
+    const before = next.points ?? 0;
+    next.points = Math.max(0, before + Math.trunc(Number(points) || 0));
+    return { session: next, added: next.points - before, doubled: false };
+  }
 
   if (action.doubles) {
     const before = next.points ?? 0;

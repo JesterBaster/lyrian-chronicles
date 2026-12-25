@@ -101,6 +101,28 @@ export function planCraftMaterials({ materials = [], items = [], consume = true 
   return { ok: shortages.length === 0, shortages, updates, spent };
 }
 
+/** How many an alchemy craft makes. */
+export const ALCHEMY_BATCH = 3;
+
+/** Whether item data is an Elixir, Potion, Flask, Poison or Salve. */
+export function isAlchemyOutput(data) {
+  const official = data?.flags?.["lyrian-chronicles"]?.officialEquipment ?? data?.system ?? {};
+  return data?.type !== "weapon" && data?.type !== "armor" && official.category === "Alchemy";
+}
+
+/** The craft skill an output is made with, or "" when the entry doesn't say. */
+export function craftSkillFor(item) {
+  const system = item?.system ?? {};
+  const official = item?.getFlag?.("lyrian-chronicles", "officialEquipment")
+    ?? item?.flags?.["lyrian-chronicles"]?.officialEquipment ?? system;
+  if (official.category === "Alchemy") return "alchemist";
+  if (official.category === "Artifice" && !/fuel/i.test(official.subType ?? "")) return "artificer";
+  return {
+    Alchemy: "alchemist", Armorsmithing: "armorsmith", Artificing: "artificer",
+    Blacksmithing: "blacksmith", Carpentry: "carpenter"
+  }[system.craftingType] ?? (item?.type === "armor" ? "armorsmith" : "");
+}
+
 /**
  * Decide what a successful attempt should create.
  *
@@ -116,6 +138,15 @@ export function resolveCraftOutput({ project = {}, base = null, fallbackName = "
   if (base?.toObject) {
     const data = base.toObject();
     delete data._id;
+    // One like it, not the stack it came from, nor worn, in a rig or on a
+    // shelf because that one was. A compendium entry has none of this.
+    if (data.type !== "equipment" && data.system) {
+      if ("quantity" in data.system) data.system.quantity = 1;
+      if ("equipped" in data.system) data.system.equipped = false;
+      if ("inCarrier" in data.system) data.system.inCarrier = 0;
+      if ("stored" in data.system) data.system.stored = false;
+      for (const key of ["shopPrice", "shopHidden", "installedMod"]) delete data.flags?.["lyrian-chronicles"]?.[key];
+    }
     if (customName) data.name = customName;
     return { ok: true, data, custom: Boolean(customName), fromBase: true };
   }

@@ -83,7 +83,7 @@ test("every class's level 3 line can be spent", () => {
   assert.ok(!level3("Hydromancer")[0].includes("skills.stealth"));
   assert.ok(level3("Grandmaster")[0].includes("skills.deception"));
   assert.deepEqual(level3("Forager")[0], ["gathering.foraging"]);
-  assert.deepEqual(level3("Culinarian")[0], ["artisan.culinarian"]);
+  assert.deepEqual(level3("Culinarian")[0], ["artisan.culinarian", "expertise"]);
 });
 
 test("a Transmuter picks one discipline for the points", () => {

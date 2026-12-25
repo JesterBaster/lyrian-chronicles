@@ -51,7 +51,9 @@ test("a rig takes potions, elixirs and flasks, a cartridge pack takes shells, an
   assert.equal(kind("consumables", "Bear Elixir"), "alchemy");
   assert.equal(kind("consumables", "Ice Flask"), "alchemy");
   assert.equal(kind("consumables", "Isona Poison"), "", "the rig's text doesn't list poisons");
-  assert.equal(kind("gear-kits", "Torch"), "");
+  assert.equal(kind("gear-kits", "Torch"), "adventuring");
+  assert.equal(kind("gear-kits", "Medical Kit"), "", "the Adventurer's Kit doesn't hold kits");
+  assert.equal(kind("gear-kits", "Backpack"), "");
   assert.equal(kind("gear-kits", "Alchemy Rig"), "");
   const shell = { ...gear("gear-kits", "Torch"), name: "Medium Shell", flags: {} };
   Object.assign(shell.system, { burden: 2, quantity: 12, inCarrier: 12, countsAsBurden: true });

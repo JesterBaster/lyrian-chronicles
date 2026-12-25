@@ -233,10 +233,11 @@
 
 {{#if (eq type "monsterAbility")}}
   <div class="lyr-field-grid">
-    <label>{{localize "LYRIAN.UI.Kind"}}
-      <select name="system.kind">
-        <option value="passive" {{#if (eq system.kind "passive")}}selected{{/if}}>{{localize "LYRIAN.Timing.Passive"}}</option>
-        <option value="active-action" {{#if (eq system.kind "active-action")}}selected{{/if}}>{{localize "LYRIAN.Timing.Action"}}</option>
+    <label>{{localize "LYRIAN.UI.Timing"}}
+      <select name="system.timing">
+        {{#each config.abilityTiming as |label key|}}
+          <option value="{{key}}" {{#if (eq ../system.timing key)}}selected{{/if}}>{{localize label}}</option>
+        {{/each}}
       </select>
     </label>
     <label>{{localize "LYRIAN.UI.APCost"}} <input type="number" name="system.apCost" value="{{system.apCost}}" /></label>

@@ -1400,5 +1400,16 @@
   "LYRIAN.Class.FillPoints": "Put all {count} points in…",
   "LYRIAN.UI.ElementsMastered": "Elements mastered",
   "LYRIAN.Skill.FreeExpertise": "+{rank} from {source}",
-  "LYRIAN.Crafting.TransmuterPoints": "Transmuter +{points}"
+  "LYRIAN.Crafting.TransmuterPoints": "Transmuter +{points}",
+  "LYRIAN.Result.TempHp": "Taken by temporary HP",
+  "LYRIAN.Warn.BadFormula": "{name} can't be used: \"{formula}\" is not a formula Foundry can roll. Correct it on the ability.",
+  "LYRIAN.Craft.Action.otherAbility": "Other ability…",
+  "LYRIAN.Craft.OtherHint": "For a crafting ability of your class. Type what its text says it costs and gives; the chat shows it to the table.",
+  "LYRIAN.Craft.OtherName": "Ability",
+  "LYRIAN.Craft.OtherDice": "Crafting Dice it costs",
+  "LYRIAN.Craft.OtherPoints": "Points it gives",
+  "LYRIAN.Craft.OtherTransmuter": "Add your {points} Transmuter points",
+  "LYRIAN.Shop.WithMods": "Mods fitted: {count}",
+  "LYRIAN.Race.StartingClassGone": "Classes that came with your former race or house were taken off: {classes}",
+  "LYRIAN.Warn.PickOverCap": "{skill} can't hold more than {cap} skill points. Put these somewhere else."
 }

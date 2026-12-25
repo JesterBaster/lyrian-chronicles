@@ -22,6 +22,8 @@ const RACIAL_TRAITS = Object.freeze({
   "ability--fast-runner": { speed: 25 },
   // "Your Toughness is reduced by 2 and your Agility is increased by 2."
   "ability--tiny-pixie": { main: { toughness: -2, agility: 2 } },
+  // Nio: "+1 guard and +4 block, but also -2 evasion and dodge."
+  "ability--stoneskin": { guard: 1, block: 4, evasion: -2 },
   // "Your max Burden is increased by 2."
   "ability--horse-body": { burdenLimit: 2 }
 });
@@ -49,7 +51,7 @@ function racesOf(items) {
 }
 
 export function racialTraits(items = []) {
-  const out = { size: "", speed: 0, main: {}, burdenLimit: 0 };
+  const out = { size: "", speed: 0, main: {}, burdenLimit: 0, guard: 0, block: 0, evasion: 0 };
   for (const race of racesOf(items)) {
     const { size, speed, stableId } = race.system;
     const own = size && size !== "medium" ? size : RACE_SIZES[stableId];
@@ -59,7 +61,7 @@ export function racialTraits(items = []) {
       const trait = RACIAL_TRAITS[id];
       if (!trait) continue;
       if (trait.speed) out.speed = Math.max(out.speed, trait.speed);
-      out.burdenLimit += trait.burdenLimit ?? 0;
+      for (const key of ["burdenLimit", "guard", "block", "evasion"]) out[key] += trait[key] ?? 0;
       for (const [key, value] of Object.entries(trait.main ?? {})) out.main[key] = (out.main[key] ?? 0) + value;
     }
   }

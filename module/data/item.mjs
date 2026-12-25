@@ -118,7 +118,8 @@ export class LyrianWeapon extends LyrianItemBase {
   /** Katana and similar groups widen the crit range. */
   get effectiveCrit() {
     const group = this.isUntrained ? {} : this.groupData ?? {};
-    return Math.min(this.critThreshold, group.critThreshold ?? 20);
+    // A cleared box is saved as nothing, and must not crit on every roll.
+    return Math.min(this.critThreshold || 20, group.critThreshold ?? 20);
   }
 
   /** Effective range. Group overrides beat the generic 60/120 default. */

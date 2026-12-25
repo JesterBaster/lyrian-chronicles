@@ -15,7 +15,10 @@ const SYSTEM_ID = "lyrian-chronicles";
 const CARRIERS = Object.freeze([
   { pattern: /^alchemy rig \(deluxe\)$/i, kind: "alchemy", capacity: 5 },
   { pattern: /^alchemy rig$/i, kind: "alchemy", capacity: 2 },
-  { pattern: /^fuel cartridge pack$/i, kind: "shells", capacity: 20 }
+  { pattern: /^fuel cartridge pack$/i, kind: "shells", capacity: 20 },
+  // "Can store up to 5 burden of Adventuring Essentials, a Northi Lantern or
+  // items included in this kit ... Cannot store kits or other burden reducing items."
+  { pattern: /^adventurer['’]s kit$/i, kind: "adventuring", capacity: 5 }
 ]);
 
 function officialOf(item) {
@@ -29,7 +32,7 @@ function officialName(item) {
 
 /** What a carrier holds and how much, or null for anything else. */
 export function carrierOf(item) {
-  if (item?.type !== "gear" || !(Number(item.system?.quantity) > 0)) return null;
+  if (item?.type !== "gear" || !(Number(item.system?.quantity) > 0) || item.system?.stored) return null;
   const found = CARRIERS.find(({ pattern }) => pattern.test(officialName(item)));
   return found ? { kind: found.kind, capacity: found.capacity } : null;
 }
@@ -41,6 +44,8 @@ export function carriedKind(item) {
   // Poisons are not on the rig's own list of what it stores.
   if (/\b(?:elixir|flask|potion|salve)\b/i.test(subType)) return "alchemy";
   if (/\bfuel\b/i.test(subType) || /^(?:small|medium|large) shell$/i.test(officialName(item))) return "shells";
+  if (item.system.isKit || /\b(?:kit|storage)\b/i.test(subType)) return "";
+  if (officialOf(item).category === "Adventuring Essentials" || /^northi lantern$/i.test(officialName(item))) return "adventuring";
   return "";
 }
 

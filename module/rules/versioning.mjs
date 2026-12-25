@@ -46,7 +46,14 @@ export function compareVersions(left = "0.0.0", right = "0.0.0") {
   return comparePrerelease(a.prerelease, b.prerelease);
 }
 
-export function pendingMigrationVersions(last, current, versions) {
+/**
+ * A prerelease that was published under a number above the releases that came
+ * after it. Its own manifest said 0.6.16, so that is where its worlds are.
+ */
+const MISNUMBERED = Object.freeze({ "0.7.0-beta": "0.6.16" });
+
+export function pendingMigrationVersions(stamp, current, versions) {
+  const last = MISNUMBERED[String(stamp ?? "").replace(/^v/i, "")] ?? stamp;
   return versions.filter((version) =>
     compareVersions(version, last || "0.0.0") > 0 && compareVersions(version, current) <= 0
   );

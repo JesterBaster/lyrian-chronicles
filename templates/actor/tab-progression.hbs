@@ -68,7 +68,7 @@
             {{localize "LYRIAN.UI.ClassSummary" tier=item.system.tier level=item.system.abilitiesUnlocked exp=item.system.expInvested}}
           </span>
           {{#each row.passives as |passive|}}
-            <details class="lyr-class-passive" {{#unless passive.complete}}open{{/unless}}>
+            <details class="lyr-class-passive" data-keep-open="{{item.id}}-{{passive.key}}" {{#unless passive.complete}}open{{/unless}}>
               <summary {{#unless passive.complete}}class="lyr-breakthrough-todo"{{/unless}}>{{localize "LYRIAN.Class.PassiveLevel" level=passive.level}}{{#unless passive.complete}} — {{localize "LYRIAN.Class.PassivePick"}}{{/unless}}</summary>
               <span class="lyr-breakthrough-choices">
                 {{#if passive.fill}}
@@ -79,7 +79,7 @@
                   </select>
                 {{/if}}
                 {{#each passive.slots as |slot|}}
-                  <select data-breakthrough-choice data-item-id="{{item.id}}" data-choice-key="{{slot.key}}" data-choice-index="{{slot.index}}"
+                  <select id="lyr-{{@root.actor.id}}-pick-{{item.id}}-{{slot.key}}-{{slot.index}}" data-breakthrough-choice data-item-id="{{item.id}}" data-choice-key="{{slot.key}}" data-choice-index="{{slot.index}}"
                           data-choice-count="{{slot.count}}" aria-label="{{localize slot.label}}">
                     <option value="">{{localize slot.label}}</option>
                     {{#each slot.options as |option|}}<option value="{{option.value}}" {{#if option.selected}}selected{{/if}}>{{localize option.label}}</option>{{/each}}
@@ -118,7 +118,7 @@
           {{#if row.slots.length}}
             <span class="lyr-breakthrough-choices">
               {{#each row.slots as |slot|}}
-                <select data-breakthrough-choice data-item-id="{{item.id}}" data-choice-key="{{slot.key}}" data-choice-index="{{slot.index}}"
+                <select id="lyr-{{@root.actor.id}}-pick-{{item.id}}-{{slot.key}}-{{slot.index}}" data-breakthrough-choice data-item-id="{{item.id}}" data-choice-key="{{slot.key}}" data-choice-index="{{slot.index}}"
                         data-choice-count="{{slot.count}}" aria-label="{{localize slot.label}}">
                   <option value="">{{localize slot.label}}</option>
                   {{#each slot.options as |option|}}<option value="{{option.value}}" {{#if option.selected}}selected{{/if}}>{{localize option.label}}</option>{{/each}}
@@ -159,7 +159,7 @@
           {{#if row.slots.length}}
             <span class="lyr-breakthrough-choices">
               {{#each row.slots as |slot|}}
-                <select data-breakthrough-choice data-item-id="{{row.item.id}}" data-choice-key="{{slot.key}}" data-choice-index="{{slot.index}}"
+                <select id="lyr-{{@root.actor.id}}-pick-{{row.item.id}}-{{slot.key}}-{{slot.index}}" data-breakthrough-choice data-item-id="{{row.item.id}}" data-choice-key="{{slot.key}}" data-choice-index="{{slot.index}}"
                         data-choice-count="{{slot.count}}" aria-label="{{localize slot.label}}">
                   {{#unless (eq slot.key "clanPerk")}}<option value="">{{localize slot.label}}</option>{{/unless}}
                   {{#each slot.options as |option|}}<option value="{{option.value}}" {{#if option.selected}}selected{{/if}}>{{localize option.label}}</option>{{/each}}

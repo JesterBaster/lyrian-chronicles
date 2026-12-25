@@ -746,13 +746,15 @@ test("class requirements are re-checked only when classes, breakthroughs or race
 test("a class with a route the checker cannot see is never locked", () => {
   const failedClass = { status: "fail", checks: [check("class:any-mastered", "fail")] };
   for (const text of [
-    "<p>Idol mastered. Alternatively, have at least 5 skill points in Art (Singing).</p>",
-    "Idol or Bard mastered or 10 points in Art (Flute) expertise and any class mastered."
+    "<p>Idol mastered. Alternatively, have at least 5 skill points in Art (Singing).</p>"
   ]) {
     const state = classRequirementState(failedClass, text);
     assert.equal(state.locked, false, text);
     assert.equal(state.manual, true, text);
   }
+  // The other route stands in for Idol or Bard, not for "any class mastered".
+  assert.equal(classRequirementState(failedClass,
+    "Idol or Bard mastered or 10 points in Art (Flute) expertise and any class mastered.").locked, true);
   assert.equal(classRequirementState(failedClass, "Fighter mastered.").locked, true);
   assert.equal(classRequirementState(failedClass, "Mage or Sorcerer mastered.").locked, true,
     "an or between classes is still a class prerequisite");

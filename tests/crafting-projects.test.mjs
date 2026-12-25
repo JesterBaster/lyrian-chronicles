@@ -167,7 +167,7 @@ test("craft payload contains stable public result data", () => {
 
 test("materials are spent as the craft opens, before any dice are rolled", () => {
   const source = readFileSync(new URL("../module/documents/actor.mjs", import.meta.url), "utf8");
-  const start = source.indexOf("async _craftAction(projectIndex, actionKey)");
+  const start = source.indexOf("async _craftAction(projectIndex, actionKey, manual = {})");
   const action = source.slice(start, source.indexOf("\n  /**", start));
   assert.ok(start >= 0, "the craft action is missing");
 

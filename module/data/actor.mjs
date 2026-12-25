@@ -236,14 +236,14 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     // Guard and Block use separate effect channels.
     const guardValues = derivedGuardValues({
       toughness,
-      equipmentGuard: gear.guard,
-      equipmentBlockValue: gear.blockValue,
+      equipmentGuard: gear.guard + racial.guard,
+      equipmentBlockValue: gear.blockValue + racial.block,
       guardBonus: this.defences.guardBonus,
       blockBonus: this.defences.blockBonus
     });
     this.guard = guardValues.guard;
     this.blockGuard = guardValues.blockGuard;
-    this.evasion = 7 + agility + gear.evasion + this.defences.evasionBonus + injury.evasion;
+    this.evasion = 7 + agility + racial.evasion + gear.evasion + this.defences.evasionBonus + injury.evasion;
     // A Mod can move Dodge without moving Evasion (Fog Plates, Agile Weave).
     this.dodgeModifier = gear.dodge;
     this.dodgeEvasion = this.evasion + LYRIAN.dodgeBonus + gear.dodge;

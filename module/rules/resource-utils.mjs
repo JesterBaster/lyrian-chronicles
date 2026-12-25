@@ -23,7 +23,8 @@ export function adjustResourcePool(pool, delta, { floor = 0 } = {}) {
   remaining -= fromTemp;
 
   return {
-    value: Math.max(floor, value - remaining),
+    // A pool already under the floor stays there; it is not raised to it.
+    value: Math.max(Math.min(floor, value), value - remaining),
     temp: temp - fromTemp
   };
 }

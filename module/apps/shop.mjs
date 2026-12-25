@@ -55,11 +55,18 @@ export class LyrianShop extends HandlebarsApplicationMixin(ApplicationV2) {
     // The one on screen stays in the list if it closes meanwhile.
     if (!shops.includes(this.shop)) shops.unshift(this.shop);
     const settings = this.shop.system.shop;
-    const selling = this.side === "sell";
+    const selling = this.side === "sell" && settings.buys;
     const purse = Number(this.actor?.system.clim) || 0;
     const rows = selling
       ? sellableItems(this.actor?.items ?? [], settings, this.shop.items)
       : shopStock(this.shop.items, settings, { all: game.user.isGM });
+    // A GM's secret notes stay secret, and links read as links.
+    if (!selling) {
+      await Promise.all(rows.map(async (row) => {
+        row.description = row.description && await foundry.applications.ux.TextEditor.implementation.enrichHTML(
+          row.description, { secrets: game.user.isGM });
+      }));
+    }
     return {
       shop: this.shop,
       actor: this.actor,

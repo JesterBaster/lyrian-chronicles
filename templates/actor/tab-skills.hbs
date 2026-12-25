@@ -17,10 +17,10 @@
             {{#if exp.name}}{{exp.name}}{{else}}({{localize "LYRIAN.UI.Unnamed"}}){{/if}}
             <em>{{lyrianSigned exp.total}}</em>
           </button>
-          <input type="text" data-expertise-field data-expertise-name
+          <input type="text" id="lyr-{{@root.actor.id}}-exp-{{../group}}-{{../key}}-{{index}}-name" data-expertise-field data-expertise-name
                  data-group="{{../group}}" data-skill="{{../key}}"
                  value="{{exp.name}}" placeholder="{{localize "LYRIAN.Placeholder.ExpertiseName"}}" />
-          <input type="number" data-expertise-field data-expertise-rank
+          <input type="number" id="lyr-{{@root.actor.id}}-exp-{{../group}}-{{../key}}-{{index}}-rank" data-expertise-field data-expertise-rank
                  data-group="{{../group}}" data-skill="{{../key}}"
                  value="{{exp.rank}}" min="0" step="1"
                  {{#unless @root.isGM}}{{#if exp.cap}}max="{{exp.cap}}"{{/if}}{{/unless}}

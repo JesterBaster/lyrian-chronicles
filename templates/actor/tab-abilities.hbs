@@ -10,7 +10,7 @@
   <p class="lyr-note">{{localize "LYRIAN.Hint.AbilityDrop"}}</p>
 
   {{#*inline "abilityRow"}}
-    <li class="lyr-row {{#if this.system.usedThisRound}}lyr-row--spent{{/if}}" data-item-id="{{this.id}}" data-drag-item>
+    <li class="lyr-row {{#if (lookup @root.spentAbilities this.id)}}lyr-row--spent{{/if}}" data-item-id="{{this.id}}" data-drag-item>
       <img class="lyr-row__icon" src="{{this.img}}" alt="" />
       <div class="lyr-row__body">
         <span class="lyr-row__name">{{this.name}}</span>

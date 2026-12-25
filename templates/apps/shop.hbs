@@ -40,6 +40,7 @@
           <span class="lyr-row__meta">
             {{#if row.price}}<strong class="lyr-shop__price">{{row.price}} {{localize "LYRIAN.UI.Clim"}}</strong>{{else}}<em class="lyr-warn">{{localize "LYRIAN.Shop.NeedsPrice"}}</em>{{/if}}
             {{#if row.stock}} · {{#if ../selling}}{{localize "LYRIAN.Shop.YouHave" count=row.stock}}{{else}}{{localize "LYRIAN.Shop.InStock" count=row.stock}}{{/if}}{{/if}}
+            {{#if row.mods}} · {{localize "LYRIAN.Shop.WithMods" count=row.mods}}{{/if}}
             {{#if row.hidden}} · {{localize "LYRIAN.Shop.Hidden"}}{{/if}}
           </span>
           {{#if row.description}}{{#unless ../selling}}

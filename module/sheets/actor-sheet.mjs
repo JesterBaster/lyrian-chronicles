@@ -47,7 +47,7 @@ import { hybridAncestryFamily, prepareHybridAncestryData } from "../rules/hybrid
 import { bonusFieldRows } from "../rules/bonus-fields.mjs";
 import { modEffectSummary } from "../rules/mod-effects.mjs";
 import { isHeaderOnlyRender } from "../rules/sheet-refresh.mjs";
-import { duplicatesOwnedAbility, withoutGranted } from "../rules/ability-sections.mjs";
+import { usedThisRound, duplicatesOwnedAbility, withoutGranted } from "../rules/ability-sections.mjs";
 import { captureScroll, restoreScroll } from "../rules/scroll-state.mjs";
 import {
   sharedWithEveryone,
@@ -79,6 +79,7 @@ import {
 import { injuryChangeList } from "../rules/injuries.mjs";
 import { activationCostOf, isConsumable } from "../rules/consumables.mjs";
 import {
+  craftSkillFor,
   CUSTOM_OUTPUT_TYPES,
   normalizeCraftProject
 } from "../rules/crafting.mjs";
@@ -567,6 +568,10 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
 
     context.items = buckets;
+    // An upgrade and its base share one use a round, so both are dimmed.
+    context.spentAbilities = Object.fromEntries(this.document.items
+      .filter((item) => ["ability", "monsterAbility"].includes(item.type) && usedThisRound(item, this.document.items))
+      .map((item) => [item.id, true]));
     // Potions, elixirs, flasks and poisons get a Use button showing their cost.
     context.consumables = Object.fromEntries(buckets.gear.filter(isConsumable).map((item) => [
       item.id, { cost: activationCostOf(item) }
@@ -890,11 +895,25 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const saved = Array.isArray(item.system.choices?.[choiceKey]) ? item.system.choices[choiceKey] : [];
         const values = Array.from({ length: Number(choiceCount) || 1 }, (_, index) => saved[index] ?? "");
         values[Number(choiceIndex) || 0] = value;
+        if (this.#overSkillCap(choiceKey, saved, values)) return this.render();
         await item.update({ [`system.choices.${choiceKey}`]: values });
         // A second Demon house can come with a class.
-        if (choiceKey === "house" && value) await this.#announceStartingClasses();
+        if (choiceKey === "house") await this.#announceStartingClasses();
       });
     });
+
+    // Which pick lists are open: every pick redraws the tab.
+    for (const list of this.element.querySelectorAll("[data-keep-open]")) {
+      const { keepOpen } = list.dataset;
+      if (this.#openPicks.has(keepOpen)) list.open = this.#openPicks.get(keepOpen);
+    }
+    // The click, not "toggle": drawing the list open counts as a toggle too.
+    this.#bindOnce("[data-keep-open] > summary", "click", (event) => {
+      const list = event.currentTarget.parentElement;
+      this.#openPicks.set(list.dataset.keepOpen, !list.open);
+    });
+    this.#bindOnce("[data-keep-open]", "change", (event) =>
+      this.#openPicks.set(event.currentTarget.dataset.keepOpen, true));
 
     // "All of these points in one skill", instead of five separate picks.
     this.#bindOnce("[data-choice-fill]", "change", (event) => {
@@ -902,9 +921,10 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const value = event.currentTarget.value;
       if (!value) return;
       return queueDocumentWrite(this.document, async () => {
-        await this.document.items.get(itemId)?.update({
-          [`system.choices.${choiceKey}`]: Array.from({ length: Number(choiceCount) || 1 }, () => value)
-        });
+        const item = this.document.items.get(itemId);
+        const values = Array.from({ length: Number(choiceCount) || 1 }, () => value);
+        if (!item || this.#overSkillCap(choiceKey, item.system.choices?.[choiceKey] ?? [], values)) return this.render();
+        await item.update({ [`system.choices.${choiceKey}`]: values });
       });
     });
 
@@ -982,6 +1002,9 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       // move the goalposts on points already rolled.
       const points = Math.max(0, Math.trunc(Number(item.system?.craftingPoints) || 0));
       if (points && !projects[index].diceSpent) projects[index].requiredPoints = points;
+      // And the skill it is made with.
+      const skill = craftSkillFor(item);
+      if (skill && !projects[index].diceSpent) projects[index].skill = skill;
       if (!projects[index].name) projects[index].name = item.name;
       await this.document.update({ "system.crafting.projects": projects });
       return item;
@@ -1278,6 +1301,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           .map((choice) => `<option value="${choice.key}">${choice.name}</option>`)
           .join("");
         const choice = await foundry.applications.api.DialogV2.prompt({
+          classes: ["lyrian"],
           window: { title: game.i18n.format("LYRIAN.Race.ChoicesTitle", { name: owned.name }) },
           content: `<div class="lyrian">
             ${automation.chooseMain ? `<label>${game.i18n.format("LYRIAN.Race.MainStatBonus", { bonus: automation.chooseMain })}<select name="main"><option value="">—</option>${options(LYRIAN.mainStats)}</select></label>` : ""}
@@ -1315,7 +1339,10 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /** Give a new race's free classes and say so. */
   async #announceStartingClasses() {
+    const gone = await this.document.revokeStartingClasses();
+    if (gone.length) ui.notifications.info(game.i18n.format("LYRIAN.Race.StartingClassGone", { classes: gone.join(", ") }));
     const names = await this.document.grantStartingClasses();
+    if (gone.length && !names.length) await this.document.syncProgressionFeatures();
     if (!names.length) return;
     ui.notifications.info(game.i18n.format("LYRIAN.Race.StartingClass", { classes: names.join(", ") }));
     await this.document.syncProgressionFeatures();
@@ -1349,6 +1376,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const options = candidates.map((item) =>
         `<option value="${item.id}">${foundry.utils.escapeHTML(item.name)}</option>`).join("");
       const targetId = await foundry.applications.api.DialogV2.prompt({
+        classes: ["lyrian"],
         window: { title: game.i18n.format("LYRIAN.Mod.InstallTitle", { mod: mod.name }) },
         content: `<div class="lyrian"><p>${game.i18n.localize("LYRIAN.Mod.InstallPrompt")}</p>
           <select name="targetId">${options}</select></div>`,
@@ -1443,6 +1471,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       `<option value="${entry._id}">${escape(entry.name)}</option>`
     ).join("");
     const selectedId = await foundry.applications.api.DialogV2.prompt({
+      classes: ["lyrian"],
       window: { title: game.i18n.format("LYRIAN.Race.ChooseAncestryTitle", { race: family }) },
       content: `<div class="lyrian"><p>${game.i18n.format("LYRIAN.Race.ChooseAncestryHint", {
         race: family,
@@ -1467,6 +1496,37 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return ancestry;
   }
 
+  /**
+   * Whether new picks would put more points in a skill than its cap allows:
+   * "The maximum amount of skill points you can put into a skill is 15 points."
+   * Says so when they would. A GM may go over it.
+   */
+  #overSkillCap(choiceKey, before, after) {
+    if (game.user.isGM) return false;
+    const each = choiceKey === "clanSkill" ? 5 : 1;
+    const count = (values) => values.reduce((out, value) => {
+      const path = /^(?:skills|artisan|gathering)\./.test(value) ? value : LYRIAN.skills[value] ? `skills.${value}` : "";
+      if (path) out[path] = (out[path] ?? 0) + each;
+      return out;
+    }, {});
+    const [had, wanted] = [count(Array.from(before ?? [])), count(after)];
+    const system = this.document.system;
+    const over = Object.entries(wanted).find(([path, points]) => {
+      const [group, key] = path.split(".");
+      const skill = system[group]?.[key];
+      const cap = group === "skills" ? system.skillCap : LYRIAN.skillCaps[group];
+      const more = points - (had[path] ?? 0);
+      return more > 0 && (Number(skill?.rank) || 0) + (Number(skill?.points) || 0) + more > cap;
+    });
+    if (!over) return false;
+    const [group, key] = over[0].split(".");
+    const label = { skills: LYRIAN.skills[key]?.label, artisan: LYRIAN.artisanSkills[key], gathering: LYRIAN.gatheringSkills[key] }[group];
+    ui.notifications.warn(game.i18n.format("LYRIAN.Warn.PickOverCap", {
+      skill: game.i18n.localize(label), cap: group === "skills" ? system.skillCap : LYRIAN.skillCaps[group]
+    }));
+    return true;
+  }
+
   /** Allocate an owned race's restricted skill-point pool. */
   async _promptRaceSkillAllocation(item) {
     const grant = Number(item.system.skillGrant?.points)
@@ -1480,6 +1540,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       <input type="number" name="${key}" min="0" max="${grant.points}" value="${Number(current[key]) || 0}">
     </label>`).join("");
     const choice = await foundry.applications.api.DialogV2.prompt({
+      classes: ["lyrian"],
       window: { title: game.i18n.format("LYRIAN.Race.SkillPointsTitle", { name: item.name }) },
       content: `<div class="lyrian"><p>${game.i18n.format("LYRIAN.Race.SkillPointsPrompt", {
         points: grant.points
@@ -1501,6 +1562,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         points: grant.points
       }));
     }
+    const spread = (points) => Object.entries(points).flatMap(([key, value]) => Array(Number(value) || 0).fill(key));
+    if (this.#overSkillCap("skill", spread(current), spread(choice))) return;
     await item.update({ "system.selectedSkillBonuses": choice });
   }
 
@@ -1636,6 +1699,32 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    * to the target or the dice budget is only in the DOM until something
    * writes it, and acting on a stale project would use the old numbers.
    */
+  /** What a class's own crafting ability costs and gives, or null when closed. */
+  async #promptCraftAbility(index) {
+    const project = this.document.system.crafting?.projects?.[index];
+    const transmuter = this.document.system.artisan?.[project?.skill]?.transmuter ?? 0;
+    const field = (label, name, value) => `<label>${game.i18n.localize(label)}
+      <input type="${name === "label" ? "text" : "number"}" name="${name}" value="${value}" step="1"></label>`;
+    return foundry.applications.api.DialogV2.prompt({
+      classes: ["lyrian"],
+      window: { title: game.i18n.localize("LYRIAN.Craft.Action.otherAbility") },
+      content: `<div class="lyrian"><p>${game.i18n.localize("LYRIAN.Craft.OtherHint")}</p>
+        <div class="lyr-field-grid">${field("LYRIAN.Craft.OtherName", "label", "")}${
+          field("LYRIAN.Craft.OtherDice", "dice", 1)}${field("LYRIAN.Craft.OtherPoints", "points", 0)}</div>
+        ${transmuter ? `<label><input type="checkbox" name="transmuter"> ${game.i18n.format("LYRIAN.Craft.OtherTransmuter", { points: transmuter })}</label>` : ""}</div>`,
+      ok: {
+        callback: (dialogEvent, button) => {
+          const { label, dice, points, transmuter: add } = button.form.elements;
+          return {
+            label: label.value.trim(), dice: Number(dice.value) || 0,
+            points: (Number(points.value) || 0) + (add?.checked ? transmuter : 0)
+          };
+        }
+      },
+      rejectClose: false
+    }).catch(() => null);
+  }
+
   static async #onCraftAction(event, target) {
     const index = Number(target.dataset.projectIndex);
     // One craft action at a time from this sheet: a second click flushed the
@@ -1649,7 +1738,9 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           "system.crafting.projects": this._readCraftingProjects()
         });
       }
-      await this.document.craftAction(index, target.dataset.craftAction);
+      const key = target.dataset.craftAction;
+      const manual = key === "otherAbility" ? await this.#promptCraftAbility(index) : {};
+      if (manual) await this.document.craftAction(index, key, manual);
     } finally {
       this.#crafting = false;
     }
@@ -1769,6 +1860,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       </label>`).join("");
 
     const counts = await foundry.applications.api.DialogV2.prompt({
+      classes: ["lyrian"],
       window: { title: game.i18n.localize("LYRIAN.Attack.MultiTitle") },
       content: `<div class="lyrian lyr-multi-attack">
         <p class="lyr-note">${game.i18n.format("LYRIAN.Attack.MultiHint", { ap: available })}</p>
@@ -1825,6 +1917,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   #adjustingClass = new Set();
+  #openPicks = new Map();
 
   /** The name of the ability a class level teaches, if the character has it already. */
   #knownGrant(item, level) {

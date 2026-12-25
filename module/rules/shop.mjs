@@ -1,3 +1,4 @@
+import { modClim } from "./craft-value.mjs";
 import { installedModsFor, isTradeable, planTradeSide, stackSize } from "./trade.mjs";
 
 /**
@@ -25,11 +26,21 @@ export function listedPrice(item) {
     || priceIn(flag(item, "officialEquipment")?.cost);
 }
 
+/**
+ * What the Mods fitted to an item add to its price, "25c per 1cp". A crafted
+ * item's own value counts them already.
+ */
+export function moddedPrice(item, items = []) {
+  const crafted = priceIn(flag(item, "officialEquipment")?.cost) !== whole(item?.system?.value);
+  return crafted ? 0 : installedModsFor(item.id, items)
+    .reduce((total, mod) => total + modClim(mod.system?.craftingPoints), 0);
+}
+
 /** What a shop asks for one: the GM's own price, or the listed one adjusted. */
-export function askingPrice(item, shop = {}) {
+export function askingPrice(item, shop = {}, items = []) {
   const own = flag(item, "shopPrice");
   if (own !== undefined && own !== null && own !== "") return whole(own);
-  const listed = listedPrice(item);
+  const listed = listedPrice(item) && listedPrice(item) + moddedPrice(item, items);
   return listed ? Math.max(1, Math.round(listed * whole(shop.sellPercent ?? 100) / 100)) : 0;
 }
 
@@ -43,11 +54,14 @@ function sameGoods(a, b) {
  * What a shop pays for one. Never more than it asks for the same thing, or a
  * discounted potion could be bought and sold back for a profit all day.
  */
-export function offeredPrice(item, shop = {}, shelf = []) {
+export function offeredPrice(item, shop = {}, shelf = [], items = []) {
   const percent = Math.min(whole(shop.buyPercent ?? 50), whole(shop.sellPercent ?? 100));
-  const asked = Array.from(shelf).filter((entry) => sameGoods(entry, item))
-    .map((entry) => askingPrice(entry, shop)).filter((price) => price > 0);
-  return Math.min(Math.floor(listedPrice(item) * percent / 100), ...asked);
+  const mods = moddedPrice(item, items);
+  // The same item with the same Mods: the shelf's own price is the most.
+  const asked = Array.from(shelf)
+    .filter((entry) => sameGoods(entry, item) && moddedPrice(entry, shelf) === mods)
+    .map((entry) => askingPrice(entry, shop, shelf)).filter((price) => price > 0);
+  return Math.min(Math.floor((listedPrice(item) + mods) * percent / 100), ...asked);
 }
 
 /** What stands on the shelf. What the shopkeeper wears or wields does not. */
@@ -56,7 +70,7 @@ export function shopStock(items = [], shop = {}, { all = false } = {}) {
   return list.filter((item) => isTradeable(item) && !item.system?.equipped && stackSize(item) > 0)
     .map((item) => ({
       id: item.id, name: item.name, img: item.img, type: item.type,
-      price: askingPrice(item, shop), hidden: Boolean(flag(item, "shopHidden")),
+      price: askingPrice(item, shop, list), mods: installedModsFor(item.id, list).length, hidden: Boolean(flag(item, "shopHidden")),
       stock: shop.unlimited ? null : stackSize(item),
       ownPrice: flag(item, "shopPrice") ?? "", listed: listedPrice(item),
       description: item.system?.description ?? ""
@@ -68,10 +82,10 @@ export function shopStock(items = [], shop = {}, { all = false } = {}) {
 /** What a character could sell here, with what the shop pays. */
 export function sellableItems(items = [], shop = {}, shelf = []) {
   return Array.from(items)
-    .filter((item) => isTradeable(item) && !item.system?.equipped && stackSize(item) > 0 && offeredPrice(item, shop, shelf) > 0)
+    .filter((item) => isTradeable(item) && !item.system?.equipped && stackSize(item) > 0 && offeredPrice(item, shop, shelf, items) > 0)
     .map((item) => ({
       id: item.id, name: item.name, img: item.img, type: item.type,
-      price: offeredPrice(item, shop, shelf), stock: stackSize(item), mods: installedModsFor(item.id, items).length
+      price: offeredPrice(item, shop, shelf, items), stock: stackSize(item), mods: installedModsFor(item.id, items).length
     }))
     .sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
 }
@@ -130,7 +144,7 @@ export function matchingStack(data, items = []) {
   if (data?.type !== "gear") return null;
   const source = flag(data, "officialEquipment")?.sourceItemId ?? "";
   return Array.from(items).find((item) => item.type === "gear" && item.name === data.name &&
-    !flag(item, "installedMod") && (flag(item, "officialEquipment")?.sourceItemId ?? "") === source &&
+    !flag(item, "installedMod") && !installedModsFor(item.id, items).length && (flag(item, "officialEquipment")?.sourceItemId ?? "") === source &&
     whole(item.system?.value) === whole(data.system?.value) &&
     whole(item.system?.burden) === whole(data.system?.burden)) ?? null;
 }
