@@ -1,3 +1,4 @@
+import { usedThisRound } from "./rules/ability-sections.mjs";
 import { LYRIAN } from "./config.mjs";
 import { parseMonsterAttackProfile } from "./rules/monster-attack.mjs";
 import { evaluateItemRequirements } from "./rules/requirements.mjs";
@@ -106,7 +107,7 @@ export const LyrianAPI = {
         timing: a.system.timing,
         keywords: Array.from(a.system.keywords ?? []),
         cost: { ap: a.system.apCost, rp: a.system.rpCost, mana: a.system.manaCost },
-        available: !a.system.usedThisRound || a.system.isRapid,
+        available: a.system.isRapid || !usedThisRound(a, actor.items),
         affordable:
           actor.system.ap.total >= a.system.apCost &&
           actor.system.rp.total >= a.system.rpCost &&

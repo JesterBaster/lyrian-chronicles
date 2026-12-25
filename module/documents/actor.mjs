@@ -1,3 +1,4 @@
+import { isHeldWeapon } from "../rules/weapon-slots.mjs";
 import { postResultCard } from "../rules/result-card.mjs";
 import { houseAbilityIds, houseStartingClass, startingClasses } from "../rules/race-traits.mjs";
 import { dualWieldApSaved } from "../rules/dual-wield.mjs";
@@ -49,6 +50,8 @@ import {
   matchingCraftExpertise,
   normalizeCraftProject,
   planCraftMaterials,
+  ALCHEMY_BATCH,
+  isAlchemyOutput,
   resolveCraftOutput
 } from "../rules/crafting.mjs";
 import {
@@ -420,6 +423,31 @@ export class LyrianActor extends Actor {
     }
   }
 
+  /** Every class the races and houses on the sheet start with. */
+  #startingClasses() {
+    const wanted = startingClasses(this.items.filter((item) => item.type === "race"));
+    for (const item of this.items) {
+      const extra = houseStartingClass(mixedHouse(item, this.items));
+      if (extra) wanted.push(extra);
+    }
+    return wanted;
+  }
+
+  /**
+   * Take back free classes of a race or house the character no longer has.
+   * One taken further since is kept: those levels were paid for.
+   * @returns {Promise<string[]>} Names of the classes removed.
+   */
+  async revokeStartingClasses() {
+    const wanted = new Set(this.#startingClasses().map(({ stableId }) => stableId));
+    const stray = this.items.filter((item) => {
+      const free = item.type === "class" ? Number(item.getFlag?.("lyrian-chronicles", "racialClass")) || 0 : 0;
+      return free > 0 && !wanted.has(item.system.stableId) && item.system.abilitiesUnlocked <= free;
+    });
+    if (stray.length) await this.deleteEmbeddedDocuments("Item", stray.map((item) => item.id));
+    return stray.map((item) => item.name);
+  }
+
   /**
    * Add the classes a race starts with ("You start with the Miner class
    * unlocked and at level 1"), free, unless the character has them.
@@ -428,11 +456,7 @@ export class LyrianActor extends Actor {
    * @returns {Promise<string[]>} Names of the classes added.
    */
   async grantStartingClasses({ creationPick = false } = {}) {
-    const wanted = startingClasses(this.items.filter((item) => item.type === "race"));
-    for (const item of this.items) {
-      const extra = houseStartingClass(mixedHouse(item, this.items));
-      if (extra) wanted.push(extra);
-    }
+    const wanted = this.#startingClasses();
     const missing = wanted.filter(({ stableId }) =>
       !this.items.some((item) => item.type === "class" && item.system.stableId === stableId));
     if (!missing.length) return [];
@@ -569,10 +593,10 @@ export class LyrianActor extends Actor {
    * @param {number} projectIndex
    * @param {string} actionKey   A key of CRAFT_ACTIONS.
    */
-  async craftAction(projectIndex, actionKey) {
+  async craftAction(projectIndex, actionKey, manual = {}) {
     if (this.type !== "character" || !requireActorActionPermission(this)) return null;
     const action = await runExclusiveActorAction(this, () =>
-      this._craftAction(projectIndex, actionKey));
+      this._craftAction(projectIndex, actionKey, manual));
     if (!action.started) {
       ui.notifications.warn(game.i18n.localize(actionLockWarningKey(action.reason)));
     }
@@ -594,7 +618,7 @@ export class LyrianActor extends Actor {
     return { index, projects, project };
   }
 
-  async _craftAction(projectIndex, actionKey) {
+  async _craftAction(projectIndex, actionKey, manual = {}) {
     const found = this._craftProject(projectIndex);
     if (!found) return null;
     const { index, projects, project } = found;
@@ -608,7 +632,7 @@ export class LyrianActor extends Actor {
       return null;
     }
 
-    const allowed = canUseCraftAction(project, actionKey);
+    const allowed = canUseCraftAction(project, actionKey, manual);
     if (!allowed.ok) {
       ui.notifications.warn(game.i18n.localize(`LYRIAN.Craft.Refused.${allowed.reason}`));
       return null;
@@ -681,7 +705,7 @@ export class LyrianActor extends Actor {
       dieTotal = roll.total;
     }
 
-    const applied = applyCraftAction(project, actionKey, { dieTotal, skillBonus: bonus });
+    const applied = applyCraftAction(project, actionKey, { dieTotal, skillBonus: bonus, ...manual });
     if (applied.refused) return null;
 
     projects[index] = {
@@ -698,6 +722,7 @@ export class LyrianActor extends Actor {
       roll,
       added: applied.added,
       doubled: applied.doubled,
+      label: manual.label,
       status,
       suffix,
       materials: spent,
@@ -1002,6 +1027,11 @@ export class LyrianActor extends Actor {
       foundry.utils.setProperty(outputData, "flags.lyrian-chronicles.artificeSlots", project.artificeSlots);
     }
 
+    // "Alchemists always craft at least 3 of the item and this is reflected in
+    // the costs already", so what went in is shared between them.
+    const batch = isAlchemyOutput(outputData) ? ALCHEMY_BATCH : 1;
+    if (batch > 1) foundry.utils.setProperty(outputData, "system.quantity", batch);
+
     // The Book Price of what was made, by the source spreadsheet's rule:
     // base item cost + 25 Clim per crafting point of every Mod + materials.
     const value = craftValue({
@@ -1009,6 +1039,7 @@ export class LyrianActor extends Actor {
       mods: project.installedMods,
       materials: this._craftMaterialPrices(project)
     });
+    if (batch > 1) value.total = value.base + Math.ceil((value.total - value.base) / batch);
     if (status.succeeds && value.total > 0 && outputData) {
       // A crafted item is worth what it cost to make, not what the stock
       // entry it was copied from is listed at. Which field holds that depends
@@ -1121,13 +1152,13 @@ export class LyrianActor extends Actor {
   }
 
   /** Post the result of a single crafting action. */
-  async _postCraftAction({ project, actionKey, roll, added, doubled, status, suffix, materials, consumed }) {
+  async _postCraftAction({ project, actionKey, roll, added, doubled, label = "", status, suffix, materials, consumed }) {
     const content = await foundry.applications.handlebars.renderTemplate(
       "systems/lyrian-chronicles/templates/chat/craft-card.hbs",
       {
         actor: this,
         project,
-        actionLabel: game.i18n.localize(`LYRIAN.Craft.Action.${actionKey}`),
+        actionLabel: label || game.i18n.localize(`LYRIAN.Craft.Action.${actionKey}`),
         skillLabel: `${game.i18n.localize(LYRIAN.artisanSkills[project.skill] ?? project.skill)}${suffix ?? ""}`,
         roll,
         added,
@@ -1231,6 +1262,11 @@ export class LyrianActor extends Actor {
     const weapon = itemId ? this.items.get(itemId) : null;
     if (itemId && weapon?.type !== "weapon") {
       ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.NoWeapon"));
+      return null;
+    }
+    // Before anything is paid: each strike would be refused one by one.
+    if (weapon && !isHeldWeapon(weapon, this)) {
+      ui.notifications.warn(game.i18n.format("LYRIAN.Warn.WeaponNotHeld", { name: weapon.name }));
       return null;
     }
     if (!weapon && !this.usesUniversalAttacks) {
@@ -1566,15 +1602,18 @@ export class LyrianActor extends Actor {
     });
     Hooks.callAll("lyrianTurnStart", this);
     // Once-per-round ability locks reset when your turn comes round again.
+    await this.clearRoundLocks();
+  }
+
+  /** Every ability may be used again: a new turn, a new fight, or none at all. */
+  async clearRoundLocks() {
     const locked = this.items.filter(
       (i) => ["ability", "monsterAbility"].includes(i.type) && i.system.usedThisRound
     );
-    if (locked.length) {
-      await this.updateEmbeddedDocuments(
-        "Item",
-        locked.map((i) => ({ _id: i.id, "system.usedThisRound": false }))
-      );
-    }
+    if (!locked.length) return;
+    await this.updateEmbeddedDocuments(
+      "Item", locked.map((i) => ({ _id: i.id, "system.usedThisRound": false }))
+    );
   }
 
   /**
@@ -1596,15 +1635,7 @@ export class LyrianActor extends Actor {
       update["system.encounter.downedThisEncounter"] = 0;
     }
     await this.update(update);
-    const locked = this.items.filter(
-      (i) => ["ability", "monsterAbility"].includes(i.type) && i.system.usedThisRound
-    );
-    if (locked.length) {
-      await this.updateEmbeddedDocuments(
-        "Item",
-        locked.map((i) => ({ _id: i.id, "system.usedThisRound": false }))
-      );
-    }
+    await this.clearRoundLocks();
   }
 
   /* -------------------------------------------- */
@@ -1643,7 +1674,7 @@ export class LyrianActor extends Actor {
     // A formula with a division in it rolls a fraction; round down.
     const normalizedAmount = positiveInteger(Math.floor(Number(amount)));
     if (!normalizedAmount) {
-      return { applied: 0, guardUsed: 0, hp: s.hp.value };
+      return { applied: 0, dealt: 0, absorbed: 0, guardUsed: 0, hp: s.hp.value };
     }
     const normalizedPinpoint = nonNegativeInteger(pinpoint) ?? 0;
     const cover = nonNegativeInteger(coverGuard) ?? 0;
@@ -1670,16 +1701,22 @@ export class LyrianActor extends Actor {
       // Only Block (or an equivalent reduction) can take an attack to zero.
       const floor = defence === "block" ? 0 : 1;
       final = Math.max(floor, final);
+      // What it really stopped: never more than the attack, nor the 1 that
+      // always gets through.
+      guardUsed = Math.max(0, normalizedAmount - final);
     }
 
     // Wound Injury: "Everytime you take damage, you take an additional 1 damage."
     const wounded = final > 0 && hasActiveInjury(this.items, "wound");
     if (wounded) final += 1;
 
-    // Temp HP absorbs first, and true damage bypasses it.
+    // Temp HP absorbs first, and true damage bypasses it. The hit still dealt
+    // it: "Temporary HP also does not protect against 'On damage' effects."
+    const dealt = final;
+    let absorbed = 0;
     let temp = s.hp.temp;
     if (!trueDamage && temp > 0) {
-      const absorbed = Math.min(temp, final);
+      absorbed = Math.min(temp, final);
       temp -= absorbed;
       final -= absorbed;
     }
@@ -1691,7 +1728,7 @@ export class LyrianActor extends Actor {
     await this.update(update);
     await this._checkDowned(newHp, previousHp);
 
-    const result = { applied: final, guardUsed, hp: newHp, wounded };
+    const result = { applied: final, dealt, absorbed, guardUsed, hp: newHp, wounded };
     Hooks.callAll("lyrianDamage", this, result, options);
     return result;
   }
@@ -1724,7 +1761,11 @@ export class LyrianActor extends Actor {
    */
   async _checkDowned(hp, previous = Infinity) {
     const max = this.system.hp.max;
-    const { mortal, downed } = downedTransition({ previous, hp, max });
+    // HP set to 0 by hand downs nobody, so the next hit does.
+    const has = (status) => Boolean(this.statuses?.has?.(status));
+    const { mortal, downed } = downedTransition({
+      previous, hp, max, marked: has("downed") || has("dead"), markedMortal: has("mortalWound") || has("dead")
+    });
     if (!mortal && !downed) return;
 
     // Grunts die outright; everyone else goes down.

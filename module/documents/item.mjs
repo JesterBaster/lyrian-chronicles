@@ -1,3 +1,4 @@
+import { usedThisRound } from "../rules/ability-sections.mjs";
 import { attackPinpoint } from "../rules/attack-verification.mjs";
 import { LYRIAN } from "../config.mjs";
 import { renderAttackCard } from "../rules/attack-card.mjs";
@@ -229,7 +230,7 @@ export class LyrianItem extends Item {
 
     // Once per round, unless Rapid.
     const enforceOncePerRound = game.settings.get("lyrian-chronicles", "enforceOncePerRound");
-    if (enforceOncePerRound && sys.usedThisRound && !sys.isRapid) {
+    if (enforceOncePerRound && !sys.isRapid && usedThisRound(this, actor.items)) {
       ui.notifications.warn(
         game.i18n.format("LYRIAN.Warn.AlreadyUsed", { name: this.name })
       );
@@ -251,6 +252,15 @@ export class LyrianItem extends Item {
         game.i18n.format("LYRIAN.Warn.DualWieldSpent", { name: this.name })
       );
       return abilityRefused("dual-wield-spent");
+    }
+
+    // A formula with a typing mistake would take the cost, throw, and leave no
+    // card to give it back.
+    const broken = [sys.hasAttack && sys.damageFormula, sys.hasHealing && sys.healingFormula]
+      .find((formula) => formula && Roll.validate?.(formula) === false);
+    if (broken) {
+      ui.notifications.warn(game.i18n.format("LYRIAN.Warn.BadFormula", { name: this.name, formula: broken }));
+      return abilityRefused("formula");
     }
 
     let spent = null;

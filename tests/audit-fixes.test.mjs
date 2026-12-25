@@ -78,7 +78,7 @@ test("damage passes the HP it started from to the downed check", () => {
   assert.match(damage, /const previousHp = s\.hp\.value;/);
   assert.match(damage, /this\._checkDowned\(newHp, previousHp\)/);
   const check = actor.slice(actor.indexOf("async _checkDowned"));
-  assert.match(check.slice(0, check.indexOf("\n  }\n")), /downedTransition\(\{ previous, hp, max \}\)/);
+  assert.match(check.slice(0, check.indexOf("\n  }\n")), /downedTransition\(\{\s+previous, hp, max, marked:/);
 });
 
 test("attacks against a downed character are Sure Hit and Full Pierce", () => {

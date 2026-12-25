@@ -197,7 +197,7 @@ test("every action is offered with a reason when it cannot be taken", () => {
   const session = newCraftSession({ requiredPoints: 10, craftingDice: 1 });
   const options = craftActionOptions(session);
   assert.deepEqual(options.map((option) => option.key),
-    ["basicCraft", "beginnersLuck", "steadyCraft", "standardFinish"]);
+    ["basicCraft", "beginnersLuck", "steadyCraft", "standardFinish", "otherAbility"]);
 
   const finish = options.find((option) => option.key === "standardFinish");
   assert.equal(finish.available, false);

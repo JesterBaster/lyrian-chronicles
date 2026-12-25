@@ -89,13 +89,14 @@ test("simple equipped weapon and shield requirements are enforced", () => {
     REQUIREMENT_STATUS.PASS);
 });
 
-test("mixed OR branches remain manual unless every detected condition is satisfied", () => {
+test("mixed OR branches fail when no branch is met, and remain manual otherwise", () => {
   const rogueOnly = context({
     classes: [{ name: "Rogue", tier: 1, level: 8 }]
   });
   assert.equal(
     evaluateRequirement("Be a Human or have Rogue mastered and possess the Decipher Magic ability.", rogueOnly).status,
-    REQUIREMENT_STATUS.MANUAL
+    REQUIREMENT_STATUS.FAIL,
+    "a Rogue, but without Decipher Magic and not Human"
   );
   const fullBranch = context({
     classes: [{ name: "Rogue", tier: 1, level: 8 }],

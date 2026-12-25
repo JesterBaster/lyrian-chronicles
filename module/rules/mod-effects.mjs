@@ -65,6 +65,13 @@ export const MOD_EFFECTS = Object.freeze({
   "chain-links": { actor: { block: 4 } },
   "mage-robes": { actor: { mana: 1, guard: -1, block: -2 } },
   "quick-channel-layer": { actor: { mana: 1 } },
+  "cloud-robes": { actor: { speed: 5 } },
+  // "The burden of this shield is increased by 1, but it now counts as Low cover"
+  "tower-shield": { carried: { burden: 1 }, partial: true },
+  "versatile": { carried: { burden: 1 }, partial: true },
+  "lightweight": { carried: { burden: -1 } },
+  // "Increases the Burden to 2": from the Photon Shield's 1.
+  "photon-greatshield": { carried: { burden: 1 }, partial: true },
   "reinforced-clothing": { carried: { burden: 1 }, partial: true },
 
   // Weapons: defences while wielded.

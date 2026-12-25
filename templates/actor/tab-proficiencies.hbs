@@ -28,9 +28,9 @@
                   {{#each choice.slots as |slot|}}
                     <div class="lyr-prof-choice__row" data-proficiency-choice data-choice-id="{{../id}}" data-choice-index="{{slot.index}}">
                   {{#if ../allowCustom}}
-                        <input type="text" data-proficiency-choice-value value="{{slot.value}}" placeholder="{{localize "LYRIAN.Placeholder.Language"}}" aria-label="{{../title}}" />
+                        <input type="text" id="{{@root.actor.id}}-prof-{{../id}}-{{slot.index}}" data-proficiency-choice-value value="{{slot.value}}" placeholder="{{localize "LYRIAN.Placeholder.Language"}}" aria-label="{{../title}}" />
                   {{else}}
-                        <select data-proficiency-choice-value aria-label="{{../title}}">
+                        <select id="{{@root.actor.id}}-prof-{{../id}}-{{slot.index}}" data-proficiency-choice-value aria-label="{{../title}}">
                           <option value="">— {{localize "LYRIAN.Action.Select"}} —</option>
                       {{#each slot.options as |option|}}
                             <option value="{{option.value}}" {{#if option.selected}}selected{{/if}}>{{option.label}}</option>
@@ -39,7 +39,7 @@
                   {{/if}}
                     </div>
                   {{/each}}
-                  <details class="lyr-prof-choice__rule">
+                  <details class="lyr-prof-choice__rule" data-keep-open="rule-{{choice.id}}">
                     <summary>{{localize "LYRIAN.Action.ViewRule"}}</summary>
                     <p>{{choice.label}}</p>
                   </details>

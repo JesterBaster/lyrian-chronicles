@@ -27,7 +27,9 @@ const WEAPON_GROUPS = Object.freeze([
   [/pickaxe/i, "pickaxe"],
   [/polearm/i, "polearm"],
   [/katana/i, "katana"],
-  [/pistol|stun gun|shock stick/i, "pistol"],
+  [/pistol|stun gun/i, "pistol"],
+  // Melee, with no group of its own: the one whose property changes no numbers.
+  [/shock stick/i, "small"],
   [/musket/i, "musket"],
   [/scythe/i, "scythe"],
   [/\bstaff\b/i, "staff"],
@@ -130,7 +132,19 @@ function hasProficiency(values, expected) {
  * The proficiency a weapon or armour item needs, or null when it needs none
  * (clothing) or none is listed for it (improvised weapons).
  */
+const SHARED_WEAPONS = Object.freeze({
+  // "A long stick that can easily be used by anyone proficient in any melee weapon."
+  "shock stick": { name: "Any melee weapon", melee: true },
+  // "used by anyone proficient in Muskets, Pistols, Shotguns or Sniper Rifles"
+  "stun gun": { name: "Musket / Pistol / Shotgun / Sniper Rifle", any: ["Musket", "Pistol", "Shotgun", "Sniper Rifle"] }
+});
+
 export function requiredProficiency(item) {
+  const official = item?.getFlag?.("lyrian-chronicles", "officialEquipment")
+    ?? item?.flags?.["lyrian-chronicles"]?.officialEquipment;
+  const shared = item?.type === "weapon" ? SHARED_WEAPONS[String(official?.sourceName ?? "").toLowerCase()] : null;
+  if (shared) return { kind: "weapons", ...shared };
+
   const name = item?.type === "weapon" ? WEAPON_PROFICIENCIES[item.system?.group]
     : item?.type === "armor" ? ARMOR_PROFICIENCIES[item.system?.category]
       : null;
@@ -160,8 +174,12 @@ export function applyOwnedProficiencies(actor) {
     if (!needed) continue;
     groups ??= collectActorProficiencies(actor).groups;
     const owned = groups[needed.kind].map((entry) => entry.name);
-    if (!hasProficiency(owned, needed.name) && !(allMelee && needed.kind === "weapons" &&
-      isWeaponKind(needed.name, { melee: true }))) continue;
+    // Everyone's baseline Unarmed is not a melee weapon they trained with.
+    const trained = groups[needed.kind].filter((entry) => !entry.granted || entry.sources.length).map((entry) => entry.name);
+    const shared = needed.any?.some((name) => hasProficiency(owned, name))
+      || (needed.melee && trained.some((name) => isWeaponKind(name, { melee: true })));
+    if (!shared && !hasProficiency(owned, needed.name) && !(allMelee && needed.kind === "weapons" &&
+      (needed.melee || isWeaponKind(needed.name, { melee: true })))) continue;
     item.system.proficientByCharacter = true;
     item.system.proficient = true;
   }
@@ -180,6 +198,9 @@ function armorCategory(name) {
   if (/^shield$/i.test(name)) return "shield";
   return null;
 }
+
+/** Musket (Two-Handed) in the rulebook. */
+const MUSKET = Object.freeze({ burden: 2, cost: 1000 });
 
 /** Groups with no one-handed version, for entries whose name doesn't say. */
 const TWO_HANDED_ONLY = new Set(["cannon", "chainsaw", "musket"]);
@@ -205,8 +226,11 @@ export function convertOfficialEquipment(data, proficiencies = {}) {
     img: data.img,
     flags: flagsWithReference(data)
   };
-  const burden = numberFrom(system.burden);
-  const value = numberFrom(system.cost);
+  // "Original Weapon + 1000": built from a gun, a musket until its group says
+  // otherwise, so it weighs and costs what the musket does as well.
+  const original = /original weapon/i.test(`${system.burden} ${system.cost}`);
+  const burden = original ? MUSKET.burden : numberFrom(system.burden);
+  const value = numberFrom(system.cost) + (original ? MUSKET.cost : 0);
   const armor = armorCategory(data.name ?? "");
 
   if (armor) {
@@ -239,7 +263,8 @@ export function convertOfficialEquipment(data, proficiencies = {}) {
         group,
         hands: /two-handed/i.test(data.name ?? "") || TWO_HANDED_ONLY.has(group) ? "two" : "one",
         // "Attacks with this weapon deal Arcane damage."
-        damageType: /refractor gun/i.test(data.name ?? "") ? "arcane" : "physical",
+        damageType: /refractor gun/i.test(data.name ?? "") ? "arcane"
+          : /^(?:shock stick|stun gun)$/i.test(data.name ?? "") ? "lightning" : "physical",
         equipped: Boolean(system.equipped),
         proficient: Boolean(proficiencies.assumeProficient)
           || hasProficiency(proficiencies.weapons ?? [], WEAPON_PROFICIENCIES[group]),
@@ -265,7 +290,7 @@ export function convertOfficialEquipment(data, proficiencies = {}) {
       burden,
       value,
       combatItem: burden > 0,
-      isKit: /\bkit\b/i.test(system.subType ?? ""),
+      isKit: /\bkit\b/i.test(system.subType ?? "") || /treated as a kit for burden/i.test(system.description ?? ""),
       materialType: /Crafting|Material|Mod/i.test(`${system.category} ${system.subType}`)
         ? system.craftingType || system.subType || ""
         : "",

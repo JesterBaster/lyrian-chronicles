@@ -49,7 +49,9 @@ function skillOptions(list) {
     .map(([, [group, key]]) => [`${group}.${key}`,
       group === "artisan" ? LYRIAN.artisanSkills[key] : LYRIAN.gatheringSkills[key]]);
   const options = [...main, ...craft];
-  if (main.length) options.push([EXPERTISE_CHOICE, "LYRIAN.Breakthrough.ExpertiseOption"]);
+  // "You can exchange any skill point for 2 expertise points." Gathering skills
+  // "have no possible expertises".
+  if (main.length || craft.some(([value]) => value.startsWith("artisan."))) options.push([EXPERTISE_CHOICE, "LYRIAN.Breakthrough.ExpertiseOption"]);
   return options;
 }
 
@@ -98,6 +100,8 @@ export const KEY_ABILITIES = Object.freeze({
   "key-ability--fighter-s-journey": { hp: 5 },
   "key-ability--expanded-circuits": { mana: 2 },
   "key-ability--angelic-presence": { subStats: { presence: 1 } },
+  // "+1 Vampire Lord bonus to Presence"
+  "key-ability--lord-s-dominion": { subStats: { presence: 1 } },
   "key-ability--gunslinger-s-agility": { initiative: 1 },
   // "+1 Burden that must be spent on an artifice"
   "key-ability--advanced-artificing": { artificeBurden: 1 },
@@ -136,7 +140,7 @@ export function classPassives(system = {}) {
   }));
   // Culinary and Foraging came later than the rest, so they are saved apart:
   // numbering them in would move the picks characters already made.
-  const added = (group) => group.options.every(([value]) => ["artisan.culinarian", "gathering.foraging"].includes(value));
+  const added = (group) => group.options.every(([value]) => ["artisan.culinarian", "gathering.foraging", EXPERTISE_CHOICE].includes(value));
   const groups = skillGroups(system.skills);
   const pool = (key, group) => ({ key, level: PASSIVE_LEVELS.skills, label: "LYRIAN.Breakthrough.ChooseSkill", ...group });
   passives.push(...groups.filter(added).map((group) => pool("craft", group)),

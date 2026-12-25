@@ -55,10 +55,12 @@ export function againstDowned({ downed = false, sureHit = false, hit = false, fu
  * Only crossing a threshold counts. A character hit again while already down
  * is not downed a second time: each downing is an injury at the end of the
  * fight, so counting every hit inflated the injuries the table had to roll.
+ * `marked` and `markedMortal` say whether they carry the status already;
+ * somebody whose HP was typed in below the line does not.
  */
-export function downedTransition({ previous = Infinity, hp = 0, max = 0 } = {}) {
+export function downedTransition({ previous = Infinity, hp = 0, max = 0, marked = true, markedMortal = true } = {}) {
   const prior = Number.isFinite(Number(previous)) ? Number(previous) : Infinity;
-  const mortal = hp <= -max && prior > -max;
-  const downed = hp <= 0 && prior > 0;
+  const mortal = hp <= -max && (prior > -max || !markedMortal);
+  const downed = hp <= 0 && (prior > 0 || !marked);
   return { mortal, downed };
 }

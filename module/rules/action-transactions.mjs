@@ -14,11 +14,21 @@ let runtime = null;
 let observedAuthorityId = null;
 let authorityReadyAt = 0;
 
+/**
+ * An order every client agrees on. localeCompare follows the browser's
+ * language: a Latvian or Czech player sorted ids differently from the GM, so
+ * the two never matched and every action was refused.
+ */
+export function byText(a, b) {
+  const [first, second] = [String(a), String(b)];
+  return first < second ? -1 : first > second ? 1 : 0;
+}
+
 /** Pick one active GM deterministically so every client uses the same authority. */
 export function selectActionAuthority(users) {
   return Array.from(users ?? [])
     .filter((user) => user?.active && user?.isGM)
-    .sort((a, b) => String(a.id).localeCompare(String(b.id)))[0] ?? null;
+    .sort((a, b) => byText(a.id, b.id))[0] ?? null;
 }
 
 /**
@@ -101,11 +111,11 @@ export function actorActionFingerprint(actor) {
   const itemLocks = items
     .filter((item) => ["ability", "monsterAbility"].includes(item.type))
     .map((item) => [item.id, Boolean(item.system?.usedThisRound)])
-    .sort(([a], [b]) => String(a).localeCompare(String(b)));
+    .sort(([a], [b]) => byText(a, b));
   const inventory = items
     .filter((item) => item.type === "gear")
     .map((item) => [item.id, Number(item.system?.quantity ?? 0)])
-    .sort(([a], [b]) => String(a).localeCompare(String(b)));
+    .sort(([a], [b]) => byText(a, b));
   const crafting = Array.from(system.crafting?.projects ?? [], (project) => ({
     skill: String(project.skill ?? ""),
     requiredPoints: Number(project.requiredPoints ?? 0),

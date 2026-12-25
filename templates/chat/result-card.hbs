@@ -12,9 +12,10 @@
       <strong>{{amount}}</strong> <span>{{localize amountLabel}}</span>
     </div>
   {{/if}}
-  {{#if (or guard rpCost)}}
+  {{#if (or guard absorbed rpCost)}}
     <ul class="lyrian-card__stats">
       {{#if guard}}<li><span>{{localize "LYRIAN.Result.GuardStopped"}}</span> <strong>{{guard}}</strong></li>{{/if}}
+      {{#if absorbed}}<li><span>{{localize "LYRIAN.Result.TempHp"}}</span> <strong>{{absorbed}}</strong></li>{{/if}}
       {{#if rpCost}}<li><span>{{localize "LYRIAN.Result.Reaction"}}</span> <strong>{{localize "LYRIAN.Result.RpCost" rp=rpCost}}</strong></li>{{/if}}
     </ul>
   {{/if}}

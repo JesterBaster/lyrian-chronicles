@@ -72,6 +72,13 @@ export async function proposeTrade(offer) {
   }
 
   const responders = respondersFor(to, game.users);
+  // Nobody but this GM could answer, and a GM may move goods without asking.
+  if (canSettle(game.user) && responders.length && responders.every((user) => user.id === game.user.id)) {
+    normalized.fromName = from.name;
+    normalized.toName = to.name;
+    await settleTrade(normalized);
+    return normalized;
+  }
   if (!responders.length) {
     return ui.notifications.warn(game.i18n.format("LYRIAN.Trade.NobodyToAsk", { name: to.name }));
   }
@@ -127,6 +134,11 @@ export async function respondToTrade(offer, accepted) {
       return null;
     }
   }
+  // Checked first, so the offer is still there when a GM comes back.
+  if (accepted && !selectTradeAuthority(game.users)) {
+    ui.notifications.warn(game.i18n.localize("LYRIAN.Trade.NoGM"));
+    return null;
+  }
   openOffers.delete(offer.id);
 
   if (!accepted) {
@@ -135,10 +147,6 @@ export async function respondToTrade(offer, accepted) {
   }
 
   const authority = selectTradeAuthority(game.users);
-  if (!authority) {
-    ui.notifications.warn(game.i18n.localize("LYRIAN.Trade.NoGM"));
-    return null;
-  }
 
   // Exactly one client settles. Accepting as the authority settles here and
   // sends nothing; anyone else asks the authority and waits. Doing both would

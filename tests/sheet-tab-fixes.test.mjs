@@ -35,7 +35,7 @@ test("a suppressed injury, an unknown one and other items change nothing", () =>
 
 test("injuries reach AP, RP, movement, Evasion and accuracy", () => {
   assert.match(MODEL, /const injury = injuryPenalties\(this\.parent\?\.items\);/);
-  assert.match(MODEL, /this\.evasion = 7 \+ agility \+ gear\.evasion \+ this\.defences\.evasionBonus \+ injury\.evasion;/);
+  assert.match(MODEL, /this\.evasion = 7 \+ agility \+ racial\.evasion \+ gear\.evasion \+ this\.defences\.evasionBonus \+ injury\.evasion;/);
   assert.match(MODEL, /gear\.speed \+ injury\.speed\)/);
   assert.match(MODEL, /standard: focus \+ this\.defences\.accuracyBonus \+ injury\.accuracy/);
   // Characters and NPCs both lose the AP and RP.

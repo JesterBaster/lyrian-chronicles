@@ -370,8 +370,8 @@ async function applyHealingFromCard(healing, messageId) {
       await actor.update(resolvedAttackFlagUpdate({
         systemId: SYSTEM_ID, resolved, messageId, value: { healing: amount, at: Date.now() }
       }));
-      await actor.applyHealing(amount);
-      return { healed: true };
+      const before = actor.system.hp.value;
+      return { recovered: Math.max(0, await actor.applyHealing(amount) - before) };
     });
     if (!action.started) {
       ui.notifications.warn(game.i18n.localize(actionLockWarningKey(action.reason)));
@@ -381,7 +381,7 @@ async function applyHealingFromCard(healing, messageId) {
       ui.notifications.warn(game.i18n.format("LYRIAN.Warn.HealingResolved", { name: actor.name }));
       continue;
     }
-    await postResultCard({ actor, outcome: "healed", source: healing.itemName ?? "", amount });
+    await postResultCard({ actor, outcome: "healed", source: healing.itemName ?? "", amount: action.value?.recovered ?? 0 });
   }
 }
 
@@ -415,7 +415,9 @@ async function onChatAction(event, message) {
 
   let defenders = [];
   if (indexedTarget) {
-    const document = await fromUuid(indexedTarget.tokenUuid ?? indexedTarget.actorUuid);
+    // The token may be gone by now; a linked character is still there.
+    const document = (indexedTarget.tokenUuid ? await fromUuid(indexedTarget.tokenUuid) : null)
+      ?? (indexedTarget.actorUuid ? await fromUuid(indexedTarget.actorUuid) : null);
     const actor = document?.actor ?? document;
     // Cover is read off the token now, as the card's hit was: the card only
     // recorded the total Guard, not how much of it the cover gave.
@@ -560,7 +562,8 @@ async function onChatAction(event, message) {
         actor,
         outcome: attackOutcome({ ...outcome, defence }),
         source: attackLabel(attack),
-        amount: result.applied,
+        amount: result.dealt,
+        absorbed: result.absorbed,
         guard: result.guardUsed,
         rpCost: outcome.rpCost,
         critBlocked: Boolean(blockRoll),
@@ -585,6 +588,10 @@ async function onChatAction(event, message) {
 /* -------------------------------------------- */
 /*  Hotbar macros                                */
 /* -------------------------------------------- */
+
+Hooks.on("createCombatant", (combatant) => {
+  if (game.users.activeGM?.id === game.user.id) return combatant.parent?.welcome?.(combatant);
+});
 
 Hooks.on("hotbarDrop", (bar, data, slot) => {
   if (data.type !== "Item") return;
@@ -671,23 +678,27 @@ Hooks.once("ready", async function () {
   // left un-migrated with nothing but a console trace to explain why.
   // Decided before anything is written: a character made while the packs fill
   // would otherwise make a new world look like an old one to be migrated.
-  await stampNewWorld(SYSTEM_ID, game.system.version);
-  if (game.settings.get(SYSTEM_ID, "autoSeedContent")) {
-    try {
-      await seedSystemPacks();
-    } catch (err) {
-      console.error("Lyrian Chronicles | Seeding compendium content failed", err);
-      ui.notifications.error(game.i18n.localize("LYRIAN.Seed.Failed"), { permanent: true });
+  // One GM does all of this. Two at once re-locked each other's packs half
+  // way, made the same entries twice and converted the same equipment twice.
+  if (game.users.activeGM?.id === game.user.id) {
+    await stampNewWorld(SYSTEM_ID, game.system.version);
+    if (game.settings.get(SYSTEM_ID, "autoSeedContent")) {
+      try {
+        await seedSystemPacks();
+      } catch (err) {
+        console.error("Lyrian Chronicles | Seeding compendium content failed", err);
+        ui.notifications.error(game.i18n.localize("LYRIAN.Seed.Failed"), { permanent: true });
+      }
     }
-  }
 
-  try {
-    await runMigrations(SYSTEM_ID, game.system.version);
-  } catch (err) {
-    // Each migration already reports its own failure and stops. This catches
-    // anything that goes wrong around the loop rather than inside it.
-    console.error("Lyrian Chronicles | Migration run failed", err);
-    ui.notifications.error(game.i18n.localize("LYRIAN.Migration.Interrupted"), { permanent: true });
+    try {
+      await runMigrations(SYSTEM_ID, game.system.version);
+    } catch (err) {
+      // Each migration already reports its own failure and stops. This catches
+      // anything that goes wrong around the loop rather than inside it.
+      console.error("Lyrian Chronicles | Migration run failed", err);
+      ui.notifications.error(game.i18n.localize("LYRIAN.Migration.Interrupted"), { permanent: true });
+    }
   }
 
   // Breakthroughs bought before they taught their abilities, and Demons given

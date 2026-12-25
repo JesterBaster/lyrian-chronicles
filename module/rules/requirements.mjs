@@ -198,6 +198,12 @@ export function evaluateRequirement(requirement, context = {}) {
     classDomain = true;
     addCheck(checks, "class:two-mastered", "LYRIAN.Requirement.Check.TwoClassesMastered", {},
       ownedClasses.filter((entry) => entry.mastered).length >= 2);
+    // Trickster: "of which 1 must be a tier 2 class".
+    const tier = Number(text.match(/\bof which (?:1|one) must be a tier (\d)/i)?.[1]);
+    if (tier) {
+      addCheck(checks, `class:tier:${tier}`, "LYRIAN.Requirement.Check.TierClassMastered", { tier },
+        ownedClasses.some((entry) => entry.mastered && entry.tier === tier));
+    }
   }
 
   // "Any tier 2 mastered" drops the word "class" in five 0.13.3 entries
@@ -416,6 +422,15 @@ export function evaluateRequirement(requirement, context = {}) {
   // parser that cannot safely reconstruct the rulebook's full expression.
   const domains = [raceDomain, breakthroughDomain, abilityDomain, classDomain].filter(Boolean).length;
   const crossDomainAlternative = /\bor\b/i.test(text) && domains > 1;
+  if (crossDomainAlternative) {
+    const refused = certainFailure(text, context);
+    if (refused) {
+      return {
+        status: REQUIREMENT_STATUS.FAIL, text, manual: [],
+        checks: [...checks.filter((check) => check.status === REQUIREMENT_STATUS.PASS), ...refused]
+      };
+    }
+  }
   const failed = checks.filter((check) => check.status === REQUIREMENT_STATUS.FAIL);
   const passed = checks.filter((check) => check.status === REQUIREMENT_STATUS.PASS);
   if (crossDomainAlternative && passed.length && !failed.length) {
@@ -436,6 +451,29 @@ export function evaluateRequirement(requirement, context = {}) {
     return { status: REQUIREMENT_STATUS.MANUAL, text, checks, manual: [...new Set(manual.length ? manual : ["Requirement needs confirmation"])] };
   }
   return { status: REQUIREMENT_STATUS.PASS, text, checks, manual: [] };
+}
+
+/**
+ * The failed checks that settle it whatever the "or" in a text leaves open, or
+ * null. Dragoon: "Lancer mastered. 10 Points in ... or be a Jiangshi" needs
+ * Lancer either way. Thief: "Be a rabbitfolk or have Rogue mastered and ..." is
+ * out when neither side is met.
+ */
+function certainFailure(text, context) {
+  if (/\balternatively\b/i.test(text)) return null;
+  const failedIn = (part) => {
+    const result = evaluateRequirement(part, context);
+    return result.status === REQUIREMENT_STATUS.FAIL
+      ? result.checks.filter((check) => check.status === REQUIREMENT_STATUS.FAIL) : null;
+  };
+  const sentences = text.split(/[.;]\s*(?=[A-Z0-9])/).map((part) => part.trim()).filter(Boolean);
+  for (const sentence of sentences) {
+    const routes = sentence.split(/\s+or\s+/i);
+    if (sentences.length < 2 && routes.length < 2) continue;
+    const failures = routes.map(failedIn);
+    if (failures.every(Boolean)) return failures.flat();
+  }
+  return null;
 }
 
 async function packCatalog(packName, fields = []) {

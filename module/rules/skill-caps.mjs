@@ -71,6 +71,8 @@ export function skillCapViolations(system, changes, caps = LYRIAN.skillCaps) {
     let match = path.match(/^system\.(skills|artisan|gathering)\.([^.]+)\.rank$/);
     if (match) {
       const [, group, skill] = match;
+      // Lowering a rank is always allowed, also when it is still over the cap.
+      if (Number(value) < (Number(system?.[group]?.[skill]?.rank) || 0)) continue;
       // Points a race, breakthrough or class put in the skill fill the cap too.
       const granted = Number(system?.[group]?.[skill]?.points) || 0;
       addViolation(violations, { path, group, skill, value: (Number(value) || 0) + granted, cap: groupCaps[group] });

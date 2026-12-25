@@ -73,11 +73,32 @@ export class LyrianCombat extends Combat {
     await combatant.actor.refreshTurn?.();
   }
 
-  /** @override */
-  async endCombat() {
+  /**
+   * @override
+   * The conclusion is announced once the fight is really over. Core's "End
+   * Combat" asks first, and announcing it beforehand told the table the fight
+   * had ended when the GM pressed No. Runs for whoever ended it.
+   */
+  _onDelete(options, userId) {
+    super._onDelete?.(options, userId);
+    if (userId !== game.user.id || !this.round) return;
+    this.#conclude().catch((error) => console.error("Lyrian Chronicles | Ending the encounter failed", error));
+  }
+
+  async #conclude() {
     await ChatMessage.create({
       content: `<p class="lyrian-banner">${game.i18n.localize("LYRIAN.Msg.EncounterConclusion")}</p>`
     });
-    return super.endCombat();
+    // "Once per round" lasts until your next turn, and there is none coming.
+    const actors = new Set(Array.from(this.combatants, (combatant) => combatant.actor).filter(Boolean));
+    for (const actor of actors) if (actor.isOwner) await actor.clearRoundLocks?.();
+  }
+
+  /** Somebody who joins a fight under way starts it like everyone else did. */
+  async welcome(combatant) {
+    const actor = combatant?.actor;
+    if (!this.round || !actor) return;
+    const alreadyIn = this.combatants.some((other) => other.id !== combatant.id && other.actor === actor);
+    if (!alreadyIn) await actor.startEncounter?.();
   }
 }

@@ -196,7 +196,7 @@
             <div class="lyr-row__body">
               <span class="lyr-row__name">{{item.name}}</span>
               <span class="lyr-row__meta">
-                {{item.system.craftingType}} · {{localize "LYRIAN.UI.SlotValue" slot=item.system.modSlot}}
+                {{#if (lt 1 item.system.quantity)}}×{{item.system.quantity}} · {{/if}}{{item.system.craftingType}} · {{localize "LYRIAN.UI.SlotValue" slot=item.system.modSlot}}
               </span>
             </div>
             <div class="lyr-row__actions">

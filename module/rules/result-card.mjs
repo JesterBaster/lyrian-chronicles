@@ -29,12 +29,13 @@ export function attackOutcome({ hits = false, defence = "none", reason = "" } = 
  * @param {string} [data.source]      What did it: the weapon, ability or potion.
  * @param {number|null} [data.amount] Damage taken or HP recovered.
  * @param {number} [data.guard]       Damage stopped by Guard.
+ * @param {number} [data.absorbed]    Part of the damage temporary HP took.
  * @param {number} [data.rpCost]      RP the reaction cost.
  * @param {boolean} [data.critBlocked] A blocked critical, so damage was rolled again.
  * @param {string} [data.note]        A line of text, already localized.
  */
 export function resultCardContext({
-  actor, outcome, source = "", amount = null, guard = 0, rpCost = 0, critBlocked = false, note = ""
+  actor, outcome, source = "", amount = null, guard = 0, absorbed = 0, rpCost = 0, critBlocked = false, note = ""
 }) {
   const shown = OUTCOMES[outcome] ?? OUTCOMES.hit;
   return {
@@ -46,6 +47,7 @@ export function resultCardContext({
     amount,
     amountLabel: outcome === "healed" ? "LYRIAN.Result.HpBack" : "LYRIAN.UI.Damage",
     guard: guard > 0 ? guard : 0,
+    absorbed: absorbed > 0 ? absorbed : 0,
     rpCost,
     critBlocked,
     note

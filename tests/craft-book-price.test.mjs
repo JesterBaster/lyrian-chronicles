@@ -115,7 +115,7 @@ test("the pricing helper reads fields owned Gear actually has", () => {
   assert.doesNotMatch(schema, /schema\.unitCost = /, "gear has no unitCost field");
 
   // And the converter is where the rename happens.
-  assert.match(IMPORT, /const value = numberFrom\(system\.cost\);/);
+  assert.match(IMPORT, /const value = numberFrom\(system\.cost\) \+/);
 
   const start = ACTOR.indexOf("_craftMaterialPrices(project)");
   const helper = ACTOR.slice(start, ACTOR.indexOf("\n  }", start));
