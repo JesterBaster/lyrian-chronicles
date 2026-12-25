@@ -9,6 +9,9 @@ export const REQUIREMENT_STATUS = Object.freeze({
   MANUAL: "manual"
 });
 
+/** An expertise has the rank, under a name the rulebook doesn't use. */
+const EXPERTISE_NAMED = "The expertise must be the one named";
+
 const EMPTY_REQUIREMENTS = new Set(["", "-", "none", "none.", "n/a"]);
 
 function key(value = "") {
@@ -141,7 +144,7 @@ function skillRequirement(text, skills, checks, manual) {
     const alternative = /\balternatively\b|\bor\s+(?:at least\s+)?\d+\s+(?:skill )?points?\b/i.test(sentence);
     const orRace = /\bor be an?\b/i.test(sentence);
     if (!alternative && !orRace && named.length && !met && ranked.length) {
-      manual.push("The expertise must be the one named");
+      manual.push(EXPERTISE_NAMED);
       continue;
     }
     if (!alternative && !orRace) {
@@ -155,7 +158,7 @@ function skillRequirement(text, skills, checks, manual) {
     const alike = !met && orRace && ranked.length > 0;
     const instrument = !met && ranked.length > 0 && /\bof an instrument\b/i.test(sentence);
     if (met || instrument || alike) route.status = REQUIREMENT_STATUS.PASS;
-    if (alike) manual.push("The expertise must be the one named");
+    if (alike) manual.push(EXPERTISE_NAMED);
     if (instrument) manual.push("The expertise must be for an instrument");
   }
 }
@@ -440,7 +443,7 @@ export function evaluateRequirement(requirement, context = {}) {
   }
   const failed = checks.filter((check) => check.status === REQUIREMENT_STATUS.FAIL);
   const passed = checks.filter((check) => check.status === REQUIREMENT_STATUS.PASS);
-  if (crossDomainAlternative && passed.length && !failed.length) {
+  if (crossDomainAlternative && passed.length && !failed.length && !manual.includes(EXPERTISE_NAMED)) {
     return { status: REQUIREMENT_STATUS.PASS, text, checks, manual };
   }
   if (crossDomainAlternative && failed.length) manual.push("An alternative requirement needs confirmation");
