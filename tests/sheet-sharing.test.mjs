@@ -136,7 +136,7 @@ test("a view-only reader keeps tabs and item reading, and loses everything else"
   assert.match(rule, /\.window-content/, "the window's own close and menu buttons stay clickable");
   assert.doesNotMatch(rule, /postItem/, "posting to chat needs an owner");
   const sheet = readFileSync(new URL("../module/sheets/actor-sheet.mjs", import.meta.url), "utf8");
-  assert.match(sheet, /const READONLY_ALLOWED = '\[data-action="tab"\], \[data-action="editItem"\]';/);
+  assert.match(sheet, /const READONLY_ALLOWED = '\[data-action="tab"\], \[data-action="editItem"\], \[data-action="openShop"\]';/);
 });
 
 test("a sheet the GM hides from a player closes instead of re-rendering", () => {

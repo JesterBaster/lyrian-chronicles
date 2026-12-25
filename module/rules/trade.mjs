@@ -183,6 +183,12 @@ export function planTradeSide({ side, items = [] } = {}) {
     // Arriving equipped would put a stranger's sword straight into the
     // receiver's hand, and their armour straight onto their body.
     if (data.system && "equipped" in data.system) data.system.equipped = false;
+    // What it cost in a shop, and the rig it sat in, stay behind.
+    if (data.flags?.[SYSTEM_ID]) {
+      delete data.flags[SYSTEM_ID].shopPrice;
+      delete data.flags[SYSTEM_ID].shopHidden;
+    }
+    if (data.system?.inCarrier) data.system.inCarrier = 0;
     if (STACKED_TYPES.includes(item.type)) data.system = { ...data.system, quantity: line.quantity };
 
     // A Mod belongs to its host, so it can only travel when the host does.

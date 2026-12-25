@@ -114,7 +114,11 @@ export class LyrianActor extends Actor {
     const clim = creationClim(this.type, data);
     this.updateSource({
       "system.schemaVersion": schemaVersionForCreation("Actor", this.system?.schemaVersion),
-      ...(clim === null ? {} : { "system.clim": clim })
+      ...(clim === null ? {} : { "system.clim": clim }),
+      // A character's token is the character. Left to Foundry's default it is a
+      // separate copy, and damage on the map never reaches the sheet.
+      ...(this.type === "character" && data?.prototypeToken?.actorLink === undefined
+        ? { "prototypeToken.actorLink": true } : {})
     });
     return allowed;
   }

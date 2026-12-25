@@ -170,7 +170,12 @@ export async function settleTrade(rawOffer) {
     forgetOffer(offer.id);
     emit({ type: "closed", offer: { id: offer.id } });
   }
-  const run = settling.then(() => performSettlement(offer));
+  return runSettlement(() => performSettlement(offer));
+}
+
+/** Carry out one settlement after the ones before it. Shops use this too. */
+export function runSettlement(operation) {
+  const run = settling.then(operation);
   settling = run.catch(() => {});
   return run;
 }
@@ -232,7 +237,7 @@ async function performSettlement(offer) {
 }
 
 /** Create the receiver's copies, then remove the giver's originals. */
-async function moveGoods(giver, receiver, side) {
+export async function moveGoods(giver, receiver, side) {
   if (!side.hosts.length && !side.sourceDeletes.length && !side.sourceUpdates.length) return;
 
   for (const host of side.hosts) {

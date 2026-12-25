@@ -15,8 +15,31 @@
 
   <div class="lyr-section-head">
     <span class="lyr-note">{{localize "LYRIAN.Trade.InventoryHint"}}</span>
-    <button type="button" data-action="openTrade"><i class="fa-solid fa-right-left"></i> {{localize "LYRIAN.Trade.Open"}}</button>
+    <div class="lyr-section-actions">
+      {{#if isCharacter}}<button type="button" data-action="openShop"><i class="fa-solid fa-store"></i> {{localize "LYRIAN.Shop.Shops"}}</button>{{/if}}
+      <button type="button" data-action="openTrade"><i class="fa-solid fa-right-left"></i> {{localize "LYRIAN.Trade.Open"}}</button>
+    </div>
   </div>
+
+  {{#if isNPC}}
+    {{#if isGM}}
+      <section class="lyr-shop-setup {{#if system.shop.open}}is-open{{/if}}">
+        <label class="lyr-check"><input type="checkbox" name="system.shop.open" {{checked system.shop.open}} /> <strong>{{localize "LYRIAN.Shop.IsShop"}}</strong></label>
+        <p class="lyr-note">{{localize "LYRIAN.Shop.SetupHint"}}</p>
+        {{#if system.shop.open}}
+          <div class="lyr-field-grid">
+            <label class="lyr-check"><input type="checkbox" name="system.shop.unlimited" {{checked system.shop.unlimited}} /> {{localize "LYRIAN.Shop.Unlimited"}}</label>
+            <label class="lyr-check"><input type="checkbox" name="system.shop.buys" {{checked system.shop.buys}} /> {{localize "LYRIAN.Shop.Buys"}}</label>
+            <label>{{localize "LYRIAN.Shop.SellPercent"}} <input type="number" name="system.shop.sellPercent" value="{{system.shop.sellPercent}}" min="0" step="5" /></label>
+            <label>{{localize "LYRIAN.Shop.BuyPercent"}} <input type="number" name="system.shop.buyPercent" value="{{system.shop.buyPercent}}" min="0" step="5" /></label>
+          </div>
+          <button type="button" data-action="openShop"><i class="fa-solid fa-store"></i> {{localize "LYRIAN.Shop.Manage"}}</button>
+        {{/if}}
+      </section>
+    {{else}}
+      {{#if system.shop.open}}<button type="button" data-action="openShop"><i class="fa-solid fa-store"></i> {{localize "LYRIAN.Shop.Enter"}}</button>{{/if}}
+    {{/if}}
+  {{/if}}
 
   {{#each equipmentConflicts as |conflict|}}
     <p class="lyr-warn"><i class="fa-solid fa-triangle-exclamation"></i> {{conflict.message}}</p>
@@ -113,8 +136,19 @@
             <span class="lyr-row__meta">
               ×{{item.system.quantity}}
               {{#if item.system.units}} · {{item.system.units}} {{localize "LYRIAN.UI.Units"}}{{/if}}
-              {{#if item.system.countsAsBurden}} · {{localize "LYRIAN.UI.Burden"}} {{item.system.totalBurden}}{{else}} · {{localize "LYRIAN.UI.Stowed"}}{{/if}}
+              {{#if item.system.countsAsBurden}} · {{localize "LYRIAN.UI.Burden"}} {{#with (lookup @root.carried item.id) as |carried|}}{{carried.burden}}{{else}}{{item.system.totalBurden}}{{/with}}{{else}} · {{localize "LYRIAN.UI.Stowed"}}{{/if}}
+              {{#with (lookup @root.carriers item.id) as |carrier|}} · <strong>{{localize "LYRIAN.Carrier.Holding" used=carrier.used capacity=carrier.capacity}}</strong>{{/with}}
             </span>
+            {{#with (lookup @root.carried item.id) as |carried|}}
+              <span class="lyr-carried">
+                {{localize "LYRIAN.Carrier.Inside" name=carried.name}}
+                <button type="button" class="lyr-step" data-action="adjustCarried" data-delta="-1" {{#unless carried.inside}}disabled{{/unless}}
+                        title="{{localize "LYRIAN.Carrier.TakeOut"}}" aria-label="{{localize "LYRIAN.Carrier.TakeOut"}}">&minus;</button>
+                <strong>{{carried.inside}}</strong>
+                <button type="button" class="lyr-step" data-action="adjustCarried" data-delta="1" {{#unless carried.canAdd}}disabled{{/unless}}
+                        title="{{localize "LYRIAN.Carrier.PutIn"}}" aria-label="{{localize "LYRIAN.Carrier.PutIn"}}">+</button>
+              </span>
+            {{/with}}
             {{#each (lyrianInstalledMods @root.items.installedMods item.id) as |mod|}}
               <div class="lyr-row__mod" data-item-id="{{mod.id}}">
                 <span class="lyr-row__meta">{{localize "LYRIAN.UI.Mods"}}: {{mod.name}} · {{localize "LYRIAN.UI.SlotValue" slot=(lyrianModSlot mod)}}{{#if (lyrianModEffect mod)}} · <em class="lyr-tag" title="{{localize "LYRIAN.ModEffect.AutoHint"}}">{{lyrianModEffect mod}}</em>{{/if}}</span>

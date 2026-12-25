@@ -1,0 +1,16 @@
+<div class="lyrian-card lyr-shop-card">
+  <header class="lyrian-card__head">
+    <img src="{{shop.img}}" alt="" />
+    <div>
+      <h3>{{shop.name}}</h3>
+      <span class="lyrian-card__sub">{{localize "LYRIAN.Shop.Shop"}}</span>
+    </div>
+    {{#if total}}<strong class="lyr-shop-card__total">{{#if icon}}<i class="{{icon}}" aria-hidden="true"></i>{{/if}} {{total}} {{localize "LYRIAN.UI.Clim"}}</strong>{{/if}}
+  </header>
+  <p class="lyrian-card__line">{{text}}</p>
+  {{#if invite}}
+    <div class="lyrian-card__buttons">
+      <button type="button" data-lyrian-action="openShop"><i class="fa-solid fa-store"></i> {{localize "LYRIAN.Shop.Enter"}}</button>
+    </div>
+  {{/if}}
+</div>

@@ -117,7 +117,7 @@ test("an unlinked token's initiative goes to that token only", () => {
   assert.equal(initiativeTargets({ combatants, actorId: "goblin" }).length, 3);
 });
 
-test("trade lists unlinked tokens, but never a hidden one to a player", async () => {
+test("trade lists fallen tokens to loot, but never a hidden one to a player", async () => {
   const hero = makeActor(LyrianCharacter, { type: "character", name: "Ann" });
   const seen = makeActor(LyrianNPC, { type: "monster", name: "Goblin" });
   const ambush = makeActor(LyrianNPC, { type: "monster", name: "Goblin" });
@@ -133,7 +133,11 @@ test("trade lists unlinked tokens, but never a hidden one to a player", async ()
     game.user.isGM = false;
     const partners = async () => (await new LyrianTradeOffer({ actor: hero })._prepareContext()).partners.map((p) => p.uuid);
     const asPlayer = await partners();
-    assert.ok(asPlayer.includes(seen.uuid));
+    assert.ok(!asPlayer.includes(seen.uuid), "one still standing is not a trade partner");
+    for (const goblin of [seen, ambush, unseen]) goblin.statuses = new Set(["dead"]);
+    const looting = await partners();
+    assert.ok(looting.includes(seen.uuid));
+    assert.ok(!looting.includes(ambush.uuid) && !looting.includes(unseen.uuid));
     assert.ok(!asPlayer.includes(ambush.uuid));
     assert.ok(!asPlayer.includes(unseen.uuid), "behind a wall or fog");
     game.user.isGM = true;

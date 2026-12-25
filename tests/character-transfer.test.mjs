@@ -7,9 +7,9 @@ import {
   characterExportFileName,
   characterImportPlan,
   exportedSystemVersion,
+  OLDEST_CHARACTER_FILE,
   TRANSFER_FORMAT
 } from "../module/rules/character-transfer.mjs";
-import { VERSIONS } from "../migrations/migrate.mjs";
 
 const SOURCE = {
   _id: "abcdefghijklmnop",
@@ -86,13 +86,13 @@ test("bad files are refused before anything is written", () => {
 
 test("files from before the latest migration are refused", () => {
   const old = { name: "Mira", type: "character", system: {}, flags: { exportSource: { systemVersion: "0.5.2" } } };
-  const plan = characterImportPlan(old, { targetType: "character", minVersion: VERSIONS.at(-1) });
+  const plan = characterImportPlan(old, { targetType: "character", minVersion: OLDEST_CHARACTER_FILE });
   assert.deepEqual(plan, { ok: false, error: "TooOld", version: "0.5.2" });
   assert.equal(exportedSystemVersion(old), "0.5.2");
   // Our own stamp wins over Foundry's.
   const ours = characterExportData(old, { systemVersion: "0.6.56" });
   assert.equal(exportedSystemVersion(ours), "0.6.56");
-  assert.equal(characterImportPlan(ours, { targetType: "character", minVersion: VERSIONS.at(-1) }).ok, true);
+  assert.equal(characterImportPlan(ours, { targetType: "character", minVersion: OLDEST_CHARACTER_FILE }).ok, true);
   // A hand-made file that does not say is let through.
   assert.equal(characterImportPlan({ name: "M", type: "character", system: {} },
     { targetType: "character", minVersion: "0.6.40" }).ok, true);

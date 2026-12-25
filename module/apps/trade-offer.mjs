@@ -4,6 +4,11 @@ import { proposeTrade } from "../trade/trade-service.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
+/** Down or dead, so what it carried is there for the taking. */
+function isFallen(actor) {
+  return Boolean(actor.statuses?.has?.("dead") || actor.statuses?.has?.("downed"));
+}
+
 /**
  * Compose a trade offer.
  *
@@ -44,8 +49,10 @@ export class LyrianTradeOffer extends HandlebarsApplicationMixin(ApplicationV2) 
   }
 
   async _prepareContext() {
-    // Only actors somebody can actually answer for. An unowned NPC still
-    // qualifies, because a GM answers for it — that is how shop trade works.
+    // Only actors somebody can actually answer for. Players trade with each
+    // other; an NPC that sells things is a shop, with a window of its own. What
+    // is left for a player here is a fallen enemy, to loot. A GM hands things
+    // to anyone.
     // Unlinked tokens on the current scene are their own copies: looting a
     // slain Goblin takes from that Goblin, not from every Goblin placed later.
     // A player is only offered tokens they can see right now: listing one that
@@ -61,7 +68,7 @@ export class LyrianTradeOffer extends HandlebarsApplicationMixin(ApplicationV2) 
       copies.set(name, copy);
       // Five Goblins read alike, so say which is targeted or already down.
       const key = targeted.has(token.id) ? "TokenTargeted"
-        : token.actor.statuses?.has?.("dead") || token.actor.statuses?.has?.("downed") ? "TokenDown"
+        : isFallen(token.actor) ? "TokenDown"
           : "TokenPartner";
       tokenNames.set(token.actor, game.i18n.format(`LYRIAN.Trade.${key}`, {
         name: copy > 1 ? `${name} ${copy}` : name
@@ -69,7 +76,8 @@ export class LyrianTradeOffer extends HandlebarsApplicationMixin(ApplicationV2) 
     }
     const partners = [...game.actors, ...tokenNames.keys()]
       .filter((actor) => actor.uuid !== this.actor.uuid
-        && ["character", "npc", "monster"].includes(actor.type)
+        && (actor.type === "character" || (["npc", "monster"].includes(actor.type)
+          && (game.user.isGM || isFallen(actor))))
         && respondersFor(actor, game.users).length > 0)
       .map((actor) => ({
         uuid: actor.uuid,

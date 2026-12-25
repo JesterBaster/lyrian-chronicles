@@ -512,6 +512,9 @@ export class LyrianGear extends LyrianItemBase {
     // Rulebook 0.13.3: a kit picked up on an adventure can be stored for 0
     // Burden, but cannot be used for the rest of that adventure.
     schema.stored = new fields.BooleanField({ initial: false });
+    // How many of this stack sit in an alchemy rig or fuel cartridge pack.
+    // See rules/carriers.mjs.
+    schema.inCarrier = int(0, { min: 0 });
     schema.materialType = new fields.StringField({ blank: true, initial: "" });
     schema.units = int(0, { min: 0 });
     return schema;
