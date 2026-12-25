@@ -1,4 +1,4 @@
-import { collectActorProficiencies, proficiencyKey } from "./proficiencies.mjs";
+import { collectActorProficiencies, coversProficiency, isWeaponKind } from "./proficiencies.mjs";
 
 const WEAPON_GROUPS = Object.freeze([
   // "Both swords are treated as Light Swords."
@@ -65,8 +65,8 @@ const WEAPON_PROFICIENCIES = Object.freeze({
   lance: "Lance",
   whip: "Whip",
   gauntlet: "Gauntlets",
-  wand: "Channeling Weapons",
-  staff: "Channeling Weapons",
+  wand: "Wands",
+  staff: "Staves",
   scythe: "Scythe",
   scissors: "Giant Scissors",
   pickaxe: "Pickaxe",
@@ -123,8 +123,7 @@ function flagsWithReference(data) {
 
 function hasProficiency(values, expected) {
   if (!expected) return true;
-  const expectedKey = proficiencyKey(expected);
-  return values.some((value) => proficiencyKey(value) === expectedKey);
+  return coversProficiency(values, expected);
 }
 
 /**
@@ -147,6 +146,10 @@ export function requiredProficiency(item) {
  * box each time, never from an earlier result.
  */
 export function applyOwnedProficiencies(actor) {
+  // Battlemaster: "You are considered proficient with every melee weapon you
+  // wield (This does not count as being proficient for class requirements)."
+  const allMelee = Array.from(actor?.items ?? []).some((item) => item.type === "class" &&
+    item.system.relationships?.key_ability === "key-ability--arms-mastery");
   let groups = null;
   for (const item of actor?.items ?? []) {
     if (item.type !== "weapon" && item.type !== "armor") continue;
@@ -157,7 +160,8 @@ export function applyOwnedProficiencies(actor) {
     if (!needed) continue;
     groups ??= collectActorProficiencies(actor).groups;
     const owned = groups[needed.kind].map((entry) => entry.name);
-    if (!hasProficiency(owned, needed.name)) continue;
+    if (!hasProficiency(owned, needed.name) && !(allMelee && needed.kind === "weapons" &&
+      isWeaponKind(needed.name, { melee: true }))) continue;
     item.system.proficientByCharacter = true;
     item.system.proficient = true;
   }

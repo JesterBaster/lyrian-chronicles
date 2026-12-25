@@ -431,6 +431,8 @@ export class LyrianRace extends LyrianItemBase {
     schema.selectedMainStat = new fields.StringField({ blank: true, initial: "" });
     schema.selectedSubStat = new fields.StringField({ blank: true, initial: "" });
     schema.selectedVariant = new fields.StringField({ blank: true, initial: "" });
+    // A Demon's clan perk, a Ryujin's element. See rules/race-choices.mjs.
+    schema.choices = new fields.ObjectField({ required: true, nullable: false, initial: {} });
     schema.variants = new fields.ArrayField(new fields.ObjectField(), { required: false, initial: [] });
     schema.grantedProficiencies = new fields.StringField({ blank: true, initial: "" });
     schema.grantedSkills = new fields.StringField({ blank: true, initial: "" });

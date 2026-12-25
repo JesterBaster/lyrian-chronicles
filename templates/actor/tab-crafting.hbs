@@ -289,7 +289,7 @@
       {{#each artisanList as |skill|}}
         <div class="lyr-skill-entry {{#if skill.atCap}}lyr-skill--capped{{/if}}">
           <div class="lyr-skill">
-            <button type="button" class="lyr-skill__roll" data-action="rollArtisan" data-skill="{{skill.key}}">{{skill.label}}</button>
+            <button type="button" class="lyr-skill__roll" data-action="rollArtisan" data-skill="{{skill.key}}">{{skill.label}}{{#if skill.transmuter}} <em class="lyr-tag">{{localize "LYRIAN.Crafting.TransmuterPoints" points=skill.transmuter}}</em>{{/if}}</button>
             <span class="lyr-skill__total">{{lyrianSigned skill.total}}</span>
             <input class="lyr-skill__rank" type="number" name="system.artisan.{{skill.key}}.rank"
                    value="{{skill.rank}}" min="0" step="1"

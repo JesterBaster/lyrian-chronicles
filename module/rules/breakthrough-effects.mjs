@@ -57,7 +57,11 @@ export const ELEMENTAL_MASTERIES = Object.freeze({
   lightning: { name: "Lightning", documentId: "b492e3400016698d" },
   wind: { name: "Wind", documentId: "8a7fdedb73c3a3dd" },
   holy: { name: "Holy", documentId: "c1e1327b25878108" },
-  dark: { name: "Dark", documentId: "db3a1cfcaac54ee6" }
+  dark: { name: "Dark", documentId: "db3a1cfcaac54ee6" },
+  // The rulebook has these two only inside class abilities, not as an ability
+  // of their own, so they are counted (rules/elements.mjs) but add no item.
+  water: { name: "Water" },
+  earth: { name: "Earth" }
 });
 
 /** Skill Training's other option; the player adds the two points by hand. */
@@ -130,7 +134,7 @@ export function breakthroughAbilityGrants(item, items = []) {
     if (choice.key !== "element") continue;
     for (const value of chosen(item, choice)) {
       const mastery = Object.hasOwn(ELEMENTAL_MASTERIES, value) ? ELEMENTAL_MASTERIES[value] : null;
-      if (mastery) {
+      if (mastery?.documentId) {
         grants.push({
           stableId: `ability--elemental-mastery-${value}`,
           uuid: `Compendium.lyrian-chronicles.player-abilities.Item.${mastery.documentId}`

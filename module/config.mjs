@@ -86,7 +86,8 @@ LYRIAN.artisanSkills = {
   farmer: "LYRIAN.Artisan.Farmer",
   carpenter: "LYRIAN.Artisan.Carpenter",
   armorsmith: "LYRIAN.Artisan.Armorsmith",
-  artificer: "LYRIAN.Artisan.Artificer"
+  artificer: "LYRIAN.Artisan.Artificer",
+  culinarian: "LYRIAN.Artisan.Culinarian"
 };
 
 /** Gathering skills. Capped at 15, no expertise possible. */
@@ -95,7 +96,8 @@ LYRIAN.gatheringSkills = {
   woodcutting: "LYRIAN.Gathering.Woodcutting",
   botany: "LYRIAN.Gathering.Botany",
   hunting: "LYRIAN.Gathering.Hunting",
-  fishing: "LYRIAN.Gathering.Fishing"
+  fishing: "LYRIAN.Gathering.Fishing",
+  foraging: "LYRIAN.Gathering.Foraging"
 };
 
 /**

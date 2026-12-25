@@ -32,6 +32,16 @@
     </details>
   {{/inline}}
 
+  {{#*inline "statPreview"}}
+    <h3 class="lyr-subheading">{{localize "LYRIAN.Creation.PreviewTitle"}}</h3>
+    <div class="lyr-stat-preview">
+      {{#each @root.preview as |stat|}}
+        <span title="{{localize stat.hint}}"><small>{{localize stat.label}}</small><strong>{{stat.value}}</strong><em>{{localize stat.hint}}</em></span>
+      {{/each}}
+    </div>
+    <p class="lyr-note">{{localize "LYRIAN.Creation.PreviewNote"}}</p>
+  {{/inline}}
+
   <label class="lyr-mirane {{#if state.mirane}}is-on{{/if}}">
     <input type="checkbox" id="lyr-cc-mirane" name="mirane" {{#if state.mirane}}checked{{/if}} />
     <span>
@@ -105,6 +115,7 @@
             {{/if}}
             {{#if selectedRace.system.attributes}}<p><strong>{{localize "LYRIAN.UI.Attributes"}}:</strong> {{selectedRace.system.attributes}}</p>{{/if}}
             {{#if showRaceAmbition}}<p><strong>{{localize "LYRIAN.UI.Ambition"}}:</strong> {{selectedRace.system.ambition}}</p>{{/if}}
+            {{#if ambition}}<p class="lyr-ok">{{localize "LYRIAN.Creation.AmbitionHint" exp=ambition}}</p>{{/if}}
             {{#if selectedRace.system.description}}
               <details class="lyr-row__more" data-detail-key="race-{{selectedRace.id}}">
                 <summary>{{localize "LYRIAN.Creation.AboutRace" name=selectedRace.name}}</summary>
@@ -156,6 +167,29 @@
               </select>
             </label>
           {{/if}}
+
+          {{#each raceChoices as |race|}}
+            <div class="lyr-assign">{{race.name}}
+              <span class="lyr-breakthrough-choices">
+                {{#each race.slots as |slot|}}
+                  <select name="raceChoice.{{race.id}}.{{slot.key}}.{{slot.index}}" aria-label="{{localize slot.label}}">
+                    {{#unless (eq slot.key "clanPerk")}}<option value="">{{localize slot.label}}</option>{{/unless}}
+                    {{#each slot.options as |option|}}<option value="{{option.value}}" {{#if option.selected}}selected{{/if}}>{{localize option.label}}</option>{{/each}}
+                  </select>
+                {{/each}}
+              </span>
+            </div>
+          {{/each}}
+
+          {{#each raceTraits as |race|}}
+            <h3 class="lyr-subheading">{{localize "LYRIAN.Creation.TraitsOf" name=race.name}}</h3>
+            {{#each race.traits as |trait|}}
+              <details class="lyr-row__more" data-detail-key="trait-{{trait.id}}">
+                <summary>{{trait.name}}</summary>
+                <div class="lyr-pick__description">{{{trait.description}}}</div>
+              </details>
+            {{/each}}
+          {{/each}}
         {{/if}}
       {{else}}
         <p class="lyr-empty">{{localize "LYRIAN.Creation.EmptyRaces"}}</p>
@@ -174,6 +208,7 @@
         <p><strong>{{localize "LYRIAN.Creation.YourClasses"}}:</strong>
           {{#if classPicks.length}}{{localize "LYRIAN.Creation.ClassSpend" spent=classCost left=classExpLeft}}{{else}}{{localize "LYRIAN.Creation.NoClassYet"}}{{/if}}</p>
         <p>{{localize "LYRIAN.Creation.InterludeLeft" left=interludeLeft}}</p>
+        {{#if classExpLost}}{{#if classPicks.length}}<p class="lyr-warn">{{localize "LYRIAN.Creation.ClassExpUnspent" left=classExpLost}}</p>{{/if}}{{/if}}
         {{#each racialClasses as |cls|}}<p class="lyr-ok">{{localize "LYRIAN.Creation.RacialClass" name=cls.name level=cls.level}}</p>{{/each}}
         {{#if classPicks.length}}
           <div class="lyr-chosen-strip">
@@ -229,11 +264,13 @@
                         {{#if cls.selected}}<span class="lyr-tag is-gold">{{localize "LYRIAN.Creation.Chosen"}}</span>{{/if}}
                         {{#if cls.unlocked}}{{#unless cls.selected}}<span class="lyr-tag is-ok">{{localize "LYRIAN.Creation.Unlocked"}}</span>{{/unless}}{{/if}}
                         {{#if cls.racial}}<span class="lyr-tag is-ok">{{localize "LYRIAN.Creation.WithYourRace"}}</span>{{/if}}
+                        {{#if cls.waived}}<span class="lyr-tag is-ok">{{localize "LYRIAN.Creation.WaivedByRace"}}</span>{{/if}}
                         {{#if cls.barred}}<span class="lyr-tag is-warn">{{localize "LYRIAN.Creation.Mirane.Barred"}}</span>{{/if}}
                         {{#if cls.manual}}<span class="lyr-tag">{{localize "LYRIAN.Creation.CheckWithGm"}}</span>{{/if}}
                       </div>
                       <div class="lyr-row__meta">{{cls.roles}}{{#if cls.difficulty}}{{#if cls.roles}} · {{/if}}{{localize "LYRIAN.Creation.Difficulty" value=cls.difficulty}}{{/if}}</div>
                       {{#if cls.requirements}}<div class="lyr-row__req">{{localize "LYRIAN.Creation.Requires"}}: {{cls.requirements}}</div>{{/if}}
+                      {{#if cls.refunds}}<div class="lyr-ok">{{localize "LYRIAN.Creation.RefundedFor" abilities=cls.refunds}}</div>{{/if}}
                       {{#each cls.blockers as |text|}}<div class="lyr-row__blocker">{{localize "LYRIAN.Creation.NeedsFirst" requirement=text}}</div>{{/each}}
                       {{#each cls.warnings as |text|}}<div class="lyr-row__blocker is-soft">{{localize "LYRIAN.Creation.NeedsLater" requirement=text}}</div>{{/each}}
                       {{#unless cls.affordable}}<div class="lyr-row__blocker is-soft">{{#if cls.noInterlude}}{{localize "LYRIAN.Creation.NoInterlude"}}{{else}}{{localize "LYRIAN.Creation.CannotAfford"}}{{/if}}</div>{{/unless}}
@@ -414,6 +451,7 @@
         {{/each}}
       </div>
       {{#if statsComplete}}<p class="lyr-ok">{{localize "LYRIAN.Creation.StatsAssigned"}}</p>{{/if}}
+      {{> statPreview}}
 
       <h2 class="lyr-heading">{{localize "LYRIAN.Creation.SkillPoints"}}</h2>
       <p class="lyr-note">{{localize "LYRIAN.Creation.SkillsHow" total=state.skillPoints}}</p>
@@ -593,7 +631,7 @@
           <span class="lyr-review__value">
             {{#each classPicks as |cls|}}{{#if @index}}, {{/if}}{{cls.name}} ({{localize "LYRIAN.Creation.LevelValue" level=cls.level}}){{else}}—{{/each}}
             · {{localize "LYRIAN.UI.ExpAmount" exp=classCost}}
-            {{#if (lt 0 classExpLeft)}}<br /><span class="lyr-warn">{{localize "LYRIAN.Creation.ClassExpUnspent" left=classExpLeft}}</span>{{/if}}
+            {{#if classExpLost}}<br /><span class="lyr-warn">{{localize "LYRIAN.Creation.ClassExpUnspent" left=classExpLost}}</span>{{else if (lt 0 classExpLeft)}}<br /><span class="lyr-note">{{localize "LYRIAN.Creation.ClassExpKept" left=classExpLeft}}</span>{{/if}}
           </span>
           <button type="button" class="lyr-review__edit" data-action="goStep" data-step="classes">{{localize "LYRIAN.Creation.Edit"}}</button>
         </div>
@@ -621,6 +659,7 @@
           <button type="button" class="lyr-review__edit" data-action="goStep" data-step="equipment">{{localize "LYRIAN.Creation.Edit"}}</button>
         </div>
       </div>
+      {{> statPreview}}
       <h3 class="lyr-subheading">{{localize "LYRIAN.Creation.Readiness"}}</h3>
       <div class="lyr-skill-buy">
         {{#each creationChecks as |check|}}

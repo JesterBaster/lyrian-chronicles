@@ -125,7 +125,8 @@ export const EQUIPMENT_CATEGORIES = Object.freeze([
   { pack: "weapons", label: "LYRIAN.Creation.Category.weapons" },
   { pack: "armor-shields", label: "LYRIAN.Creation.Category.armor-shields" },
   { pack: "consumables", label: "LYRIAN.Creation.Category.consumables" },
-  { pack: "gear-kits", label: "LYRIAN.Creation.Category.gear-kits" }
+  { pack: "gear-kits", label: "LYRIAN.Creation.Category.gear-kits" },
+  { pack: "artifices", label: "LYRIAN.Creation.Category.artifices" }
 ]);
 
 /** The values of a stat array that no stat has taken yet, in array order. */
@@ -159,14 +160,22 @@ export function passesFilters(tags = "", filters = {}) {
 }
 
 /**
- * A second route to a class that `evaluateRequirement` cannot see: an element
- * mastery ("Any class mastered or Fire mastery", "Mage mastered or Wind
- * mastered"), an "Alternatively, ..." sentence, or "or 10 points in" a skill.
+ * What an entry costs, or null when no one price is printed: a relic, a list of
+ * materials, "Original Weapon + 3000", "2000/4000/10000 Clim".
+ */
+export function printedPrice(cost) {
+  const text = String(cost ?? "").replaceAll(",", "").trim();
+  const match = text.match(/^(\d+)\s*(?:c|clim)?\.?$/i);
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * A second route to a class that `evaluateRequirement` cannot see at creation:
+ * an "Alternatively, ..." sentence, or "or 10 points in" a skill.
  * A class with one is never locked, since the player may qualify that way.
  */
 const OTHER_ROUTE = new RegExp([
   "\\balternatively\\b",
-  "\\bor\\s+(?:have\\s+)?(?:the\\s+)?(?:wind|dark|fire|lightning|holy|frost|ice|earth|water|light|shadow)\\b(?:\\s+element)?\\s+master(?:ed|y)\\b",
   "\\bor\\s+(?:at least\\s+)?\\d+\\s+points?\\b"
 ].join("|"), "i");
 

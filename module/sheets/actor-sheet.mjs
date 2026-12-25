@@ -1,3 +1,6 @@
+import { raceChoiceSlots } from "../rules/race-choices.mjs";
+import { elementNames } from "../rules/elements.mjs";
+import { classWaiver } from "../rules/race-traits.mjs";
 import { carriedKind, carrierLoad, carrierOf, unitsAfter } from "../rules/carriers.mjs";
 import { openShopWindow } from "../trade/shop-service.mjs";
 import { requiredProficiency } from "../rules/equipment-import.mjs";
@@ -730,7 +733,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     } : null;
     context.raceRows = buckets.races.map((item) => {
       const selection = selectedRaceSkillBonuses(item.system);
-      return { item, ...selection };
+      return { item, ...selection, slots: raceChoiceSlots(item.system, this.document.items) };
     });
 
     // EXP actually committed to classes and breakthroughs, for cross-checking Spirit Core.
@@ -739,6 +742,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       (n, b) => n + b.system.expCost,
       0
     );
+    context.elements = elementNames(this.document.system.elements).join(", ");
     context.skybound = skyboundTrialStatus(this.document.system);
   }
 
@@ -889,6 +893,18 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         await item.update({ [`system.choices.${choiceKey}`]: values });
         // A second Demon house can come with a class.
         if (choiceKey === "house" && value) await this.#announceStartingClasses();
+      });
+    });
+
+    // "All of these points in one skill", instead of five separate picks.
+    this.#bindOnce("[data-choice-fill]", "change", (event) => {
+      const { itemId, choiceKey, choiceCount } = event.currentTarget.dataset;
+      const value = event.currentTarget.value;
+      if (!value) return;
+      return queueDocumentWrite(this.document, async () => {
+        await this.document.items.get(itemId)?.update({
+          [`system.choices.${choiceKey}`]: Array.from({ length: Number(choiceCount) || 1 }, () => value)
+        });
       });
     });
 
@@ -1083,7 +1099,10 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         ui.notifications.warn(game.i18n.format("LYRIAN.Requirement.Duplicate", { name: owned.name }));
         return null;
       }
-      const meetsRequirements = await confirmItemRequirements(this.document, owned);
+      // Sheepfolk and Aetherie: no requirements, and 100 EXP less.
+      const waiver = classWaiver(this.document.items.filter((item) => item.type === "race")
+        .map((item) => item.system), owned.system.stableId);
+      const meetsRequirements = Boolean(waiver) || await confirmItemRequirements(this.document, owned);
       if (!meetsRequirements) {
         await owned.delete();
         return null;
@@ -1092,7 +1111,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (owned.system.abilitiesUnlocked > 1 || owned.system.freeExp) {
         await owned.update({ "system.abilitiesUnlocked": 1, "system.freeExp": 0 });
       }
-      const unlockExp = Number(owned.system.unlockCost ?? owned.system.tier * LYRIAN.progression.classCostPerTier);
+      const fullExp = Number(owned.system.unlockCost ?? owned.system.tier * LYRIAN.progression.classCostPerTier);
+      const unlockExp = Math.max(0, fullExp - (waiver?.discount ?? 0));
       // "If you would get a duplicate ability by spending EXP in a class, the
       // EXP spent is refunded. This applies even when learning a new class."
       const known = this.#knownGrant(owned, 1);
@@ -1131,8 +1151,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         return null;
       }
       if (known) {
-        await owned.update({ "system.freeExp": unlockExp, "flags.lyrian-chronicles.refundedLevels": [1] });
-      }
+        await owned.update({ "system.freeExp": fullExp, "flags.lyrian-chronicles.refundedLevels": [1] });
+      } else if (waiver) await owned.update({ "system.freeExp": fullExp - unlockExp });
       await this.document.update({
         "system.interlude.points": this.document.system.interlude.points - 1
       });
@@ -1657,8 +1677,9 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async #onRollSkill(event, target) {
-    const index = target.dataset.expertiseIndex;
+    const { expertiseIndex: index, freeIndex } = target.dataset;
     await this.document.rollSkill(target.dataset.skill, {
+      freeIndex: freeIndex === undefined ? undefined : Number(freeIndex),
       expertiseIndex: index === undefined ? undefined : Number(index)
     });
   }

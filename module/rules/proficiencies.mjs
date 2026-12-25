@@ -1,4 +1,5 @@
 import { mixedHouse } from "./breakthrough-effects.mjs";
+import { tookClanSkills } from "./race-choices.mjs";
 
 const CANONICAL = Object.freeze({
   "light armor": ["armor", "Light Armor"],
@@ -32,6 +33,8 @@ const CANONICAL = Object.freeze({
   "twinblades": ["weapons", "Twinblade"],
   "thrown weapon": ["weapons", "Thrown Weapons"],
   "thrown weapons": ["weapons", "Thrown Weapons"],
+  "throwing weapon": ["weapons", "Thrown Weapons"],
+  "throwing weapons": ["weapons", "Thrown Weapons"],
   "set of missile": ["weapons", "Set of Missiles"],
   "set of missiles": ["weapons", "Set of Missiles"],
   "bow": ["weapons", "Bow"],
@@ -59,13 +62,13 @@ const CANONICAL = Object.freeze({
   "gauntlets": ["weapons", "Gauntlets"],
   "channeling weapon": ["weapons", "Channeling Weapons"],
   "channeling weapons": ["weapons", "Channeling Weapons"],
-  "wand": ["weapons", "Channeling Weapons"],
-  "wands": ["weapons", "Channeling Weapons"],
-  "staff": ["weapons", "Channeling Weapons"],
-  "staffs": ["weapons", "Channeling Weapons"],
-  "staves": ["weapons", "Channeling Weapons"],
-  "magic staff": ["weapons", "Channeling Weapons"],
-  "magic staffs": ["weapons", "Channeling Weapons"],
+  "wand": ["weapons", "Wands"],
+  "wands": ["weapons", "Wands"],
+  "staff": ["weapons", "Staves"],
+  "staffs": ["weapons", "Staves"],
+  "staves": ["weapons", "Staves"],
+  "magic staff": ["weapons", "Staves"],
+  "magic staffs": ["weapons", "Staves"],
   "scythe": ["weapons", "Scythe"],
   "scythes": ["weapons", "Scythe"],
   "giant scissors": ["weapons", "Giant Scissors"],
@@ -93,18 +96,69 @@ export const COMMON_WEAPON_PROFICIENCIES = Object.freeze([
   "Thrown Weapons", "Set of Missiles", "Bow", "Crossbow", "Musket", "Sling"
 ]);
 
+/**
+ * Gauntlets are left out: "If you are proficient in unarmed attacks, you are
+ * automatically proficient in this weapon. Otherwise, you are never proficient."
+ */
 export const SPECIALIZED_WEAPON_PROFICIENCIES = Object.freeze([
-  "Pistol", "Shotgun", "Sniper Rifle", "Saboteur Thread Daggers", "Lance", "Whip", "Gauntlets"
+  "Pistol", "Shotgun", "Sniper Rifle", "Saboteur Thread Daggers", "Lance", "Whip", "Channeling Weapons",
+  "Artifice Chainsaws"
 ]);
 
+/** Artisan weapons, "a subclass of specialized weapons". */
 export const OTHER_WEAPON_PROFICIENCIES = Object.freeze([
-  "Channeling Weapons", "Scythe", "Giant Scissors", "Pickaxe", "Hori", "Sickle", "Smith's Hammer"
+  "Scythe", "Giant Scissors", "Pickaxe", "Hori", "Sickle", "Smith's Hammer"
 ]);
 
 /** Common groups used at range; the rest are melee. A thrown weapon is both. */
 const COMMON_RANGED = Object.freeze([
   "Thrown Weapons", "Set of Missiles", "Bow", "Crossbow", "Musket", "Sling"
 ]);
+
+const RANGED = new Set([
+  ...COMMON_RANGED.filter((name) => name !== "Thrown Weapons"), "Pistol", "Shotgun", "Sniper Rifle", "Cannons", "Wands"
+]);
+/** Melee groups with no two-handed version. */
+const ONE_HANDED = new Set([
+  "Small Weapons", "Light Swords", "Dueling Weapons", "Saboteur Thread Daggers", "Lance", "Whip", "Gauntlets", "Hori",
+  "Sickle", "Unarmed", "Thrown Weapons"
+]);
+
+/** Whether a weapon group is of the kind a rule asks for: "any two-handed melee weapon". */
+export function isWeaponKind(name, { melee = false, ranged = false, twoHanded = false } = {}) {
+  const known = canonicalProficiency(name, "weapons");
+  if (known.kind !== "weapons") return false;
+  if (melee && RANGED.has(known.name)) return false;
+  if (ranged && !RANGED.has(known.name) && known.name !== "Thrown Weapons") return false;
+  return !(twoHanded && ONE_HANDED.has(known.name));
+}
+
+/** Whether one of the owned proficiencies covers `name`: a wand is a channeling weapon. */
+export function coversProficiency(owned, name) {
+  const wanted = proficiencyKey(canonicalProficiency(name).name);
+  const channeling = ["wands", "staves"].includes(wanted);
+  return Array.from(owned ?? []).some((entry) => {
+    const { key } = canonicalProficiency(entry);
+    return key === wanted || (channeling && key === "channeling weapons");
+  });
+}
+
+/** Every proficiency a piece of rules text names, longest name first where they overlap. */
+export function proficienciesNamedIn(value) {
+  // "medium or heavy armor", "Light and Medium armor"
+  let text = String(value ?? "").replace(
+    /\b(light|medium|heavy)(?=\s*(?:,|\band\b|\bor\b)\s*(?:light|medium|heavy)\b[^.;]*\barmou?r\b)/gi, "$1 armor");
+  text = ` ${proficiencyKey(text).replaceAll("armour", "armor").replaceAll(" ", "  ")} `;
+  const found = [];
+  for (const term of FIXED_TERMS) {
+    const needle = ` ${term.replaceAll(" ", "  ")} `;
+    const at = text.indexOf(needle);
+    if (at < 0) continue;
+    text = text.replaceAll(needle, " ".repeat(needle.length));
+    found.push({ at, name: CANONICAL[term][1] });
+  }
+  return [...new Set(found.sort((a, b) => a.at - b.at).map(({ name }) => name))];
+}
 
 export const ARMOR_PROFICIENCIES = Object.freeze([
   "Light Armor", "Medium Armor", "Heavy Armor", "Shields", "Greatshields"
@@ -293,7 +347,7 @@ function parseProficiencyChoices(text) {
     match = sentence.match(/\b(\d+|one|a|single)\s+(?:other\s+)?common(?:\s+weapon)?(?:\s+groups?)?/i);
     if (match) {
       const options = /channeling weapons/i.test(text)
-        ? [...COMMON_WEAPON_PROFICIENCIES, "Channeling Weapons"]
+        ? [...COMMON_WEAPON_PROFICIENCIES, "Wands", "Staves"]
         : COMMON_WEAPON_PROFICIENCIES;
       add(choice("common-weapons", "weapons", sentence, options, countFrom(match[1])));
       continue;
@@ -312,7 +366,7 @@ function parseProficiencyChoices(text) {
       continue;
     }
 
-    if (/wielding proficiency in Heavy Armor or Greatshields/i.test(sentence)) {
+    if (/proficiency in Heavy Armor or Greatshields/i.test(sentence)) {
       add(choice("heavy-armor-or-greatshield", "armor", sentence, ["Heavy Armor", "Greatshields"]));
       continue;
     }
@@ -352,6 +406,7 @@ export function parseProficiencyGrants(value) {
     if (!grant[canonical.kind].some((entry) => proficiencyKey(entry) === canonical.key)) {
       grant[canonical.kind].push(canonical.name);
     }
+    if (canonical.name === UNARMED_PROFICIENCY) add("weapons", "Gauntlets");
   };
 
   if (/\b(?:speak|read|write)\b/i.test(text)) {
@@ -367,6 +422,14 @@ export function parseProficiencyGrants(value) {
     // not a permanent character proficiency.
     if (/considered proficient/i.test(sentence) && !/\bgain\b/i.test(sentence)) continue;
 
+    // "You can use a Smith's Hammer as a crafting tool. You may also use it as a
+    // Bludgeoning weapon in which you are proficient": the hammer, not the group.
+    if (/\buse it as an? [^.]*weapon in which you are proficient/i.test(sentence)) {
+      const tool = text.match(/\buse an? ([a-z'’ ]+?) as an? crafting tool/i);
+      if (tool) add("weapons", tool[1]);
+      continue;
+    }
+
     const choiceMatch = sentence.match(/\b(?:one of|one common|a single common|single common|a common|\d+ common|\d+ basic|\d+ smithing|\d+ armor|of your cho(?:ice|osing)|either|choice between|one basic|one smithing|one carpentry)\b/i);
     let fixedPart = choiceMatch ? sentence.slice(0, choiceMatch.index) : sentence;
     if (/\bproficien(?:cy|t)\b[^.!?]*\bor\b/i.test(fixedPart)) {
@@ -380,6 +443,8 @@ export function parseProficiencyGrants(value) {
         if (new RegExp(`\\b${term}\\b`, "i").test(after)) fixedPart += ` ${term},`;
       }
     }
+    // "the Sickle and can use it as a farming tool and One-Handed axe"
+    fixedPart = fixedPart.replace(/\band can use it as\b.*$/i, "");
     // "light and medium armor"
     fixedPart = fixedPart.replace(/\b(light|medium)\s+and\s+(medium|heavy)\s+armor\b/gi, "$1 armor, $2 armor");
 
@@ -410,14 +475,20 @@ export function dedupeProficiencies(values, kind) {
 const TRAINING_CHOICES = Object.freeze({
   // "a weapon group. You may not select Speciality Weapons with this."
   "breakthrough--weapon-training": choice(
-    "common-weapons", "weapons", "a weapon group", [...COMMON_WEAPON_PROFICIENCIES, ...OTHER_WEAPON_PROFICIENCIES]
+    "common-weapons", "weapons", "a weapon group", COMMON_WEAPON_PROFICIENCIES
   ),
   "breakthrough--speciality-weapon-training": choice(
-    "specialized-weapons", "weapons", "a Speciality Weapon group", SPECIALIZED_WEAPON_PROFICIENCIES
+    "specialized-weapons", "weapons", "a Speciality Weapon group",
+    [...SPECIALIZED_WEAPON_PROFICIENCIES, ...OTHER_WEAPON_PROFICIENCIES]
   ),
   // "a language of your choice"
   "breakthrough--language-training": choice("language", "languages", "a language of your choice", [], 1, true)
 });
+
+/** Where one pick is saved in `system.proficiencyChoiceSelections`. */
+function choiceId(source, rule, index = 0) {
+  return `${proficiencyKey(source).replace(/[^a-z0-9]+/g, "-")}--${rule.key ?? `choice-${index + 1}`}`;
+}
 
 /** Build effective, deduplicated proficiencies with source attribution. */
 export function collectActorProficiencies(actor) {
@@ -440,7 +511,7 @@ export function collectActorProficiencies(actor) {
       }
     }
     const sourceChoices = grant.choices.map((rule, index) => {
-      const id = `${proficiencyKey(stableSource).replace(/[^a-z0-9]+/g, "-")}--${rule.key ?? `choice-${index + 1}`}`;
+      const id = choiceId(stableSource, rule, index);
       const selected = Array.isArray(selections[id]) ? selections[id].slice(0, rule.count) : [];
       for (const value of selected) {
         if (!value) continue;
@@ -487,7 +558,11 @@ export function collectActorProficiencies(actor) {
 
   for (const item of actor.items ?? []) {
     if (item.type === "race") {
-      addSource(item.name, item.system.grantedProficiencies, item.system.stableId || item.id || item.name);
+      // A Demon who took the clan's skill points gets no weapon.
+      const granted = tookClanSkills(item.system)
+        ? String(item.system.grantedProficiencies).replace(/You also gain proficiency in one common weapon or[^.]*\./i, "")
+        : item.system.grantedProficiencies;
+      addSource(item.name, granted, item.system.stableId || item.id || item.name);
       const variant = item.system.variants?.find((entry) => entry.key === item.system.selectedVariant);
       if (variant?.description) addSource(
         `${item.name} — ${variant.name}`,
@@ -501,11 +576,27 @@ export function collectActorProficiencies(actor) {
       const training = TRAINING_CHOICES[item.system.stableId];
       const house = mixedHouse(item, actor.items);
       if (house) addSource(`${item.name} — ${house.name}`, house.description, item.id || item.name);
-      if (training) addSource(item.name, "", item.id || item.name, [training]);
+      if (training) {
+        // "You must select a different weapon group each time."
+        const taken = new Set([...actor.items].filter((other) => other.id !== item.id &&
+          other.type === "breakthrough" && other.system.stableId === item.system.stableId)
+          .flatMap((other) => selections[choiceId(other.id || other.name, training)] ?? [])
+          .map((value) => proficiencyKey(value)));
+        const own = (selections[choiceId(item.id || item.name, training)] ?? []).map((value) => proficiencyKey(value));
+        addSource(item.name, "", item.id || item.name, [{
+          ...training,
+          options: training.options.filter((option) =>
+            own.includes(proficiencyKey(option)) || !taken.has(proficiencyKey(option)))
+        }]);
+      }
       else if (/^breakthrough--.*-training$/.test(item.system.stableId ?? "")) {
         addSource(item.name, item.system.description, item.id || item.name);
       }
       continue;
+    }
+    // Armorsmith's Heart: "You also gain proficiency in Heavy Armor or Greatshields."
+    if (item.type === "class" && item.system.abilitiesUnlocked >= 5 && /proficien/i.test(item.system.heart ?? "")) {
+      addSource(item.name, item.system.heart, `${item.system.stableId || item.id || item.name}--heart`);
     }
     if (item.type !== "ability") continue;
     const source = item.getFlag?.("lyrian-chronicles", "featureSource");

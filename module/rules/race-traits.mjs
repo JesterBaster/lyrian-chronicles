@@ -91,6 +91,24 @@ export function startingClasses(races = []) {
   return [...found.values()];
 }
 
+/** "You may enter the Aetherie class without meeting its requirements and the cost for doing so is reduced by 100 exp." */
+const CLASS_WAIVERS = Object.freeze({
+  "ability--highly-sensitive-to-magic": { stableId: "class--aetherie", discount: 100 }
+});
+
+/** What a race waives for one class, or null. */
+export function classWaiver(raceSystems = [], stableId = "") {
+  return raceSystems.flatMap((system) => [...traitIds(system)]).map((id) => CLASS_WAIVERS[id])
+    .find((waiver) => waiver?.stableId === stableId) ?? null;
+}
+
+/** The abilities a race itself teaches: its traits, and only the chosen house's. */
+export function raceAbilityIds(system = {}, variantKey = system.selectedVariant) {
+  const houses = houseAbilityIds(system);
+  const chosen = system.variants?.find((variant) => variant.key === variantKey)?.abilityStableId;
+  return [...traitIds(system)].filter((id) => /ability--/.test(id) && (!houses.has(id) || id === chosen));
+}
+
 /** Every house ability of a race; only the chosen house's is the character's. */
 export function houseAbilityIds(system = {}) {
   return new Set((system.variants ?? []).map((variant) => variant.abilityStableId).filter(Boolean));

@@ -1,3 +1,6 @@
+import { raceChoiceSkills } from "../rules/race-choices.mjs";
+import { masteredElements } from "../rules/elements.mjs";
+import { freeExpertise } from "../rules/free-expertise.mjs";
 import { carrierLoad } from "../rules/carriers.mjs";
 import { classPassiveBonuses } from "../rules/class-passives.mjs";
 import { racialTraits } from "../rules/race-traits.mjs";
@@ -218,8 +221,8 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     this.injuryPenalty = injury;
 
     // Resources.
-    this.hp.max = 20 + toughness * 10 + (this.hp.maxBonus ?? 0);
-    this.mana.max = Math.max(0, 6 + power + (this.mana.maxBonus ?? 0) + gear.mana + breakthroughs.mana);
+    this.hp.max = 20 + toughness * 10 + (this.hp.maxBonus ?? 0) + classPicks.hp;
+    this.mana.max = Math.max(0, 6 + power + (this.mana.maxBonus ?? 0) + gear.mana + breakthroughs.mana + classPicks.mana);
 
     // Current values are deliberately NOT capped at max. Overhealing, temporary
     // boosts and GM fiat all need to push a resource past its normal ceiling.
@@ -250,6 +253,7 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     this.initiative.value = Math.max(
       0,
       agility + gear.initiative + this.initiative.bonus + breakthroughs.initiative
+        + classPicks.initiative
     );
 
     this.movement.total = Math.max(0, this.movement.speed + this.movement.bonus
@@ -263,7 +267,7 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
 
     this.equipment = gear;
     this.burden = gear.burden;
-    this.burdenLimit = LYRIAN.burdenLimit + breakthroughs.burdenLimit + racial.burdenLimit;
+    this.burdenLimit = LYRIAN.burdenLimit + breakthroughs.burdenLimit + racial.burdenLimit + classPicks.burden;
     this.overBurdened = gear.burden > this.burdenLimit;
   }
 
@@ -315,6 +319,11 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     // What sits in an alchemy rig or a fuel cartridge pack weighs nothing.
     out.carried = carrierLoad(items);
     out.burden -= out.carried.saved;
+    // Magitechnician: "+1 Burden that must be spent on an artifice."
+    const artifices = Array.from(items).filter((item) =>
+      item.flags?.["lyrian-chronicles"]?.officialEquipment?.category === "Artifice")
+      .reduce((total, item) => total + (item.system.totalBurden ?? item.system.burden ?? 0), 0);
+    out.burden -= Math.min(artifices, this.classPicks?.artificeBurden ?? 0);
 
     const activeArmorIds = new Set(
       [armorSlots.armor?.id, armorSlots.shield?.id].filter(Boolean)
@@ -607,6 +616,7 @@ export class LyrianCharacter extends LyrianActorBase {
     }
 
     for (const [key, value] of Object.entries(this.breakthroughBonuses.skills)) addPoints(this.skills[key], value);
+    for (const [key, value] of Object.entries(raceChoiceSkills(this.parent?.items ?? []))) addPoints(this.skills[key], value);
     for (const group of ["skills", "artisan", "gathering"]) {
       for (const [key, value] of Object.entries(this.classPicks[group])) addPoints(this[group][key], value);
     }
@@ -618,6 +628,12 @@ export class LyrianCharacter extends LyrianActorBase {
     this.rp.max = Math.max(0, economy.rp + this.stats.agility.total + this.rp.bonus
       + (this.equipment?.rp ?? 0) + (injury.rp ?? 0));
     this._finishPools(this.ap, this.rp);
+
+    // Elements mastered, and expertise a trait or key ability gives.
+    this.elements = masteredElements(this.parent?.items ?? []);
+    const free = freeExpertise(this.parent?.items ?? []);
+    for (const [key, skill] of Object.entries(this.skills)) skill.free = free[key] ?? [];
+    for (const [key, skill] of Object.entries(this.artisan)) skill.transmuter = this.classPicks.transmuter[key] ?? 0;
 
     this._prepareSkillTotals();
   }
@@ -660,13 +676,19 @@ export class LyrianCharacter extends LyrianActorBase {
   _prepareExpertises(skill, cap = Infinity) {
     let best = null;
     for (const expertise of skill.expertises ?? []) {
-      expertise.total = skill.total + expertise.rank;
+      // One the character also has for free (Cu Sith's Smell) adds up.
+      const same = (skill.free ?? []).find(({ name }) => name.toLowerCase() === expertise.name.trim().toLowerCase());
+      expertise.free = same?.rank ?? 0;
+      expertise.total = skill.total + expertise.rank + expertise.free;
       expertise.cap = Number.isFinite(cap) ? cap : null;
       expertise.atCap = expertise.rank >= cap;
       if (!best || expertise.total > best.total) best = expertise;
     }
+    skill.free = (skill.free ?? []).map((entry) => ({ ...entry, total: skill.total + entry.rank }))
+      .filter(({ name }) => !(skill.expertises ?? []).some((own) => own.name.trim().toLowerCase() === name.toLowerCase()));
+    for (const entry of skill.free) if (!best || entry.total > best.total) best = entry;
     skill.bestExpertise = best;
-    skill.hasExpertise = (skill.expertises?.length ?? 0) > 0;
+    skill.hasExpertise = (skill.expertises?.length ?? 0) + skill.free.length > 0;
   }
 }
 

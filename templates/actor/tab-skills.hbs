@@ -30,6 +30,13 @@
                   title="{{localize "LYRIAN.Action.Remove"}}"><i class="fa-solid fa-xmark"></i></button>
         </div>
       {{/each}}
+      {{#each this.free as |exp index|}}
+        <div class="lyr-exp__row">
+          <button type="button" class="lyr-exp__roll" data-action="{{../rollAction}}" data-skill="{{../key}}" data-free-index="{{index}}"
+                  title="{{localize "LYRIAN.Action.RollExpertise"}}">{{exp.name}} <em>{{lyrianSigned exp.total}}</em></button>
+          <span class="lyr-note">{{localize "LYRIAN.Skill.FreeExpertise" rank=exp.rank source=exp.source}}</span>
+        </div>
+      {{/each}}
       <button type="button" class="lyr-exp__add" data-action="addExpertise"
               data-group="{{group}}" data-skill="{{key}}">+ {{localize "LYRIAN.UI.Expertise"}}</button>
     </div>
@@ -51,7 +58,7 @@
                      value="{{skill.rank}}" min="0" step="1"
                      {{#unless @root.isGM}}{{#if skill.cap}}max="{{skill.cap}}"{{/if}}{{/unless}} title="{{localize "LYRIAN.UI.Ranks"}}" />
             </div>
-            {{> expertiseBlock expertises=skill.expertises key=skill.key group="skills" rollAction="rollSkill"}}
+            {{> expertiseBlock expertises=skill.expertises free=skill.free key=skill.key group="skills" rollAction="rollSkill"}}
           </div>
         {{/each}}
       </details>

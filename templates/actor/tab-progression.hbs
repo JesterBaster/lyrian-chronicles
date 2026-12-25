@@ -71,6 +71,13 @@
             <details class="lyr-class-passive" {{#unless passive.complete}}open{{/unless}}>
               <summary {{#unless passive.complete}}class="lyr-breakthrough-todo"{{/unless}}>{{localize "LYRIAN.Class.PassiveLevel" level=passive.level}}{{#unless passive.complete}} — {{localize "LYRIAN.Class.PassivePick"}}{{/unless}}</summary>
               <span class="lyr-breakthrough-choices">
+                {{#if passive.fill}}
+                  <select data-choice-fill data-item-id="{{item.id}}" data-choice-key="{{passive.key}}" data-choice-count="{{passive.count}}"
+                          aria-label="{{localize "LYRIAN.Class.FillPoints" count=passive.count}}">
+                    <option value="">{{localize "LYRIAN.Class.FillPoints" count=passive.count}}</option>
+                    {{#each passive.fill as |option|}}<option value="{{option.value}}">{{localize option.label}}</option>{{/each}}
+                  </select>
+                {{/if}}
                 {{#each passive.slots as |slot|}}
                   <select data-breakthrough-choice data-item-id="{{item.id}}" data-choice-key="{{slot.key}}" data-choice-index="{{slot.index}}"
                           data-choice-count="{{slot.count}}" aria-label="{{localize slot.label}}">
@@ -149,6 +156,17 @@
             {{row.item.system.subrace}} {{#if row.item.system.clan}}· {{row.item.system.clan}}{{/if}}
             {{#if row.granted}}· {{localize "LYRIAN.UI.RacialSkillsSummary" allocated=row.allocated granted=row.granted}}{{/if}}
           </span>
+          {{#if row.slots.length}}
+            <span class="lyr-breakthrough-choices">
+              {{#each row.slots as |slot|}}
+                <select data-breakthrough-choice data-item-id="{{row.item.id}}" data-choice-key="{{slot.key}}" data-choice-index="{{slot.index}}"
+                        data-choice-count="{{slot.count}}" aria-label="{{localize slot.label}}">
+                  {{#unless (eq slot.key "clanPerk")}}<option value="">{{localize slot.label}}</option>{{/unless}}
+                  {{#each slot.options as |option|}}<option value="{{option.value}}" {{#if option.selected}}selected{{/if}}>{{localize option.label}}</option>{{/each}}
+                </select>
+              {{/each}}
+            </span>
+          {{/if}}
         </div>
         <div class="lyr-row__actions">
           {{#if row.granted}}<button type="button" data-action="allocateRaceSkills">{{localize "LYRIAN.UI.Skills"}} {{#if row.unallocated}}({{localize "LYRIAN.UI.PointsLeft" count=row.unallocated}}){{/if}}</button>{{/if}}
@@ -159,6 +177,7 @@
     {{else}}<li class="lyr-empty">{{localize "LYRIAN.Empty.Race"}}</li>{{/each}}
   </ul>
 
+  {{#if elements}}<p class="lyr-note">{{localize "LYRIAN.UI.ElementsMastered"}}: <strong>{{elements}}</strong></p>{{/if}}
   {{#if raceSummary}}
     <div class="lyr-race-summary">
       <section class="lyr-reference-card">
