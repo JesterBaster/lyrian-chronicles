@@ -47,7 +47,7 @@ import { hybridAncestryFamily, prepareHybridAncestryData } from "../rules/hybrid
 import { bonusFieldRows } from "../rules/bonus-fields.mjs";
 import { modEffectSummary } from "../rules/mod-effects.mjs";
 import { isHeaderOnlyRender } from "../rules/sheet-refresh.mjs";
-import { duplicatesOwnedAbility, withoutGranted } from "../rules/ability-sections.mjs";
+import { usedThisRound, duplicatesOwnedAbility, withoutGranted } from "../rules/ability-sections.mjs";
 import { captureScroll, restoreScroll } from "../rules/scroll-state.mjs";
 import {
   sharedWithEveryone,
@@ -568,6 +568,10 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
 
     context.items = buckets;
+    // An upgrade and its base share one use a round, so both are dimmed.
+    context.spentAbilities = Object.fromEntries(this.document.items
+      .filter((item) => ["ability", "monsterAbility"].includes(item.type) && usedThisRound(item, this.document.items))
+      .map((item) => [item.id, true]));
     // Potions, elixirs, flasks and poisons get a Use button showing their cost.
     context.consumables = Object.fromEntries(buckets.gear.filter(isConsumable).map((item) => [
       item.id, { cost: activationCostOf(item) }

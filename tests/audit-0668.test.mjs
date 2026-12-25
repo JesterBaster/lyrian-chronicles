@@ -67,6 +67,13 @@ test("an upgraded ability and its base share one use a round", () => {
   const items = [spell("1", "Fireball", true), spell("2", "Fireball II"), spell("3", "Ice Lance")];
   assert.equal(usedThisRound(items[1], items), true);
   assert.equal(usedThisRound(items[2], items), false);
+  // A class's key ability has the name of an ability it teaches.
+  const key = { id: "k", name: "Jump", type: "ability", system: { stableId: "key-ability--jump", usedThisRound: true } };
+  const jump = { id: "j", name: "Jump", type: "ability", system: { stableId: "ability--jump", usedThisRound: false } };
+  assert.equal(usedThisRound(jump, [key, jump]), false);
+  jump.system.usedThisRound = true;
+  key.system.usedThisRound = false;
+  assert.equal(usedThisRound(key, [key, jump]), false);
 });
 
 test("the encounter's end is announced once it has ended, and frees every ability", async () => {
@@ -85,11 +92,19 @@ test("the encounter's end is announced once it has ended, and frees every abilit
   combat._onDelete({}, globalThis.game.user.id);
   await new Promise((resolve) => setTimeout(resolve, 5));
   assert.deepEqual(ended, ["deleted", "deleted", "said", "freed"]);
+  // Two tokens of a latecomer added together, then one taken out and put back.
   let started = 0;
-  const late = { id: "late", actor: { startEncounter: async () => { started += 1; } } };
-  await LyrianCombat.prototype.welcome.call({ round: 2, combatants: [late] }, late);
-  await LyrianCombat.prototype.welcome.call({ round: 0, combatants: [late] }, late);
-  await LyrianCombat.prototype.welcome.call({ round: 2, combatants: [late, { id: "x", actor: late.actor }] }, late);
+  const late = { id: "late", actor: { uuid: "Actor.late", startEncounter: async () => { started += 1; } } };
+  const fight = new LyrianCombat([late, { ...late, id: "late2" }]);
+  const flags = {};
+  fight.getFlag = (_scope, name) => flags[name];
+  fight.setFlag = async (_scope, name, value) => { flags[name] = value; };
+  await Promise.all(fight.combatants.map((combatant) => fight.welcome(combatant)));
+  await fight.welcome(late);
+  assert.deepEqual([started, flags.joined], [1, ["Actor.late"]]);
+  const waiting = new LyrianCombat([late]);
+  waiting.round = 0;
+  await waiting.welcome(late);
   assert.equal(started, 1);
 });
 
@@ -174,6 +189,10 @@ test("a shop counts the Mods in what it buys and sells, and says how many", () =
   const [row] = sellableItems(items, shop);
   assert.deepEqual([row.mods, row.price], [1, bare + Math.floor(each / 2)]);
   assert.equal(shopStock(items, shop)[0].price, bare * 2 + each);
+  // Bought at the GM's own low price, it doesn't sell back for more.
+  host.flags["lyrian-chronicles"].shopPrice = 300;
+  const mine = { ...host, id: host.id, flags: { "lyrian-chronicles": { ...host.flags["lyrian-chronicles"], shopPrice: undefined } } };
+  assert.equal(offeredPrice(mine, shop, items, [mine, mod]), 300);
 });
 
 test("a craft copies one of an item, not the stack, and knows alchemy and its skill", () => {
@@ -202,7 +221,7 @@ test("a class's own crafting ability can be typed in, but not for free as the fi
 
 test("one GM fills the packs and migrates, and the misnumbered beta is where it really was", () => {
   const ready = read("module/lyrian.mjs");
-  const start = ready.indexOf("if (game.users.activeGM?.id === game.user.id) {\n    await stampNewWorld");
+  const start = ready.indexOf("if (prepared || game.users.activeGM?.id !== game.user.id || isStaleBuild(");
   assert.ok(start > 0 && ready.indexOf("await seedSystemPacks()") > start && ready.indexOf("await runMigrations(") > start);
   assert.deepEqual(pendingMigrationVersions("0.7.0-beta", "0.6.69", ["0.6.10", "0.6.25", "0.6.67"]), ["0.6.25", "0.6.67"]);
   assert.deepEqual(pendingMigrationVersions("0.6.40", "0.6.69", ["0.6.25", "0.6.67"]), ["0.6.67"]);
@@ -227,6 +246,18 @@ test("a class or breakthrough deleted on the sheet isn't charged for again by a 
   level(again, "Rogue", 8);
   await finish(again);
   assert.deepEqual(settled(actor), [800, 800, 0]);
+});
+
+test("a rerun keeps EXP spent on other things, also when the breakthroughs carry no mark", async () => {
+  const first = wizard();
+  first.state.breakthroughIds = [find("breakthroughs", "Kit Expert")._id];
+  const actor = await finish(first);
+  await owns(actor, "Kit Expert")[0].update({ "flags.lyrian-chronicles.creationPick": undefined });
+  delete actor.flags["lyrian-chronicles"].characterCreation.breakthroughPaid;
+  const spent = actor.system.exp.spent;
+  await actor.update({ "system.exp.total": actor.system.exp.total + 200, "system.exp.spent": spent + 200 });
+  await finish(Object.assign(wizard(actor), {}));
+  assert.equal(actor.system.exp.spent, spent + 200);
 });
 
 test("a class unlocked in play and then picked costs its Interlude Point once", async () => {
@@ -287,6 +318,10 @@ test("Dragoon, Thief, Mist Veil Elegy and Trickster ask for what they need", asy
   const lancer = [classAt("Fighter", 8), classAt("Lancer", 8)];
   assert.equal(await status(hero(lancer), "Dragoon"), "fail", "a Lancer still needs Jumping or to be a Jiangshi");
   assert.equal(await status(hero(itemData("races", "Jiangshi"), lancer), "Dragoon"), "pass");
+  const jumper = hero(lancer);
+  jumper.source.skills.athletics.expertises = [{ name: "Jump", rank: 10 }];
+  jumper.prepare();
+  assert.equal(await status(jumper, "Dragoon"), "manual", "a hand-typed name is asked about, not refused");
   assert.equal(await status(hero(classAt("Fighter", 8), classAt("Mage", 8)), "Trickster"), "fail");
   assert.equal(await status(hero(classAt("Fighter", 8), classAt("Lancer", 8)), "Trickster"), "pass");
 });

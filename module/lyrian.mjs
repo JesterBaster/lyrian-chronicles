@@ -680,7 +680,12 @@ Hooks.once("ready", async function () {
   // would otherwise make a new world look like an old one to be migrated.
   // One GM does all of this. Two at once re-locked each other's packs half
   // way, made the same entries twice and converted the same equipment twice.
-  if (game.users.activeGM?.id === game.user.id) {
+  // Nor one whose browser runs older files: it would mark work done that it
+  // doesn't know about.
+  let prepared = false;
+  const prepareWorld = async () => {
+    if (prepared || game.users.activeGM?.id !== game.user.id || isStaleBuild(game.system.version)) return;
+    prepared = true;
     await stampNewWorld(SYSTEM_ID, game.system.version);
     if (game.settings.get(SYSTEM_ID, "autoSeedContent")) {
       try {
@@ -699,7 +704,11 @@ Hooks.once("ready", async function () {
       console.error("Lyrian Chronicles | Migration run failed", err);
       ui.notifications.error(game.i18n.localize("LYRIAN.Migration.Interrupted"), { permanent: true });
     }
-  }
+  };
+  await prepareWorld();
+  // The GM who should have done it may leave before it is done. What is done
+  // already is skipped.
+  Hooks.on("userConnected", (user, connected) => { if (!connected) return prepareWorld(); });
 
   // Breakthroughs bought before they taught their abilities, and Demons given
   // every house's: catch up once.

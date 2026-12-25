@@ -43,6 +43,7 @@ export class LyrianCombat extends Combat {
       if (combatant.getFlag?.(SYSTEM_ID, "refreshedRound")) await combatant.unsetFlag(SYSTEM_ID, "refreshedRound");
     }
     const result = await super.startCombat();
+    await this.#noteJoined(Array.from(this.combatants, (combatant) => combatant.actor?.uuid));
     // Everyone refreshes AP and RP when the fight begins.
     for (const combatant of this.combatants) {
       await combatant.actor?.startEncounter?.();
@@ -98,7 +99,19 @@ export class LyrianCombat extends Combat {
   async welcome(combatant) {
     const actor = combatant?.actor;
     if (!this.round || !actor) return;
-    const alreadyIn = this.combatants.some((other) => other.id !== combatant.id && other.actor === actor);
-    if (!alreadyIn) await actor.startEncounter?.();
+    // Once a fight: a second token, or one taken out and put back, is no
+    // fresh start.
+    if ((this.getFlag?.(SYSTEM_ID, "joined") ?? []).includes(actor.uuid) || this.#joining.has(actor.uuid)) return;
+    this.#joining.add(actor.uuid);
+    await this.#noteJoined([actor.uuid]);
+    await actor.startEncounter?.();
+  }
+
+  #joining = new Set();
+
+  /** Remember who has started this fight. */
+  async #noteJoined(uuids) {
+    const joined = new Set([...this.getFlag?.(SYSTEM_ID, "joined") ?? [], ...this.#joining, ...uuids.filter(Boolean)]);
+    await this.setFlag?.(SYSTEM_ID, "joined", [...joined]);
   }
 }

@@ -117,7 +117,8 @@ export function canUseCraftAction(session = {}, actionKey = "", { dice } = {}) {
 /** Every action, with its availability — what the sheet renders. */
 export function craftActionOptions(session = {}) {
   return Object.values(CRAFT_ACTIONS).map((action) => {
-    const check = canUseCraftAction(session, action.key);
+    // What a typed-in ability costs is asked first; it may be nothing.
+    const check = canUseCraftAction(session, action.key, action.manual ? { dice: 0 } : {});
     return { ...action, available: check.ok, reason: check.reason };
   });
 }

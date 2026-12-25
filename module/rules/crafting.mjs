@@ -144,6 +144,7 @@ export function resolveCraftOutput({ project = {}, base = null, fallbackName = "
       if ("quantity" in data.system) data.system.quantity = 1;
       if ("equipped" in data.system) data.system.equipped = false;
       if ("inCarrier" in data.system) data.system.inCarrier = 0;
+      if ("stored" in data.system) data.system.stored = false;
       for (const key of ["shopPrice", "shopHidden", "installedMod"]) delete data.flags?.["lyrian-chronicles"]?.[key];
     }
     if (customName) data.name = customName;

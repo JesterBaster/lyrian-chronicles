@@ -1887,9 +1887,13 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
         .filter((step) => step > owned.system.abilitiesUnlocked && step <= level);
       return total + (level - owned.system.abilitiesUnlocked - refunded.length) * p.abilityCost;
     }, 0);
-    const lostBreakthroughs = Math.max(0, (Number(actor.system.exp?.outsideCore) || 0) - itemList(actor.items)
-      .filter((item) => item.type === "breakthrough" &&
-        (item.getFlag?.("lyrian-chronicles", "creationPick") || isHybridBreakthrough(item)))
+    // An older version saved only what came out of the creation budget, and
+    // the oldest didn't mark which breakthroughs those were.
+    const marked = Number.isFinite(previousCreation.breakthroughPaid);
+    const lostBreakthroughs = Math.max(0, (marked ? previousCreation.breakthroughPaid
+      : Number(actor.system.exp?.outsideCore) || 0) - itemList(actor.items)
+      .filter((item) => item.type === "breakthrough" && (!marked ||
+        item.getFlag?.("lyrian-chronicles", "creationPick") || isHybridBreakthrough(item)))
       .reduce((total, item) => total + (Number(item.system.expCost) || 0), 0));
     const lostExp = lostClasses + lostBreakthroughs;
     const otherExp = previousCreation.applied
@@ -2275,6 +2279,7 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       "system.exp.spent": classExp + breakthroughExp + otherExp,
       "system.exp.outsideCore": fromBreakthroughBudget,
       "flags.lyrian-chronicles.characterCreation.unspentLost": !context.keepsUnspent,
+      "flags.lyrian-chronicles.characterCreation.breakthroughPaid": pickedFromBudget,
       "flags.lyrian-chronicles.characterCreation.expBase": expBase
     }, { diff: false });
     if (!expApplied) {

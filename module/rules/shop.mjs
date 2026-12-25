@@ -56,10 +56,12 @@ function sameGoods(a, b) {
  */
 export function offeredPrice(item, shop = {}, shelf = [], items = []) {
   const percent = Math.min(whole(shop.buyPercent ?? 50), whole(shop.sellPercent ?? 100));
-  const asked = Array.from(shelf).filter((entry) => sameGoods(entry, item))
-    .map((entry) => askingPrice(entry, shop)).filter((price) => price > 0);
-  return Math.min(Math.floor(listedPrice(item) * percent / 100), ...asked) +
-    Math.floor(moddedPrice(item, items) * percent / 100);
+  const mods = moddedPrice(item, items);
+  // The same item with the same Mods: the shelf's own price is the most.
+  const asked = Array.from(shelf)
+    .filter((entry) => sameGoods(entry, item) && moddedPrice(entry, shelf) === mods)
+    .map((entry) => askingPrice(entry, shop, shelf)).filter((price) => price > 0);
+  return Math.min(Math.floor((listedPrice(item) + mods) * percent / 100), ...asked);
 }
 
 /** What stands on the shelf. What the shopkeeper wears or wields does not. */

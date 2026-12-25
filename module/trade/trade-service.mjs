@@ -76,8 +76,9 @@ export async function proposeTrade(offer) {
   if (canSettle(game.user) && responders.length && responders.every((user) => user.id === game.user.id)) {
     normalized.fromName = from.name;
     normalized.toName = to.name;
-    await settleTrade(normalized);
-    return normalized;
+    // Refused for a shortage: the window stays open to correct it.
+    const settled = await settleTrade(normalized);
+    return settled?.toUuid ? normalized : null;
   }
   if (!responders.length) {
     return ui.notifications.warn(game.i18n.format("LYRIAN.Trade.NobodyToAsk", { name: to.name }));

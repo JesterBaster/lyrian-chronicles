@@ -60,8 +60,12 @@ export function abilityFamily(name = "") {
  */
 export function usedThisRound(ability, items = []) {
   if (ability.system?.usedThisRound) return true;
+  // A class's key ability often shares the name of an ability it teaches
+  // ("Jump"): that is the class's text, not another version of it.
+  const isKey = (item) => /^key-ability--/.test(item.system?.stableId ?? "");
+  if (isKey(ability)) return false;
   const family = abilityFamily(ability.name);
-  return [...items].some((item) => item.id !== ability.id && ["ability", "monsterAbility"].includes(item.type) &&
+  return [...items].some((item) => item.id !== ability.id && !isKey(item) && ["ability", "monsterAbility"].includes(item.type) &&
     item.system?.usedThisRound && abilityFamily(item.name) === family);
 }
 

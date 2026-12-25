@@ -140,6 +140,10 @@ function skillRequirement(text, skills, checks, manual) {
       : (Number(skill.points) || 0) >= minimum;
     const alternative = /\balternatively\b|\bor\s+(?:at least\s+)?\d+\s+(?:skill )?points?\b/i.test(sentence);
     const orRace = /\bor be an?\b/i.test(sentence);
+    if (!alternative && !orRace && named.length && !met && ranked.length) {
+      manual.push("The expertise must be the one named");
+      continue;
+    }
     if (!alternative && !orRace) {
       addCheck(checks, `skill:${skillKey}:${minimum}`, "LYRIAN.Requirement.Check.SkillPoints",
         { minimum, skill: game.i18n.localize(LYRIAN.skills[skillKey].label) }, met);
@@ -147,8 +151,11 @@ function skillRequirement(text, skills, checks, manual) {
     }
     const route = checks.find((check) => check.id.startsWith(orRace ? "race" : "class:named:"));
     if (!route) continue;
+    // Named by hand, so "Jump" may well be the Jumping that is asked for.
+    const alike = !met && orRace && ranked.length > 0;
     const instrument = !met && ranked.length > 0 && /\bof an instrument\b/i.test(sentence);
-    if (met || instrument) route.status = REQUIREMENT_STATUS.PASS;
+    if (met || instrument || alike) route.status = REQUIREMENT_STATUS.PASS;
+    if (alike) manual.push("The expertise must be the one named");
     if (instrument) manual.push("The expertise must be for an instrument");
   }
 }

@@ -26,7 +26,7 @@
       <article class="lyr-craft-project {{#if project.completed}}is-complete{{/if}}"
                data-crafting-project data-project-index="{{projectIndex}}">
         <header class="lyr-craft-project__header">
-          <input type="text" id="{{@root.actor.id}}-craft-{{projectIndex}}-project-name" data-crafting-field data-project-name value="{{project.name}}"
+          <input type="text" id="lyr-{{@root.actor.id}}-craft-{{projectIndex}}-project-name" data-crafting-field data-project-name value="{{project.name}}"
                  placeholder="{{localize "LYRIAN.Craft.ProjectName"}}" {{#unless @root.canEditProjects}}disabled{{/unless}} />
           <span>{{localize "LYRIAN.Craft.Attempts"}}: {{project.attempts}}</span>
           {{#if project.completed}}<em class="lyr-tag">{{localize "LYRIAN.Craft.Completed"}}</em>{{/if}}
@@ -42,7 +42,7 @@
         <div class="lyr-craft-project__check">
           <label>
             <span>{{localize "LYRIAN.Craft.ArtisanSkill"}}</span>
-            <select id="{{@root.actor.id}}-craft-{{projectIndex}}-project-skill" data-crafting-field data-project-skill {{#if project.fieldsLocked}}disabled{{/if}}>
+            <select id="lyr-{{@root.actor.id}}-craft-{{projectIndex}}-project-skill" data-crafting-field data-project-skill {{#if project.fieldsLocked}}disabled{{/if}}>
               {{#each @root.artisanList as |skill|}}
                 <option value="{{skill.key}}" {{#if (eq skill.key project.skill)}}selected{{/if}}>{{skill.label}}</option>
               {{/each}}
@@ -50,23 +50,23 @@
           </label>
           <label>
             <span>{{localize "LYRIAN.Craft.RequiredPoints"}}</span>
-            <input type="number" id="{{@root.actor.id}}-craft-{{projectIndex}}-project-required" data-crafting-field data-project-required value="{{project.requiredPoints}}"
+            <input type="number" id="lyr-{{@root.actor.id}}-craft-{{projectIndex}}-project-required" data-crafting-field data-project-required value="{{project.requiredPoints}}"
                    min="0" step="1" list="lyrian-craft-difficulties"
                    {{#if project.fieldsLocked}}disabled{{/if}} />
           </label>
           <label>
             <span>{{localize "LYRIAN.Craft.CraftingDice"}}</span>
-            <input type="number" id="{{@root.actor.id}}-craft-{{projectIndex}}-project-dice" data-crafting-field data-project-dice value="{{project.craftingDice}}"
+            <input type="number" id="lyr-{{@root.actor.id}}-craft-{{projectIndex}}-project-dice" data-crafting-field data-project-dice value="{{project.craftingDice}}"
                    min="0" step="1" {{#if project.fieldsLocked}}disabled{{/if}} />
           </label>
           <label title="{{localize "LYRIAN.Hint.CraftDiceBonus"}}">
             <span>{{localize "LYRIAN.Craft.DiceBonus"}}</span>
-            <input type="number" id="{{@root.actor.id}}-craft-{{projectIndex}}-project-dice-bonus" data-crafting-field data-project-dice-bonus value="{{project.diceBonus}}"
+            <input type="number" id="lyr-{{@root.actor.id}}-craft-{{projectIndex}}-project-dice-bonus" data-crafting-field data-project-dice-bonus value="{{project.diceBonus}}"
                    step="1" {{#if project.fieldsLocked}}disabled{{/if}} />
           </label>
           <label title="{{localize "LYRIAN.Hint.CraftFinishBonus"}}">
             <span>{{localize "LYRIAN.Craft.FinishBonus"}}</span>
-            <input type="number" id="{{@root.actor.id}}-craft-{{projectIndex}}-project-finish-bonus" data-crafting-field data-project-finish-bonus value="{{project.finishBonus}}"
+            <input type="number" id="lyr-{{@root.actor.id}}-craft-{{projectIndex}}-project-finish-bonus" data-crafting-field data-project-finish-bonus value="{{project.finishBonus}}"
                    step="1" {{#if project.fieldsLocked}}disabled{{/if}} />
           </label>
         </div>
@@ -82,7 +82,7 @@
           </div>
           {{#each project.materials as |material materialIndex|}}
             <div class="lyr-craft-material" data-crafting-material data-material-index="{{materialIndex}}">
-              <select id="{{@root.actor.id}}-craft-{{projectIndex}}-material-item-{{materialIndex}}" data-crafting-field data-material-item {{#if project.fieldsLocked}}disabled{{/if}}>
+              <select id="lyr-{{@root.actor.id}}-craft-{{projectIndex}}-material-item-{{materialIndex}}" data-crafting-field data-material-item {{#if project.fieldsLocked}}disabled{{/if}}>
                 <option value="">{{localize "LYRIAN.Craft.ChooseMaterial"}}</option>
                 {{#each @root.craftingMaterialOptions as |option|}}
                   <option value="{{option.id}}" {{#if (eq option.id material.itemId)}}selected{{/if}}>
@@ -90,7 +90,7 @@
                   </option>
                 {{/each}}
               </select>
-              <input type="number" id="{{@root.actor.id}}-craft-{{projectIndex}}-material-quantity-{{materialIndex}}" data-crafting-field data-material-quantity value="{{material.quantity}}"
+              <input type="number" id="lyr-{{@root.actor.id}}-craft-{{projectIndex}}-material-quantity-{{materialIndex}}" data-crafting-field data-material-quantity value="{{material.quantity}}"
                      min="0" step="1" title="{{localize "LYRIAN.UI.Quantity"}}"
                      {{#if project.fieldsLocked}}disabled{{/if}} />
               {{#if @root.canEditProjects}}{{#unless project.started}}
@@ -117,7 +117,7 @@
           </div>
           {{#each project.mods as |mod modIndex|}}
             <div class="lyr-craft-mod" data-crafting-mod data-mod-index="{{modIndex}}">
-              <select id="{{@root.actor.id}}-craft-{{projectIndex}}-mod-item-{{modIndex}}" data-crafting-field data-mod-item {{#unless @root.canEditProjects}}disabled{{/unless}}>
+              <select id="lyr-{{@root.actor.id}}-craft-{{projectIndex}}-mod-item-{{modIndex}}" data-crafting-field data-mod-item {{#unless @root.canEditProjects}}disabled{{/unless}}>
                 <option value="">{{localize "LYRIAN.Craft.ChooseMod"}}</option>
                 {{#each @root.craftingModOptions as |option|}}
                   <option value="{{option.id}}" {{#if (eq option.id mod.itemId)}}selected{{/if}}>
@@ -160,7 +160,7 @@
         <div class="lyr-craft-project__custom">
           <label>
             <span>{{localize "LYRIAN.Craft.CustomType"}}</span>
-            <select id="{{@root.actor.id}}-craft-{{projectIndex}}-project-custom-type" data-crafting-field data-project-custom-type
+            <select id="lyr-{{@root.actor.id}}-craft-{{projectIndex}}-project-custom-type" data-crafting-field data-project-custom-type
                     {{#if project.fieldsLocked}}disabled{{/if}}>
               <option value="">{{localize "LYRIAN.Craft.CustomTypeNone"}}</option>
               {{#each @root.craftingOutputTypes as |type|}}
@@ -172,7 +172,7 @@
           </label>
           <label>
             <span>{{localize "LYRIAN.Craft.CustomName"}}</span>
-            <input type="text" id="{{@root.actor.id}}-craft-{{projectIndex}}-project-custom-name" data-crafting-field data-project-custom-name
+            <input type="text" id="lyr-{{@root.actor.id}}-craft-{{projectIndex}}-project-custom-name" data-crafting-field data-project-custom-name
                    value="{{project.customName}}"
                    placeholder="{{localize "LYRIAN.Craft.CustomNamePlaceholder"}}"
                    {{#if project.fieldsLocked}}disabled{{/if}} />
@@ -195,7 +195,7 @@
                     style="width: {{lyrianPercent project.status.finalPoints project.status.required}}%"></span>
             </span>
 
-            {{#if project.status.canAct}}
+            {{#unless project.status.finished}}
               <div class="lyr-craft-actions">
                 {{#each project.actions as |action|}}
                   <button type="button" data-action="craftAction"
@@ -205,7 +205,7 @@
                   </button>
                 {{/each}}
               </div>
-            {{/if}}
+            {{/unless}}
 
             {{#if project.pendingMods.length}}
               <div class="lyr-craft-fit">
@@ -265,10 +265,10 @@
             {{#if exp.name}}{{exp.name}}{{else}}({{localize "LYRIAN.UI.Unnamed"}}){{/if}}
             <em>{{lyrianSigned exp.total}}</em>
           </button>
-          <input type="text" id="{{@root.actor.id}}-exp-artisan-{{../key}}-{{index}}-name" data-expertise-field data-expertise-name data-group="artisan"
+          <input type="text" id="lyr-{{@root.actor.id}}-exp-artisan-{{../key}}-{{index}}-name" data-expertise-field data-expertise-name data-group="artisan"
                  data-skill="{{../key}}" value="{{exp.name}}"
                  placeholder="{{localize "LYRIAN.Placeholder.ExpertiseName"}}" />
-          <input type="number" id="{{@root.actor.id}}-exp-artisan-{{../key}}-{{index}}-rank" data-expertise-field data-expertise-rank data-group="artisan"
+          <input type="number" id="lyr-{{@root.actor.id}}-exp-artisan-{{../key}}-{{index}}-rank" data-expertise-field data-expertise-rank data-group="artisan"
                  data-skill="{{../key}}" value="{{exp.rank}}" min="0" step="1"
                  {{#unless @root.isGM}}{{#if exp.cap}}max="{{exp.cap}}"{{/if}}{{/unless}}
                  title="{{localize "LYRIAN.UI.ExpertisePoints"}}" />

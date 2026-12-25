@@ -182,9 +182,7 @@ export class LyrianItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         if (sys.burden) add(game.i18n.format("LYRIAN.UI.BurdenValue", { burden: sys.burden }));
         break;
       case "monsterAbility":
-        add(game.i18n.localize(sys.kind === "active-action"
-          ? "LYRIAN.UI.ActiveAction"
-          : "LYRIAN.UI.Passive"), "gold");
+        add(game.i18n.localize(LYRIAN.abilityTiming[sys.timing] ?? "LYRIAN.UI.Passive"), "gold");
         add(sys.costLabel, "resource");
         add(sys.range);
         break;
