@@ -1152,7 +1152,12 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       }
       if (known) {
         await owned.update({ "system.freeExp": fullExp, "flags.lyrian-chronicles.refundedLevels": [1] });
-      } else if (waiver) await owned.update({ "system.freeExp": fullExp - unlockExp });
+      } else if (waiver) {
+        // Marked the way the wizard marks it, so a later run doesn't add it again.
+        await owned.update({
+          "system.freeExp": fullExp - unlockExp, "flags.lyrian-chronicles.creationFreeExp": fullExp - unlockExp
+        });
+      }
       await this.document.update({
         "system.interlude.points": this.document.system.interlude.points - 1
       });

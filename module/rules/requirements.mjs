@@ -1,3 +1,4 @@
+import { masteredElements } from "./elements.mjs";
 import { LYRIAN } from "../config.mjs";
 import { ELEMENTAL_MASTERIES } from "./breakthrough-effects.mjs";
 import { collectActorProficiencies, coversProficiency, isWeaponKind, proficienciesNamedIn } from "./proficiencies.mjs";
@@ -358,7 +359,7 @@ export function evaluateRequirement(requirement, context = {}) {
         element: ELEMENTAL_MASTERIES[wanted].name
       };
       if (elements.includes(wanted)) route.status = REQUIREMENT_STATUS.PASS;
-      else if (route.status !== REQUIREMENT_STATUS.PASS && context.actor.elementOpen) {
+      else if (route.status !== REQUIREMENT_STATUS.PASS && context.actor.openElements?.includes(wanted)) {
         route.status = REQUIREMENT_STATUS.PASS;
         manual.push(`The element picked must be ${ELEMENTAL_MASTERIES[wanted].name}`);
       }
@@ -504,6 +505,14 @@ export async function evaluateItemRequirements(actor, item, options = {}) {
   const requirement = item?.system?.requirements ?? item?.system?.requirement ?? "";
   const context = await actorRequirementContext(actor, options);
   context.subject = item?.type === "class" ? item.name : "";
+  if (item?.type === "class") {
+    // A class just dropped is on the sheet already, and can't be its own
+    // prerequisite, by level or by the element it teaches.
+    const others = actor.items.filter((owned) => owned.id !== item.id &&
+      !(owned.type === "class" && owned.system.stableId && owned.system.stableId === item.system.stableId));
+    context.actor.elements = masteredElements(others);
+    context.actor.classes = context.actor.classes.filter((owned) => owned.name !== item.name);
+  }
   return evaluateRequirement(requirement, context);
 }
 

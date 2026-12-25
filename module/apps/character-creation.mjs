@@ -1,5 +1,5 @@
 import { skillCapViolations } from "../rules/skill-caps.mjs";
-import { PASSIVE_LEVELS, classLevelText, classPassiveBonuses } from "../rules/class-passives.mjs";
+import { PASSIVE_LEVELS, classLevelText, classPassiveBonuses, classPassiveRows } from "../rules/class-passives.mjs";
 import { classWaiver, raceAbilityIds, racialTraits, startingClasses } from "../rules/race-traits.mjs";
 import { raceChoiceSkills, raceChoiceSlots } from "../rules/race-choices.mjs";
 import { masteredElements } from "../rules/elements.mjs";
@@ -9,7 +9,7 @@ import {
   classFeatureGrants, normalizeClassLevel, raceAmbitionExp, raceSkillGrant, repeatedBreakthroughCost, selectedRaceBonuses,
   wizardStartingClim
 } from "../rules/progression.mjs";
-import { breakthroughBonuses } from "../rules/breakthrough-effects.mjs";
+import { ELEMENTAL_MASTERIES, breakthroughBonuses } from "../rules/breakthrough-effects.mjs";
 import { convertOfficialEquipment } from "../rules/equipment-import.mjs";
 import { captureScroll, measureAnchor, restoreAnchor, restoreScroll } from "../rules/scroll-state.mjs";
 import { matchesSearch } from "../rules/search-filter.mjs";
@@ -619,9 +619,13 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       selectedRace?.name, selectedAncestry?.name, selectedAncestry?.system.primaryRace
     ].filter(Boolean))];
     const label = (check) => game.i18n.format(check.labelKey, check.labelData ?? {});
-    // Taken here, but its element is only picked on the sheet.
-    const elementOpen = breakthroughItems.some((item) => item.system.stableId === "breakthrough--elemental-affinity") ||
-      raceItems.some((race) => raceChoiceSlots(race.system, pickedItems).some((slot) => slot.key === "element" && !slot.value));
+    // Elements that could still be picked: the choice itself is made later.
+    const openElements = [
+      ...breakthroughItems.some((item) => item.system.stableId === "breakthrough--elemental-affinity")
+        ? Object.keys(ELEMENTAL_MASTERIES) : [],
+      ...raceItems.flatMap((race) => raceChoiceSlots(race.system, pickedItems)
+        .filter((slot) => slot.key === "element" && !slot.value).flatMap((slot) => slot.options.map(({ value }) => value)))
+    ];
     const breakthroughStates = this._breakthroughRequirementStates(breakthroughEntries, {
       classes: pickedClasses.map(({ pick, entry }) => ({
         name: entry.name,
@@ -759,9 +763,13 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       races: characterRaces,
       elements: masteredElements([...raceItems, ...breakthroughItems]),
       classElements: pickedClasses.map((picked) => ({
-        name: picked.entry.name, elements: masteredElements([classItem(picked)])
+        name: picked.entry.name,
+        free: Boolean(freeLevel(picked.entry) || waiverFor(picked.entry)),
+        elements: masteredElements([classItem(picked)]),
+        open: classPassiveRows(classItem(picked)).filter((row) => row.key === "element" && !row.complete)
+          .flatMap((row) => row.slots[0].options.map(({ value }) => value.split(".")[1]))
       })),
-      elementOpen
+      openElements
     }, { breakthroughs: breakthroughEntries, races: raceEntries });
     const classViews = classes.map((entry) => {
       const tier = Math.max(1, Number(entry.system.tier) || 1);
@@ -1233,18 +1241,33 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
       breakthroughs: breakthroughs.map((entry) => entry.name),
       races: races.map((entry) => entry.name)
     };
+    // A class cannot be its own prerequisite.
+    const evaluate = (entry, known) => evaluateRequirement(entry.system.requirements, {
+      atCharacterCreation: true,
+      catalog,
+      actor: { ...chosen, ...known, classes: chosen.classes.filter((pick) => pick.name !== entry.name) },
+      subject: entry.name
+    });
+    // Nor can two open each other by the element each teaches: a class adds
+    // its element only once it is open without the one being checked.
+    const picks = (chosen.classElements ?? []).map((pick) => ({
+      ...pick, entry: classes.find((entry) => entry.name === pick.name)
+    })).filter((pick) => pick.entry);
+    const elementsWithout = (name) => {
+      const known = { elements: [...chosen.elements ?? []], openElements: [...chosen.openElements ?? []] };
+      let waiting = picks.filter((pick) => pick.name !== name);
+      for (let added = true; added;) {
+        const ready = waiting.filter((pick) => pick.free || evaluate(pick.entry, known).status !== "fail");
+        added = ready.length > 0;
+        waiting = waiting.filter((pick) => !ready.includes(pick));
+        known.elements.push(...ready.flatMap((pick) => pick.elements));
+        known.openElements.push(...ready.flatMap((pick) => pick.open));
+      }
+      return known;
+    };
+    const shared = elementsWithout("");
     const states = new Map(classes.map((entry) => [entry.id, classRequirementState(
-      evaluateRequirement(entry.system.requirements, {
-        atCharacterCreation: true,
-        catalog,
-        // A class cannot be its own prerequisite.
-        actor: {
-          ...chosen, classes: chosen.classes.filter((pick) => pick.name !== entry.name),
-          elements: [...new Set([...chosen.elements ?? [], ...(chosen.classElements ?? [])
-            .filter((pick) => pick.name !== entry.name).flatMap((pick) => pick.elements)])]
-        },
-        subject: entry.name
-      }),
+      evaluate(entry, picks.some((pick) => pick.name === entry.name) ? elementsWithout(entry.name) : shared),
       entry.system.requirements
     )]));
     this.#requirementCache = { key, states };
@@ -1822,8 +1845,19 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     const itemExp = () => itemList(actor.items).reduce((total, item) => total +
       (item.type === "class" ? Number(item.system.expInvested) || 0
         : item.type === "breakthrough" ? Number(item.system.expCost) || 0 : 0), 0);
+    // Levels of the last run a GM took off since stay in the spent EXP, but
+    // the class is about to be paid for again.
+    const lostExp = (previousPicks.classPicks ?? []).reduce((total, { id, level }) => {
+      const entry = context.classes.find((candidate) => candidate.id === id);
+      const owned = itemList(actor.items).find((item) =>
+        item.type === "class" && item.system.stableId === entry?.system.stableId);
+      if (!entry || !owned || owned.system.abilitiesUnlocked >= level) return total;
+      const refunded = (owned.getFlag?.("lyrian-chronicles", "creationRefunded") ?? [])
+        .filter((step) => step > owned.system.abilitiesUnlocked && step <= level);
+      return total + (level - owned.system.abilitiesUnlocked - refunded.length) * p.abilityCost;
+    }, 0);
     const otherExp = previousCreation.applied
-      ? Math.max(0, (Number(actor.system.exp?.spent) || 0) - itemExp()) : 0;
+      ? Math.max(0, (Number(actor.system.exp?.spent) || 0) - itemExp() - lostExp) : 0;
 
     const racePack = game.packs.get("lyrian-chronicles.races");
     const classPack = game.packs.get("lyrian-chronicles.classes");

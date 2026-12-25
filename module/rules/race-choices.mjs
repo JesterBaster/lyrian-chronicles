@@ -6,6 +6,8 @@ import { ELEMENTAL_MASTERIES } from "./breakthrough-effects.mjs";
  * `system.choices.<key>`, the same shape breakthroughs and classes use.
  */
 const RYUJIN_ELEMENTS = Object.freeze(["fire", "water", "frost", "wind", "lightning", "earth"]);
+/** "+5 skill points in a skill relating to your demon clan": one skill. */
+const CLAN_SKILL_POINTS = 5;
 const CELESTIAL_DRAGON = "breakthrough--celestial-dragon-ryujin";
 
 function traitsOf(system = {}) {
@@ -23,7 +25,7 @@ function definitions(system = {}, items = []) {
     });
     if (system.choices?.clanPerk?.[0] === "skills") {
       out.push({
-        key: "clanSkill", label: "LYRIAN.Race.ClanSkill", count: 5,
+        key: "clanSkill", label: "LYRIAN.Race.ClanSkill", count: 1,
         options: Object.entries(LYRIAN.skills).map(([key, def]) => [key, def.label])
       });
     }
@@ -67,7 +69,7 @@ export function raceChoiceSkills(items = []) {
   for (const item of items) {
     if (item.type !== "race") continue;
     const rule = definitions(item.system).find(({ key }) => key === "clanSkill");
-    for (const value of rule ? chosen(item.system, rule) : []) if (value) out[value] = (out[value] ?? 0) + 1;
+    for (const value of rule ? chosen(item.system, rule) : []) if (value) out[value] = (out[value] ?? 0) + CLAN_SKILL_POINTS;
   }
   return out;
 }

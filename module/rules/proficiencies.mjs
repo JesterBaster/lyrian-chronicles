@@ -512,12 +512,14 @@ export function collectActorProficiencies(actor) {
     }
     const sourceChoices = grant.choices.map((rule, index) => {
       const id = choiceId(stableSource, rule, index);
-      const selected = Array.isArray(selections[id]) ? selections[id].slice(0, rule.count) : [];
+      // One the rule doesn't offer (any more) is an open pick, not a made one.
+      const offered = (value) => rule.allowCustom ||
+        rule.options.some((option) => proficiencyKey(option) === canonicalProficiency(value, rule.kind).key);
+      const selected = (Array.isArray(selections[id]) ? selections[id].slice(0, rule.count) : [])
+        .map((value) => value && offered(value) ? value : "");
       for (const value of selected) {
         if (!value) continue;
         const canonical = canonicalProficiency(value, rule.kind);
-        const allowed = rule.allowCustom || rule.options.some((option) => proficiencyKey(option) === canonical.key);
-        if (!allowed) continue;
         const current = automatic[canonical.kind].get(canonical.key) ?? {
           name: canonical.name, kind: canonical.kind, key: canonical.key, granted: true, sources: []
         };

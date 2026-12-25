@@ -134,9 +134,13 @@ export function classPassives(system = {}) {
   const passives = skillGroups((key.skills ?? []).join(". ")).map((group, index) => ({
     key: `key${index}`, level: 1, label: "LYRIAN.Breakthrough.ChooseSkill", ...group
   }));
-  passives.push(...skillGroups(system.skills).map((group, index) => ({
-    key: `skills${index}`, level: PASSIVE_LEVELS.skills, label: "LYRIAN.Breakthrough.ChooseSkill", ...group
-  })));
+  // Culinary and Foraging came later than the rest, so they are saved apart:
+  // numbering them in would move the picks characters already made.
+  const added = (group) => group.options.every(([value]) => ["artisan.culinarian", "gathering.foraging"].includes(value));
+  const groups = skillGroups(system.skills);
+  const pool = (key, group) => ({ key, level: PASSIVE_LEVELS.skills, label: "LYRIAN.Breakthrough.ChooseSkill", ...group });
+  passives.push(...groups.filter(added).map((group) => pool("craft", group)),
+    ...groups.filter((group) => !added(group)).map((group, index) => pool(`skills${index}`, group)));
   if (transmuterPoints(system.skills)) {
     passives.push({
       key: "discipline", level: PASSIVE_LEVELS.skills, label: "LYRIAN.Class.ChooseDiscipline", count: 1,
@@ -163,7 +167,8 @@ export function classPassives(system = {}) {
 function chosen(item, passive) {
   const saved = item.system?.choices?.[passive.key];
   const values = Array.isArray(saved) ? saved : [];
-  return Array.from({ length: passive.count }, (_, index) => String(values[index] ?? ""));
+  const allowed = new Set(passive.options.map(([value]) => value));
+  return Array.from({ length: passive.count }, (_, index) => allowed.has(values[index]) ? values[index] : "");
 }
 
 function active(item) {
@@ -190,9 +195,8 @@ export function classPassiveBonuses(items = []) {
     for (const [stat, value] of Object.entries(key.subStats ?? {})) add("subStats", stat, value);
     out.elements.push(...key.elements ?? []);
     for (const passive of active(item)) {
-      const allowed = new Set(passive.options.map(([value]) => value));
       for (const value of chosen(item, passive)) {
-        if (!allowed.has(value) || value === EXPERTISE_CHOICE) continue;
+        if (!value || value === EXPERTISE_CHOICE) continue;
         const [group, name] = value.split(".");
         if (group === "elements") out.elements.push(name);
         else add(group, name, group === "transmuter" ? transmuterPoints(item.system.skills) : 1);

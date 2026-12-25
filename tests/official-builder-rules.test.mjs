@@ -153,7 +153,7 @@ const status = async (actor, name) => (await evaluateItemRequirements(actor, { .
 
 test("mastering the element opens the class, and a breakthrough can teach it", async () => {
   assert.equal(await status(hero(), "Pyromancer"), "fail");
-  assert.equal(await status(hero(itemData("races", "Youkai"), itemData("races", "Phoenix")), "Pyromancer"), "pass");
+  assert.equal(await status(hero(itemData("races", "Chimera"), itemData("races", "Phoenix")), "Pyromancer"), "pass");
   const affinity = itemData("breakthroughs", "Elemental Affinity");
   affinity.system.choices = { element: ["earth"] };
   assert.equal(await status(hero(affinity), "Granite Warden"), "pass");
@@ -209,9 +209,10 @@ test("a Demon takes the weapon or the clan's skill points", () => {
   };
   const picks = (actor) => collectActorProficiencies(actor).sources.flatMap((source) => source.choices).length;
   assert.equal(picks(demon({})), 1);
-  const skills = demon({ clanPerk: ["skills"], clanSkill: ["magic", "magic", "history"] });
+  const skills = demon({ clanPerk: ["skills"], clanSkill: ["magic", "history"] });
   assert.equal(picks(skills), 0);
-  assert.equal(skills.system.skills.magic.points, 2);
+  assert.equal(skills.system.skills.magic.points, 5, "five points, all in one skill");
+  assert.equal(skills.system.skills.history.points ?? 0, 0);
   assert.ok(collectActorProficiencies(skills).groups.languages.some((entry) => entry.name === "Sorthen"));
   assert.equal(demon({ clanPerk: ["weapon"], clanSkill: ["magic"] }).system.skills.magic.points ?? 0, 0);
 });
@@ -304,7 +305,9 @@ test("class EXP left over is lost, a Human's 100 is kept, and it asks first", as
   let answer = false;
   api.DialogV2 = { confirm: async ({ content }) => { asked.push(content); return answer; } };
   try {
-    assert.equal((await run.app._prepareContext()).classExpLost, 900);
+    const context = await run.app._prepareContext();
+    assert.equal(context.classExpLost, 900);
+    for (const pool of context.raceSkillPools) run.state.raceSkillSpend[pool.race.id] = { [pool.skills[0].key]: pool.points };
     await action(run.app, "finish", {});
     assert.equal([...run.actor.items].length, 0, "saying no changes nothing");
     answer = true;
@@ -315,6 +318,71 @@ test("class EXP left over is lost, a Human's 100 is kept, and it asks first", as
   assert.equal(asked.length, 2);
   assert.equal(run.actor.system.exp.available, 100);
   assert.equal(run.actor.system.exp.total, 100);
+});
+
+test("a class never opens itself, nor two classes each other", async () => {
+  for (const name of ["Pyromancer", "Hydromancer", "Granite Warden", "Zephyr Warder"]) {
+    const actor = hero(classItems(name));
+    assert.equal((await evaluateItemRequirements(actor, owns(actor, name).find((item) => item.type === "class"))).status, "fail", name);
+  }
+  const run = wizard();
+  run.state.classPicks = ["Pyromancer", "Flame Sentinel"].map((name) => ({ id: find("classes", name)._id, level: 1 }));
+  const met = async () => (await run.app._prepareContext()).classPicks.map((entry) => entry.requirementsMet);
+  assert.deepEqual(await met(), [false, false]);
+  run.input("raceId", find("races", "Chimera")._id);
+  run.input("ancestryId", find("races", "Phoenix")._id);
+  assert.deepEqual(await met(), [true, true]);
+});
+
+test("mastering Acolyte opens the element classes, and a Ryujin only the ones they can pick", async () => {
+  const state = async (run, name) => (await run.app._prepareContext()).classGroups
+    .flatMap((group) => group.classes).find((entry) => entry.name === name);
+  const run = human(wizard());
+  run.state.classPicks = [{ id: find("classes", "Acolyte")._id, level: 7 }];
+  assert.equal((await state(run, "Windbringer")).requirementLocked, true);
+  run.state.classPicks[0].level = 8;
+  const windbringer = await state(run, "Windbringer");
+  assert.deepEqual([windbringer.requirementLocked, windbringer.manual], [false, true]);
+  const dragon = wizard();
+  dragon.input("raceId", find("races", "Youkai")._id);
+  dragon.input("ancestryId", find("races", "Ryujin")._id);
+  assert.equal((await state(dragon, "Pyromancer")).requirementLocked, false);
+  assert.equal((await state(dragon, "Phosphomancer")).requirementLocked, true);
+});
+
+test("picks made before this update stay, and one no longer offered is asked for again", () => {
+  const cook = hero(classItems("Culinarian", 3, { skills0: Array(5).fill("skills.medicine") }));
+  assert.equal(cook.system.skills.medicine.points, 5);
+  assert.ok(openChoices(cook).some((entry) => entry.kind === "skills" && entry.level === 3), "Culinary is still to spend");
+  const acolyte = hero(classItems("Acolyte"));
+  const row = () => collectActorProficiencies(acolyte).sources[0].choices[0];
+  acolyte.source.proficiencyChoiceSelections = { [row().id]: ["Channeling Weapons"] };
+  acolyte.prepare();
+  assert.equal(row().complete, false);
+});
+
+test("a rerun charges a class once, whatever happened to it on the sheet", async () => {
+  // Unlocked in play with Sheepfolk's discount, then picked in the wizard.
+  const run = wizard();
+  run.input("ancestryId", find("races", "Sheepfolk")._id);
+  const actor = await finish(run);
+  const [aetherie] = await actor.createEmbeddedDocuments("Item", [itemData("classes", "Aetherie")]);
+  await aetherie.update({ "system.freeExp": 100, "flags.lyrian-chronicles.creationFreeExp": 100 });
+  const again = wizard(actor);
+  again.input("ancestryId", find("races", "Sheepfolk")._id);
+  again.input("classPick", find("classes", "Aetherie")._id, true);
+  await finish(again);
+  assert.deepEqual([owns(actor, "Aetherie")[0].system.freeExp, owns(actor, "Aetherie")[0].system.expInvested], [100, 100]);
+  // Lowered by a GM, which gives no EXP back, then taken again.
+  const lowered = wizard();
+  const fighter = `classLevel.${find("classes", "Fighter")._id}`;
+  lowered.input(fighter, "3");
+  const other = await finish(lowered);
+  await owns(other, "Fighter")[0].update({ "system.abilitiesUnlocked": 1 });
+  const redo = wizard(other);
+  redo.input(fighter, "3");
+  await finish(redo);
+  assert.deepEqual([other.system.exp.total, other.system.exp.spent, other.system.exp.available], [300, 300, 0]);
 });
 
 test("a character finished before that rule keeps the EXP it had left", async () => {
@@ -362,16 +430,16 @@ test("race picks are made in the wizard and survive a second run", async () => {
   run.input("raceId", demon);
   run.input("raceVariant", "lu");
   run.input(`raceChoice.${demon}.clanPerk.0`, "skills");
-  run.input(`raceChoice.${demon}.clanSkill.1`, "magic");
+  run.input(`raceChoice.${demon}.clanSkill.0`, "magic");
   const context = await run.app._prepareContext();
-  assert.equal(context.raceChoices[0].slots.length, 6);
+  assert.equal(context.raceChoices[0].slots.length, 2);
   assert.ok(context.raceTraits[0].traits.some((trait) => trait.name === "Divine Release"));
   const actor = await finish(run);
-  assert.equal(actor.system.skills.magic.points >= 1, true);
+  assert.equal(actor.system.skills.magic.points >= 5, true);
   const again = wizard(actor);
   again.state.raceChoices = {};
   await again.app._prepareContext();
-  assert.equal(again.state.raceChoices[demon].clanSkill[1], "magic");
+  assert.equal(again.state.raceChoices[demon].clanSkill[0], "magic");
 });
 
 test("what is left to choose is listed", async () => {

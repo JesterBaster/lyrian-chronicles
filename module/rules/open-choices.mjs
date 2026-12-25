@@ -18,7 +18,7 @@ export function openChoices(actor) {
     if (item.type !== "class") continue;
     for (const row of classPassiveRows(item)) {
       if (row.complete) continue;
-      const kind = /^(?:key|skills)\d/.test(row.key) ? "skills" : ["heart", "soul"].includes(row.key) ? "stat" : "choice";
+      const kind = /^(?:key\d|skills\d|craft)/.test(row.key) ? "skills" : ["heart", "soul"].includes(row.key) ? "stat" : "choice";
       out.push({ name: item.name, kind, level: row.level });
     }
   }
