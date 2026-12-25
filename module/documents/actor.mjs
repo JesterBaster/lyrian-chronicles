@@ -116,8 +116,10 @@ export class LyrianActor extends Actor {
       "system.schemaVersion": schemaVersionForCreation("Actor", this.system?.schemaVersion),
       ...(clim === null ? {} : { "system.clim": clim }),
       // A character's token is the character. Left to Foundry's default it is a
-      // separate copy, and damage on the map never reaches the sheet.
-      ...(this.type === "character" && data?.prototypeToken?.actorLink === undefined
+      // separate copy, and damage on the map never reaches the sheet. One from
+      // a compendium carries the old default, which nobody chose.
+      ...(this.type === "character"
+        && (data?.prototypeToken?.actorLink === undefined || options?.fromCompendium)
         ? { "prototypeToken.actorLink": true } : {})
     });
     return allowed;
@@ -1973,9 +1975,12 @@ export class LyrianActor extends Actor {
     }
 
     await item.postToChat({ used: true, spent: paid });
-    if (quantity > 1) await item.update({ "system.quantity": quantity - 1 });
-    else await item.delete();
-    return { item, cost, remaining: quantity - 1 };
+    // Counted again: posting the card took a moment, and the stack may have
+    // been bought into or sold from meanwhile.
+    const left = Math.max(0, Math.trunc(Number(item.system.quantity) || 0) - 1);
+    if (left > 0) await item.update({ "system.quantity": left });
+    else if (this.items.has(item.id)) await item.delete();
+    return { item, cost, remaining: left };
   }
 
   /** The Train interlude action: "You gain 25 exp." */

@@ -1,4 +1,4 @@
-import { sellableItems, shopStock } from "../rules/shop.mjs";
+import { MAX_SHOP_QUANTITY, sellableItems, shopStock } from "../rules/shop.mjs";
 import { matchesSearch } from "../rules/search-filter.mjs";
 import { openShops, postShopInvite, requestShop } from "../trade/shop-service.mjs";
 
@@ -18,6 +18,8 @@ export class LyrianShop extends HandlebarsApplicationMixin(ApplicationV2) {
     this.actor = actor?.type === "character" ? actor : null;
     this.side = "buy";
     this.query = "";
+    // Item id -> how many, so a redraw doesn't put a typed number back to 1.
+    this.counts = new Map();
   }
 
   static DEFAULT_OPTIONS = {
@@ -50,12 +52,13 @@ export class LyrianShop extends HandlebarsApplicationMixin(ApplicationV2) {
       this.actor = customers.find((actor) => actor.id === game.user.character?.id) ?? customers[0] ?? null;
     }
     const shops = openShops();
-    if (!shops.includes(this.shop) && game.user.isGM) shops.unshift(this.shop);
+    // The one on screen stays in the list if it closes meanwhile.
+    if (!shops.includes(this.shop)) shops.unshift(this.shop);
     const settings = this.shop.system.shop;
     const selling = this.side === "sell";
     const purse = Number(this.actor?.system.clim) || 0;
     const rows = selling
-      ? sellableItems(this.actor?.items ?? [], settings)
+      ? sellableItems(this.actor?.items ?? [], settings, this.shop.items)
       : shopStock(this.shop.items, settings, { all: game.user.isGM });
     return {
       shop: this.shop,
@@ -68,10 +71,12 @@ export class LyrianShop extends HandlebarsApplicationMixin(ApplicationV2) {
       isGM: game.user.isGM,
       canPrice: game.user.isGM && !selling,
       query: this.query,
-      shopClim: settings.unlimited ? null : Number(this.shop.system.clim) || 0,
+      hasPurse: !settings.unlimited,
+      shopClim: Number(this.shop.system.clim) || 0,
       rows: rows.map((row) => ({
         ...row,
-        maximum: row.stock ?? 99,
+        maximum: Math.min(row.stock ?? MAX_SHOP_QUANTITY, MAX_SHOP_QUANTITY),
+        count: this.counts.get(row.id) ?? 1,
         blocked: !this.actor || !settings.open || !row.price || Boolean(row.hidden) || (!selling && row.price > purse)
           || (selling && !settings.unlimited && row.price > (Number(this.shop.system.clim) || 0))
       }))
@@ -81,17 +86,27 @@ export class LyrianShop extends HandlebarsApplicationMixin(ApplicationV2) {
   /* -------------------------------------------- */
 
   #hooks = [];
+  #stale = false;
 
   /** @override Follow the shelf and the purse while the window is open. */
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
-    const refresh = foundry.utils.debounce(() => { if (this.rendered) this.render(); }, 50);
+    // Not under somebody typing: the next box would lose what is in it. It
+    // catches up when they leave the boxes.
+    const refresh = foundry.utils.debounce(() => {
+      if (!this.rendered) return;
+      this.#stale = Boolean(this.element.contains(document.activeElement)
+        && document.activeElement.matches('input[type="number"]'));
+      if (!this.#stale) this.render();
+    }, 50);
+    this.element.addEventListener("focusout", () => { if (this.#stale) refresh(); });
     const actorOf = (document) => document.parent ?? document;
     for (const hook of ["updateActor", "createItem", "updateItem", "deleteItem"]) {
-      this.#hooks.push([hook, Hooks.on(hook, (document) => {
+      this.#hooks.push([hook, Hooks.on(hook, (document, changes) => {
         const changed = actorOf(document);
-        // Which shops are open can change with any NPC.
-        if (changed === this.shop || changed === this.actor || (hook === "updateActor" && changed.type !== "character")) refresh();
+        // Another NPC matters only when it opens, closes or changes its name.
+        const opened = hook === "updateActor" && (changes?.system?.shop || changes?.name);
+        if (changed === this.shop || changed === this.actor || opened) refresh();
       })]);
     }
   }
@@ -124,6 +139,9 @@ export class LyrianShop extends HandlebarsApplicationMixin(ApplicationV2) {
       if (text === "") await item?.unsetFlag(SYSTEM_ID, "shopPrice");
       else await item?.setFlag(SYSTEM_ID, "shopPrice", Math.max(0, Math.trunc(Number(text) || 0)));
     });
+    on("[data-shop-quantity]", (event) => {
+      this.counts.set(event.currentTarget.closest("[data-item-id]").dataset.itemId, Number(event.currentTarget.value) || 1);
+    });
     const search = this.element.querySelector("[data-shop-search]");
     search?.addEventListener("input", () => {
       this.query = search.value;
@@ -149,15 +167,17 @@ export class LyrianShop extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onDeal(event, target) {
     if (!this.actor) return;
     const row = target.closest("[data-item-id]");
+    // Until the answer comes, so an impatient second click isn't a second sale.
     target.disabled = true;
     try {
-      await requestShop({
+      const result = await requestShop({
         type: this.side,
         shopUuid: this.shop.uuid,
         actorUuid: this.actor.uuid,
         itemId: row.dataset.itemId,
         quantity: row.querySelector("[data-shop-quantity]")?.value ?? 1
       });
+      if (result?.ok) this.counts.delete(row.dataset.itemId);
     } finally {
       target.disabled = false;
     }

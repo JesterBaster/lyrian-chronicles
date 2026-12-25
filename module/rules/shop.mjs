@@ -33,9 +33,21 @@ export function askingPrice(item, shop = {}) {
   return listed ? Math.max(1, Math.round(listed * whole(shop.sellPercent ?? 100) / 100)) : 0;
 }
 
-/** What a shop pays for one. */
-export function offeredPrice(item, shop = {}) {
-  return Math.floor(listedPrice(item) * whole(shop.buyPercent ?? 50) / 100);
+/** The same thing from the same rulebook entry, whoever holds it. */
+function sameGoods(a, b) {
+  return a.type === b.type && a.name === b.name && listedPrice(a) === listedPrice(b) &&
+    (flag(a, "officialEquipment")?.sourceItemId ?? "") === (flag(b, "officialEquipment")?.sourceItemId ?? "");
+}
+
+/**
+ * What a shop pays for one. Never more than it asks for the same thing, or a
+ * discounted potion could be bought and sold back for a profit all day.
+ */
+export function offeredPrice(item, shop = {}, shelf = []) {
+  const percent = Math.min(whole(shop.buyPercent ?? 50), whole(shop.sellPercent ?? 100));
+  const asked = Array.from(shelf).filter((entry) => sameGoods(entry, item))
+    .map((entry) => askingPrice(entry, shop)).filter((price) => price > 0);
+  return Math.min(Math.floor(listedPrice(item) * percent / 100), ...asked);
 }
 
 /** What stands on the shelf. What the shopkeeper wears or wields does not. */
@@ -54,12 +66,12 @@ export function shopStock(items = [], shop = {}, { all = false } = {}) {
 }
 
 /** What a character could sell here, with what the shop pays. */
-export function sellableItems(items = [], shop = {}) {
+export function sellableItems(items = [], shop = {}, shelf = []) {
   return Array.from(items)
-    .filter((item) => isTradeable(item) && !item.system?.equipped && stackSize(item) > 0 && offeredPrice(item, shop) > 0)
+    .filter((item) => isTradeable(item) && !item.system?.equipped && stackSize(item) > 0 && offeredPrice(item, shop, shelf) > 0)
     .map((item) => ({
       id: item.id, name: item.name, img: item.img, type: item.type,
-      price: offeredPrice(item, shop), stock: stackSize(item), mods: installedModsFor(item.id, items).length
+      price: offeredPrice(item, shop, shelf), stock: stackSize(item), mods: installedModsFor(item.id, items).length
     }))
     .sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
 }
@@ -70,8 +82,9 @@ const refuse = (reason) => ({ ok: false, reason });
 export function planPurchase({ shop, buyerClim = 0, itemId, quantity = 1 } = {}) {
   const settings = shop?.system?.shop ?? {};
   if (!settings.open) return refuse("Closed");
-  const count = Math.min(MAX_SHOP_QUANTITY, whole(quantity));
+  const count = whole(quantity);
   if (!count) return refuse("Quantity");
+  if (count > MAX_SHOP_QUANTITY) return refuse("TooMany");
   const row = shopStock(shop.items, settings).find((entry) => entry.id === itemId);
   if (!row) return refuse("Gone");
   const item = Array.from(shop.items).find((entry) => entry.id === itemId);
@@ -97,9 +110,10 @@ export function planSale({ shop, seller, itemId, quantity = 1 } = {}) {
   const settings = shop?.system?.shop ?? {};
   if (!settings.open) return refuse("Closed");
   if (!settings.buys) return refuse("NotBuying");
-  const count = Math.min(MAX_SHOP_QUANTITY, whole(quantity));
+  const count = whole(quantity);
   if (!count) return refuse("Quantity");
-  const row = sellableItems(seller?.items, settings).find((entry) => entry.id === itemId);
+  if (count > MAX_SHOP_QUANTITY) return refuse("TooMany");
+  const row = sellableItems(seller?.items, settings, shop.items).find((entry) => entry.id === itemId);
   if (!row) return refuse("Gone");
   if (count > row.stock) return refuse("Stock");
   const total = row.price * count;

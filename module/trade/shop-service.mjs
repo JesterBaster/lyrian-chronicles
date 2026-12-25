@@ -1,3 +1,4 @@
+import { runExclusiveActorAction } from "../rules/action-transactions.mjs";
 import { canOfferFrom, selectTradeAuthority } from "../rules/trade-routing.mjs";
 import { matchingStack, planPurchase, planSale } from "../rules/shop.mjs";
 import { moveGoods, runSettlement } from "./trade-service.mjs";
@@ -20,24 +21,40 @@ export function shopActor(actor) {
   return actor?.isToken ? game.actors.get(actor.id) ?? actor : actor;
 }
 
+/** How long to wait for the GM's client before saying nobody answered. */
+const ANSWER_WITHIN = 10_000;
+const waiting = new Map();
+let requests = 0;
+
 /**
  * Buy or sell. A player can't write to the shop, so one GM's client carries it
  * out; nobody has to accept anything, the GM did that by opening the shop.
+ * @returns {Promise<{ok: boolean, reason?: string}>}  Once it is done or refused.
  */
 export async function requestShop({ type, shopUuid, actorUuid, itemId, quantity }) {
   const authority = selectTradeAuthority(game.users);
-  if (!authority) {
-    ui.notifications.warn(game.i18n.localize("LYRIAN.Shop.NoGM"));
-    return null;
-  }
+  if (!authority) return announce({ ok: false, reason: "NoGM" });
   const request = { type, shopUuid, actorUuid, itemId, quantity: Number(quantity) || 0 };
   if (authority.id === game.user.id) return announce(await carryOut(request, game.user));
-  game.socket.emit(SOCKET_NAMESPACE, { channel: CHANNEL, ...request, authorityId: authority.id });
-  return null;
+
+  const requestId = `${game.user.id}:${Date.now()}:${requests += 1}`;
+  const answer = new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      waiting.delete(requestId);
+      resolve({ ok: false, reason: "NoAnswer" });
+    }, ANSWER_WITHIN);
+    waiting.set(requestId, (result) => {
+      clearTimeout(timer);
+      waiting.delete(requestId);
+      resolve(result);
+    });
+  });
+  game.socket.emit(SOCKET_NAMESPACE, { channel: CHANNEL, ...request, requestId, authorityId: authority.id });
+  return announce(await answer);
 }
 
 function announce(result) {
-  if (!result.ok) ui.notifications.warn(game.i18n.format(`LYRIAN.Shop.Refused.${result.reason}`, result));
+  if (!result.ok) ui.notifications.warn(game.i18n.localize(`LYRIAN.Shop.Refused.${result.reason}`));
   return result;
 }
 
@@ -47,37 +64,61 @@ function carryOut(request, user) {
     const [shop, actor] = await Promise.all([fromUuid(request.shopUuid), fromUuid(request.actorUuid)]);
     // The request came over a socket, so who may do this is checked here.
     if (!shop || shop.type === "character" || actor?.type !== "character" || !canOfferFrom({ user, actor })) {
-      return { ok: false, reason: "Gone", name: "" };
+      return { ok: false, reason: "Gone" };
     }
-    const buying = request.type === "buy";
-    const plan = buying
-      ? planPurchase({ shop, buyerClim: actor.system.clim, itemId: request.itemId, quantity: request.quantity })
-      : planSale({ shop, seller: actor, itemId: request.itemId, quantity: request.quantity });
-    if (!plan.ok) return { ok: false, reason: plan.reason, name: shop.name };
-
-    const { unlimited } = shop.system.shop;
-    if (buying) await buyInto(actor, shop, plan);
-    // A shop that never runs out doesn't fill up either.
-    else if (unlimited) await takeAway(actor, plan);
-    else await moveGoods(actor, shop, plan);
-
-    const sign = buying ? -1 : 1;
-    await actor.update({ "system.clim": Math.max(0, (Number(actor.system.clim) || 0) + sign * plan.total) });
-    if (!unlimited) {
-      await shop.update({ "system.clim": Math.max(0, (Number(shop.system.clim) || 0) - sign * plan.total) });
-    }
-    await postReceipt({ buying, actor, shop, plan });
-    Hooks.callAll("lyrianShop", { ...request, name: plan.name, quantity: plan.count, total: plan.total });
-    return { ok: true, name: plan.name };
+    // Under the lock every action takes: a potion being drunk just now is
+    // counted again when it is gone, not sold as well.
+    const action = await runExclusiveActorAction(actor, () => settle(request, shop, actor));
+    return action.started ? action.value : { ok: false, reason: "Busy" };
+  }).catch((error) => {
+    console.error("Lyrian Chronicles | A sale failed", error);
+    ui.notifications.error(game.i18n.localize("LYRIAN.Shop.FailedGM"), { permanent: true });
+    return { ok: false, reason: "Failed" };
   });
 }
 
-async function buyInto(buyer, shop, plan) {
-  const [host] = plan.hosts;
-  const stack = host.mods.length ? null : matchingStack(host.data, buyer.items);
-  if (!stack) return moveGoods(shop, buyer, plan);
-  await stack.update({ "system.quantity": (Number(stack.system.quantity) || 0) + host.data.system.quantity });
-  return takeAway(shop, plan);
+async function settle(request, shop, actor) {
+  const buying = request.type === "buy";
+  const plan = buying
+    ? planPurchase({ shop, buyerClim: actor.system.clim, itemId: request.itemId, quantity: request.quantity })
+    : planSale({ shop, seller: actor, itemId: request.itemId, quantity: request.quantity });
+  if (!plan.ok) return { ok: false, reason: plan.reason };
+
+  const { unlimited } = shop.system.shop;
+  const pay = (who, amount) => who.update({
+    "system.clim": Math.max(0, (Number(who.system.clim) || 0) + amount)
+  });
+  // In an order where stopping half way gives nobody something for nothing.
+  if (buying) {
+    await pay(actor, -plan.total);
+    try {
+      await deliver(actor, shop, plan);
+    } catch (error) {
+      await pay(actor, plan.total);
+      throw error;
+    }
+    await takeAway(shop, plan);
+    if (!unlimited) await pay(shop, plan.total);
+  } else {
+    await takeAway(actor, plan);
+    await pay(actor, plan.total);
+    // A shop that never runs out doesn't fill up either.
+    if (!unlimited) {
+      await deliver(shop, actor, plan);
+      await pay(shop, -plan.total);
+    }
+  }
+  await postReceipt({ buying, actor, shop, plan });
+  Hooks.callAll("lyrianShop", { ...request, name: plan.name, quantity: plan.count, total: plan.total });
+  return { ok: true };
+}
+
+/** Hand the goods over: onto a stack of the same thing, or as new items. */
+async function deliver(receiver, giver, { hosts }) {
+  const [host] = hosts;
+  const stack = host.mods.length ? null : matchingStack(host.data, receiver.items);
+  if (!stack) return moveGoods(giver, receiver, { hosts, sourceUpdates: [], sourceDeletes: [] });
+  return stack.update({ "system.quantity": (Number(stack.system.quantity) || 0) + host.data.system.quantity });
 }
 
 async function takeAway(owner, { sourceUpdates, sourceDeletes }) {
@@ -131,7 +172,9 @@ async function onMessage(message, senderId) {
   if (message?.channel !== CHANNEL) return;
   if (message.type === "result") {
     // Only a GM's client carries out a sale, so only a GM reports one.
-    if (message.userId === game.user.id && game.users.get(senderId)?.isGM) announce(message.result ?? {});
+    if (message.userId === game.user.id && game.users.get(senderId)?.isGM) {
+      waiting.get(message.requestId)?.(message.result ?? { ok: false, reason: "Failed" });
+    }
     return;
   }
   if (!["buy", "sell"].includes(message.type) || message.authorityId !== game.user.id) return;
@@ -139,9 +182,9 @@ async function onMessage(message, senderId) {
   const user = game.users.get(senderId);
   if (!user) return;
   const result = await carryOut(message, user);
-  if (!result.ok) {
-    game.socket.emit(SOCKET_NAMESPACE, { channel: CHANNEL, type: "result", userId: user.id, result });
-  }
+  game.socket.emit(SOCKET_NAMESPACE, {
+    channel: CHANNEL, type: "result", userId: user.id, requestId: message.requestId, result
+  });
 }
 
 /** Listen for shop requests. Safe to call more than once. */

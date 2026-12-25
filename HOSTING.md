@@ -63,7 +63,8 @@ older release still gets the matching build.
 
 Bump `version` in `system.json` before tagging — or rather, do not bother: the workflow
 takes the version from the tag name, so the tag is the single source of truth. Tag
-`v0.2.0`, get version `0.2.0`.
+`v0.2.0`, get version `0.2.0`. It stamps `system.json` and `module/build.mjs`; if you do bump
+by hand, change both.
 
 Foundry compares versions to decide whether an update exists, so versions must only ever
 increase. `0.1.0` → `0.1.1` → `0.2.0`.

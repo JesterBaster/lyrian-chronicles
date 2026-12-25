@@ -144,6 +144,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       importCharacter: LyrianActorSheet.#onImportCharacter,
       openTrade: LyrianActorSheet.#onOpenTrade,
       openShop: LyrianActorSheet.#onOpenShop,
+      openWorldActor: LyrianActorSheet.#onOpenWorldActor,
       adjustCarried: LyrianActorSheet.#onAdjustCarried,
       shareSheet: LyrianActorSheet.#onShareSheet,
       addProject: LyrianActorSheet.#onAddProject,
@@ -244,6 +245,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     context.isNPC = actor.type === "npc" || actor.type === "monster";
     context.editable = this.isEditable;
     context.isGM = game.user.isGM;
+    // A shop is the NPC itself; a token's own copy can't be set up as one.
+    context.isTokenCopy = Boolean(actor.isToken);
     context.systemFields = actor.system.schema.fields;
     if (context.isNPC && context.isGM) {
       const users = game.users?.contents ?? [];
@@ -2153,6 +2156,11 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       shop: npc ? this.document : null,
       actor: npc ? game.user.character : this.document
     });
+  }
+
+  /** From a token's copy to the actor it was placed from. */
+  static #onOpenWorldActor() {
+    game.actors.get(this.document.id)?.sheet.render(true);
   }
 
   /** Put some of a stack in the rig, or take some out. */

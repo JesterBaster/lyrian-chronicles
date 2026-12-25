@@ -99,7 +99,7 @@ async function counter(world) {
   const ask = (type, itemId, quantity = 1, from = "player") => hear({
     channel: "shop", type, authorityId: "gm", shopUuid: "Actor.olga", actorUuid: "Actor.ann", itemId, quantity
   }, from);
-  return { ask, sent, cards };
+  return { ask, sent, cards, service, hear: (message, from) => hear(message, from), player };
 }
 const idOf = (actor, name) => owns(actor, name)[0].id;
 
@@ -164,6 +164,68 @@ test("what can't be paid for, isn't there or isn't theirs is refused, and nothin
   assert.equal(owns(world.shop, "Healing Potion")[0].system.quantity, 5);
 });
 
+test("nothing can be bought and sold back for a profit", async () => {
+  for (const settings of [{ ...OPEN, unlimited: true }, { ...OPEN, unlimited: true, sellPercent: 40, buyPercent: 90 }]) {
+    const world = market({ settings });
+    owns(world.shop, "Healing Potion")[0].flags["lyrian-chronicles"].shopPrice = settings.sellPercent === 100 ? 20 : undefined;
+    const { ask } = await counter(world);
+    await ask("buy", idOf(world.shop, "Healing Potion"), 5);
+    await ask("sell", idOf(world.buyer, "Healing Potion"), 5);
+    assert.ok(world.buyer.system.clim <= 1000, String(world.buyer.system.clim));
+    assert.equal(owns(world.buyer, "Healing Potion").length, 0);
+  }
+});
+
+test("a sale waits its turn behind what the character is doing", async () => {
+  const { runExclusiveActorAction } = await import("../module/rules/action-transactions.mjs");
+  const world = market({ bag: [potions(5)] });
+  const { ask, sent } = await counter(world);
+  let release;
+  const drinking = runExclusiveActorAction(world.buyer, () => new Promise((resolve) => { release = resolve; }));
+  await ask("sell", idOf(world.buyer, "Healing Potion"), 4);
+  assert.equal(sent.at(-1).result.reason, "Busy");
+  release();
+  await drinking;
+  assert.equal(owns(world.buyer, "Healing Potion")[0].system.quantity, 5);
+});
+
+test("a sale that fails half way gives nothing away, and says so", async () => {
+  const world = market();
+  const { ask, sent } = await counter(world);
+  const notifications = globalThis.ui.notifications;
+  const error = console.error;
+  globalThis.ui.notifications = { ...notifications, error() {}, warn() {}, info() {} };
+  console.error = () => {};
+  try {
+    world.buyer.createEmbeddedDocuments = async () => { throw new Error("refused"); };
+    await ask("buy", idOf(world.shop, "Healing Potion"), 2);
+  } finally {
+    globalThis.ui.notifications = notifications;
+    console.error = error;
+  }
+  assert.equal(sent.at(-1).result.reason, "Failed");
+  assert.equal(world.buyer.system.clim, 1000);
+  assert.equal(owns(world.shop, "Healing Potion")[0].system.quantity, 5);
+});
+
+test("a player's click waits for the GM's answer", async () => {
+  const world = market();
+  const { service, sent, hear, player } = await counter(world);
+  game.user = player;
+  const done = service.requestShop({ type: "buy", shopUuid: "Actor.olga", actorUuid: "Actor.ann", itemId: "x", quantity: 1 });
+  const { requestId } = sent[0];
+  await hear({ channel: "shop", type: "result", userId: "player", requestId, result: { ok: true } }, "other");
+  await hear({ channel: "shop", type: "result", userId: "player", requestId, result: { ok: true } }, "gm");
+  assert.deepEqual(await done, { ok: true });
+});
+
+test("more than 99 at once is refused rather than cut down", async () => {
+  const world = market({ clim: 99999, stock: [potions(200)] });
+  const { ask, sent } = await counter(world);
+  await ask("buy", idOf(world.shop, "Healing Potion"), 150);
+  assert.equal(sent.at(-1).result.reason, "TooMany");
+});
+
 test("two players after the last one: one gets it", async () => {
   const world = market({ stock: [potions(1)] });
   const { ask } = await counter(world);
@@ -199,13 +261,16 @@ test("old character tokens are linked to their sheet, except ones holding things
   const { runMigration } = await import("../migrations/0.6.67.mjs");
   const updates = [];
   const actors = new Map([["a", { id: "a", type: "character", prototypeToken: { actorLink: false }, update: async (change) => updates.push(change) }],
+    ["b", { id: "b", type: "character", prototypeToken: { actorLink: false }, update: async () => assert.fail("bandits stay apart") }],
     ["m", { id: "m", type: "monster", prototypeToken: { actorLink: false }, update: async () => assert.fail("monsters keep their copies") }]]);
   const linked = [];
   const token = (id, actorId, delta = {}, actorLink = false) => ({ id, actorId, actorLink, name: id, delta: { _source: delta } });
   const saved = { actors: game.actors, scenes: game.scenes };
   game.actors = { [Symbol.iterator]: () => actors.values(), get: (id) => actors.get(id) };
   game.scenes = [{ name: "Cave", updateEmbeddedDocuments: async (_type, list) => linked.push(...list),
-    tokens: [token("t1", "a", { system: { hp: { value: 3 } } }), token("t2", "a", { items: [{ _id: "x" }] }), token("t3", "m"), token("t4", "a", {}, true)] }];
+    tokens: [token("t1", "a", { system: { hp: { value: 3 } } }), token("t3", "m"), token("t4", "a", {}, true)] },
+    { name: "Tower", updateEmbeddedDocuments: async () => assert.fail("it holds things"), tokens: [token("t2", "a", { items: [{ _id: "x" }] })] },
+    { name: "Road", updateEmbeddedDocuments: async () => assert.fail("bandits stay apart"), tokens: [token("b1", "b"), token("b2", "b")] }];
   const warned = [];
   const notifications = globalThis.ui.notifications;
   globalThis.ui.notifications = { info() {}, warn: (text) => warned.push(text) };
@@ -217,12 +282,13 @@ test("old character tokens are linked to their sheet, except ones holding things
   }
   assert.deepEqual(updates, [{ "prototypeToken.actorLink": true }]);
   assert.deepEqual(linked, [{ _id: "t1", actorLink: true }]);
-  assert.match(warned[0], /t2 \(Cave\)/);
+  assert.match(warned[0], /b1 \(Road\)/);
+  assert.match(warned[0], /t2 \(Tower\)/);
 });
 
 test("a new character's token is linked, unless whoever made it chose otherwise", () => {
   const source = readFileSync("module/documents/actor.mjs", "utf8");
-  assert.match(source, /this\.type === "character" && data\?\.prototypeToken\?\.actorLink === undefined/);
+  assert.match(source, /data\?\.prototypeToken\?\.actorLink === undefined \|\| options\?\.fromCompendium/);
 });
 
 test("a browser running another version's files is told so", async () => {
