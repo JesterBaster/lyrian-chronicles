@@ -30,7 +30,10 @@ export const OLDEST_CHARACTER_FILE = "0.6.40";
  * to do here (monsters, scenes) is listed with an empty function, so that the
  * tests can tell "nothing needed" from "forgotten".
  */
-export const CHARACTER_FILE_UPGRADES = Object.freeze({});
+export const CHARACTER_FILE_UPGRADES = Object.freeze({
+  // Links a character's tokens in the world. A file's token settings are not used.
+  "0.6.67": () => {}
+});
 
 /** Bring a file's data forward from the version it was written by. */
 export function upgradeCharacterFile(data, version, upgrades = CHARACTER_FILE_UPGRADES) {

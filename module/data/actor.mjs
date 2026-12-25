@@ -1,3 +1,4 @@
+import { carrierLoad } from "../rules/carriers.mjs";
 import { classPassiveBonuses } from "../rules/class-passives.mjs";
 import { racialTraits } from "../rules/race-traits.mjs";
 import { breakthroughBonuses } from "../rules/breakthrough-effects.mjs";
@@ -311,6 +312,9 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
       .filter((item) => item.type === "gear" && item.system.isKit && (item.system.totalBurden ?? 0) > 0)
       .map((item) => item.system.burden));
     out.burden -= Math.min(heaviestKit, this.breakthroughBonuses?.kitBurden ?? 0);
+    // What sits in an alchemy rig or a fuel cartridge pack weighs nothing.
+    out.carried = carrierLoad(items);
+    out.burden -= out.carried.saved;
 
     const activeArmorIds = new Set(
       [armorSlots.armor?.id, armorSlots.shield?.id].filter(Boolean)
@@ -695,6 +699,16 @@ export class LyrianNPC extends LyrianActorBase {
 
     schema.encounter = new fields.SchemaField({
       secretArtUsed: new fields.BooleanField({ initial: false })
+    });
+
+    // An NPC the GM has opened as a shop: its inventory is the shelf.
+    // See rules/shop.mjs.
+    schema.shop = new fields.SchemaField({
+      open: new fields.BooleanField({ initial: false }),
+      unlimited: new fields.BooleanField({ initial: true }),
+      buys: new fields.BooleanField({ initial: true }),
+      sellPercent: int(100, { min: 0 }),
+      buyPercent: int(50, { min: 0 })
     });
 
     schema.gatherables = new fields.StringField({ blank: true, initial: "" });

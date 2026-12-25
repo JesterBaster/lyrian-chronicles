@@ -166,7 +166,7 @@ test("Use pays the cost, posts the item and uses one up; gear has quantity butto
   const body = ACTOR.slice(start, ACTOR.indexOf("\n  }\n", start));
   assert.match(body, /this\.spendResources\(\{ ap: cost\.ap, mana: cost\.mana \}\)/);
   assert.ok(body.indexOf("spendResources") < body.indexOf("postToChat"));
-  assert.match(body, /"system\.quantity": quantity - 1/);
+  assert.match(body, /"system\.quantity": left/);
   const inventory = read("templates/actor/tab-inventory.hbs");
   assert.match(inventory, /data-action="useConsumable"/);
   assert.match(inventory, /data-action="adjustQuantity" data-delta="-1"/);

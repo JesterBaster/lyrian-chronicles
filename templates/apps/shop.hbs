@@ -1,0 +1,68 @@
+<div class="lyr-shop__body">
+  <header class="lyr-shop__head">
+    <img src="{{shop.img}}" alt="" />
+    <div>
+      <label class="lyr-shop__pick">{{localize "LYRIAN.Shop.Shop"}}
+        <select data-shop-pick>
+          {{#each shops as |entry|}}<option value="{{entry.uuid}}" {{#if entry.selected}}selected{{/if}}>{{entry.name}}</option>{{/each}}
+        </select>
+      </label>
+      {{#if hasPurse}}<span class="lyr-note">{{localize "LYRIAN.Shop.ShopPurse" clim=shopClim}}</span>{{/if}}
+    </div>
+    <div class="lyr-shop__customer">
+      <label class="lyr-shop__pick">{{localize "LYRIAN.Shop.Customer"}}
+        <select data-shop-customer>
+          {{#each customers as |entry|}}<option value="{{entry.uuid}}" {{#if entry.selected}}selected{{/if}}>{{entry.name}}</option>{{/each}}
+        </select>
+      </label>
+      <strong class="lyr-shop__purse"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{purse}} {{localize "LYRIAN.UI.Clim"}}</strong>
+    </div>
+  </header>
+
+  {{#unless settings.open}}<p class="lyr-warn">{{#if isGM}}{{localize "LYRIAN.Shop.ClosedForPlayers"}}{{else}}{{localize "LYRIAN.Shop.Refused.Closed"}}{{/if}}</p>{{/unless}}
+  {{#unless actor}}<p class="lyr-warn">{{localize "LYRIAN.Shop.NoCustomer"}}</p>{{/unless}}
+
+  <div class="lyr-shop__bar">
+    <button type="button" class="lyr-chip {{#unless selling}}is-active{{/unless}}" data-action="showSide" data-side="buy" aria-pressed="{{#if selling}}false{{else}}true{{/if}}">{{localize "LYRIAN.Shop.Buy"}}</button>
+    {{#if settings.buys}}
+      <button type="button" class="lyr-chip {{#if selling}}is-active{{/if}}" data-action="showSide" data-side="sell" aria-pressed="{{#if selling}}true{{else}}false{{/if}}">{{localize "LYRIAN.Shop.Sell"}}</button>
+    {{/if}}
+    <input type="search" id="lyr-shop-search" data-shop-search value="{{query}}" placeholder="{{localize "LYRIAN.Shop.Search"}}" aria-label="{{localize "LYRIAN.Shop.Search"}}" />
+  </div>
+  {{#if canPrice}}<p class="lyr-note">{{localize "LYRIAN.Shop.PriceHint"}}</p>{{/if}}
+
+  <ul class="lyr-list lyr-shop__list">
+    {{#each rows as |row|}}
+      <li class="lyr-row {{#if row.hidden}}is-off{{/if}}" data-item-id="{{row.id}}" data-shop-name="{{row.name}}">
+        <img class="lyr-row__icon" src="{{row.img}}" alt="" />
+        <div class="lyr-row__body">
+          <span class="lyr-row__name">{{row.name}}</span>
+          <span class="lyr-row__meta">
+            {{#if row.price}}<strong class="lyr-shop__price">{{row.price}} {{localize "LYRIAN.UI.Clim"}}</strong>{{else}}<em class="lyr-warn">{{localize "LYRIAN.Shop.NeedsPrice"}}</em>{{/if}}
+            {{#if row.stock}} · {{#if ../selling}}{{localize "LYRIAN.Shop.YouHave" count=row.stock}}{{else}}{{localize "LYRIAN.Shop.InStock" count=row.stock}}{{/if}}{{/if}}
+            {{#if row.hidden}} · {{localize "LYRIAN.Shop.Hidden"}}{{/if}}
+          </span>
+          {{#if row.description}}{{#unless ../selling}}
+            <details class="lyr-row__more"><summary>{{localize "LYRIAN.Creation.WhatItDoes"}}</summary><div class="lyr-pick__description">{{{row.description}}}</div></details>
+          {{/unless}}{{/if}}
+        </div>
+        <div class="lyr-row__actions">
+          {{#if ../canPrice}}
+            <input type="number" id="lyr-shop-price-{{row.id}}" class="lyr-shop__own" min="0" step="1" value="{{row.ownPrice}}" placeholder="{{row.price}}" data-shop-price
+                   title="{{localize "LYRIAN.Shop.OwnPrice"}}" aria-label="{{localize "LYRIAN.Shop.OwnPrice"}}" />
+            <button type="button" class="lyr-icon" data-action="toggleHidden" title="{{localize "LYRIAN.Shop.ToggleHidden"}}" aria-label="{{localize "LYRIAN.Shop.ToggleHidden"}}"><i class="fa-solid {{#if row.hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></button>
+          {{/if}}
+          <input type="number" id="lyr-shop-count-{{row.id}}" class="lyr-shop__count" min="1" max="{{row.maximum}}" step="1" value="{{row.count}}" data-shop-quantity aria-label="{{localize "LYRIAN.Trade.Quantity"}}" />
+          <button type="button" class="lyr-primary" data-action="deal" {{#if row.blocked}}disabled{{/if}}>{{#if ../selling}}{{localize "LYRIAN.Shop.SellOne"}}{{else}}{{localize "LYRIAN.Shop.BuyOne"}}{{/if}}</button>
+        </div>
+      </li>
+    {{else}}<li class="lyr-empty">{{#if selling}}{{localize "LYRIAN.Shop.NothingToSell"}}{{else}}{{localize "LYRIAN.Shop.EmptyShelf"}}{{/if}}</li>{{/each}}
+  </ul>
+
+  {{#if isGM}}
+    <footer class="lyr-creation-footer">
+      <span class="lyr-note">{{localize "LYRIAN.Shop.InviteHint"}}</span>
+      <button type="button" data-action="invite" {{#unless settings.open}}disabled{{/unless}}><i class="fa-solid fa-comment"></i> {{localize "LYRIAN.Shop.InviteButton"}}</button>
+    </footer>
+  {{/if}}
+</div>

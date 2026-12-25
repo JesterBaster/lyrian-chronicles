@@ -1,3 +1,5 @@
+import { carriedKind, carrierLoad, carrierOf, unitsAfter } from "../rules/carriers.mjs";
+import { openShopWindow } from "../trade/shop-service.mjs";
 import { requiredProficiency } from "../rules/equipment-import.mjs";
 import { classLevelText, classPassiveRows } from "../rules/class-passives.mjs";
 import { breakthroughChoiceSlots, breakthroughNeedsChoice } from "../rules/breakthrough-effects.mjs";
@@ -56,7 +58,7 @@ import {
  * tab and opening an item to read it. Everything else that would act for the
  * actor is switched off; posting to chat is too, since it needs an owner.
  */
-const READONLY_ALLOWED = '[data-action="tab"], [data-action="editItem"]';
+const READONLY_ALLOWED = '[data-action="tab"], [data-action="editItem"], [data-action="openShop"]';
 import { parseMonsterAttackProfile } from "../rules/monster-attack.mjs";
 import { collapseKey } from "../rules/collapsible.mjs";
 import { weaponsDisplacedBy } from "../rules/weapon-slots.mjs";
@@ -141,6 +143,9 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       exportCharacter: LyrianActorSheet.#onExportCharacter,
       importCharacter: LyrianActorSheet.#onImportCharacter,
       openTrade: LyrianActorSheet.#onOpenTrade,
+      openShop: LyrianActorSheet.#onOpenShop,
+      openWorldActor: LyrianActorSheet.#onOpenWorldActor,
+      adjustCarried: LyrianActorSheet.#onAdjustCarried,
       shareSheet: LyrianActorSheet.#onShareSheet,
       addProject: LyrianActorSheet.#onAddProject,
       removeProject: LyrianActorSheet.#onRemoveProject,
@@ -240,6 +245,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     context.isNPC = actor.type === "npc" || actor.type === "monster";
     context.editable = this.isEditable;
     context.isGM = game.user.isGM;
+    // A shop is the NPC itself; a token's own copy can't be set up as one.
+    context.isTokenCopy = Boolean(actor.isToken);
     context.systemFields = actor.system.schema.fields;
     if (context.isNPC && context.isGM) {
       const users = game.users?.contents ?? [];
@@ -561,6 +568,19 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     context.consumables = Object.fromEntries(buckets.gear.filter(isConsumable).map((item) => [
       item.id, { cost: activationCostOf(item) }
     ]));
+    // Which stacks can sit in a rig, how many do, and how full each rig is.
+    const load = carrierLoad(this.document.items);
+    context.carried = Object.fromEntries(buckets.gear.flatMap((item) => {
+      const carrier = load.carriers[carriedKind(item)];
+      if (!carrier) return [];
+      const inside = load.inside[item.id] ?? 0;
+      return [[item.id, {
+        name: carrier.name, inside,
+        canAdd: unitsAfter(item, this.document.items, 1) > inside,
+        burden: (item.system.totalBurden ?? 0) - inside * item.system.burden
+      }]];
+    }));
+    context.carriers = Object.fromEntries(Object.values(load.carriers).map((carrier) => [carrier.id, carrier]));
     // What each injury takes off, so the row says more than its name.
     // Effects that are not a number on the sheet get a reminder of their own.
     context.injuryEffects = Object.fromEntries(buckets.injuries.map((injury) => {
@@ -972,6 +992,11 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // being re-ordered. Core sorts it; none of what follows (converting
     // equipment, charging EXP for a class or breakthrough) may run again, and
     // the sort hands back the siblings it moved, not a new item.
+    // The exception is a rig that takes it: then it goes in, as many as fit.
+    if (item.parent === this.document && carriedKind(item)
+      && carrierOf(this.#dropHost(event))?.kind === carriedKind(item)) {
+      return item.update({ "system.inCarrier": unitsAfter(item, this.document.items, Infinity) });
+    }
     if (item.parent === this.document) return super._onDropItem(event, item);
 
     // A keyword is reference text with no place on a sheet.
@@ -2123,6 +2148,28 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onOpenTrade() {
     const { LyrianTradeOffer } = await import("../apps/trade-offer.mjs");
     new LyrianTradeOffer({ actor: this.document }).render(true);
+  }
+
+  static async #onOpenShop() {
+    const npc = this.document.type !== "character";
+    await openShopWindow({
+      shop: npc ? this.document : null,
+      actor: npc ? game.user.character : this.document
+    });
+  }
+
+  /** From a token's copy to the actor it was placed from. */
+  static #onOpenWorldActor() {
+    game.actors.get(this.document.id)?.sheet.render(true);
+  }
+
+  /** Put some of a stack in the rig, or take some out. */
+  static async #onAdjustCarried(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId);
+    if (!item) return;
+    return queueDocumentWrite(this.document, () => item.update({
+      "system.inCarrier": unitsAfter(item, this.document.items, Number(target.dataset.delta) || 0)
+    }));
   }
 
   static async #onCreateItem(event, target) {

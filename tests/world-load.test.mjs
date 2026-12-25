@@ -39,7 +39,8 @@ test("both failures are reported to the GM, not just the console", () => {
   // toast that fades.
   // To the semicolon: the call spans a nested `)` before its options object.
   const errors = [...body.matchAll(/ui\.notifications\.error\([\s\S]*?\);/g)];
-  assert.equal(errors.length, 2);
+  // Those two, and a browser still running the files of an older version.
+  assert.equal(errors.length, 3);
   for (const [call] of errors) assert.match(call, /permanent: true/);
 });
 

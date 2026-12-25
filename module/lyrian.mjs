@@ -1,3 +1,5 @@
+import { BUILD_VERSION, isStaleBuild } from "./build.mjs";
+import { initializeShops, openShopWindow } from "./trade/shop-service.mjs";
 import { attackOutcome, postResultCard } from "./rules/result-card.mjs";
 import { hasStrayHouseAbilities, missingBreakthroughAbilities } from "./rules/breakthrough-effects.mjs";
 import { LYRIAN } from "./config.mjs";
@@ -265,7 +267,9 @@ async function preloadTemplates() {
     "chat/healing-card",
     "chat/item-card",
     "chat/result-card",
+    "chat/shop-card",
     "chat/trade-card",
+    "apps/shop",
     "apps/trade-offer",
     "apps/trade-review"
   ].map((p) => `systems/${SYSTEM_ID}/templates/${p}.hbs`);
@@ -397,6 +401,9 @@ async function onChatAction(event, message) {
   const flags = message.flags[SYSTEM_ID] ?? {};
 
   if (action === "applyHealing") return applyHealingFromCard(flags.healing ?? {}, message.id);
+  if (action === "openShop") {
+    return openShopWindow({ shop: await fromUuid(flags.shop ?? ""), actor: game.user.character });
+  }
   if (action !== "applyDamage") return;
 
   const defence = ["none", "dodge", "block"].includes(button.dataset.defence)
@@ -648,6 +655,12 @@ Hooks.once("ready", async function () {
   });
   Hooks.on("userConnected", () => noteActionAuthority());
   initializeTrading();
+  initializeShops();
+  if (isStaleBuild(game.system.version)) {
+    const text = game.i18n.format("LYRIAN.Warn.StaleBuild", { running: BUILD_VERSION, installed: game.system.version });
+    console.error(`Lyrian Chronicles | ${text}`);
+    ui.notifications.error(text, { permanent: true });
+  }
 
   // Refresh the official source documents first. Migrations can then hydrate
   // older owned race items from the current compendium schema.

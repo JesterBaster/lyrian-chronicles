@@ -46,6 +46,12 @@ jobs:
             m.download = process.env.DOWNLOAD;
             m.url = `https://github.com/${process.env.REPO}`;
             fs.writeFileSync("system.json", JSON.stringify(m, null, 2) + "\n");
+            // The same version for the files a browser runs, so it can tell
+            // when it is still running older ones.
+            const build = fs.readFileSync("module/build.mjs", "utf8");
+            const line = /BUILD_VERSION = "[^"]*"/;
+            if (!line.test(build)) throw new Error("module/build.mjs has no BUILD_VERSION");
+            fs.writeFileSync("module/build.mjs", build.replace(line, `BUILD_VERSION = "${m.version}"`));
           '
           echo "--- system.json ---"
           cat system.json
