@@ -218,6 +218,42 @@ export function classPassiveBonuses(items = []) {
   return out;
 }
 
+/** A pool of points as rows of a name and a number, instead of a list per point. */
+function pickedPool({ options, count }, values) {
+  const left = count - values.filter(Boolean).length;
+  const picked = [...new Set(values.filter(Boolean))].map((value) => ({
+    value,
+    label: options.find(([option]) => option === value)?.[1] ?? value,
+    points: values.filter((entry) => entry === value).length
+  }));
+  return {
+    left, picked,
+    more: left ? options.filter(([value]) => !values.includes(value)).map(([value, label]) => ({ value, label })) : []
+  };
+}
+
+/** A pool's saved points, without any the class doesn't offer (any more). */
+export function poolPoints(item, key) {
+  const passive = classPassives(item.system).find((entry) => entry.key === key);
+  const offered = new Set((passive?.options ?? []).map(([value]) => value));
+  return Array.from(item.system.choices?.[key] ?? []).filter((value) => offered.has(value));
+}
+
+/**
+ * A pool after putting points into one skill or taking them out.
+ * @param {string[]} saved   One entry per point spent.
+ * @param {number} count     How many points the pool has.
+ * @param {string} value     The skill.
+ * @param {number} delta     Points to add; negative takes away. Never past either end.
+ * @returns {string[]} Always `count` long, spent points first.
+ */
+export function withPoolPoints(saved, count, value, delta) {
+  const values = Array.from(saved ?? []).filter(Boolean).slice(0, count);
+  for (let added = 0; added < delta && values.length < count; added += 1) values.push(value);
+  for (let taken = 0; taken < -delta && values.includes(value); taken += 1) values.splice(values.lastIndexOf(value), 1);
+  return [...values, ...Array(count - values.length).fill("")];
+}
+
 /** The pickers to show on a class, grouped by the level that grants them. */
 export function classPassiveRows(item) {
   return active(item).map((passive) => {
@@ -226,7 +262,8 @@ export function classPassiveRows(item) {
       key: passive.key,
       level: passive.level,
       count: passive.count,
-      fill: passive.count > 1 ? passive.options.map(([value, label]) => ({ value, label })) : null,
+      // A pool of points: what they went into, and what else they could.
+      pool: passive.count > 1 ? pickedPool(passive, values) : null,
       complete: values.every(Boolean),
       slots: values.map((value, index) => ({
         key: passive.key,

@@ -70,14 +70,29 @@
           {{#each row.passives as |passive|}}
             <details class="lyr-class-passive" data-keep-open="{{item.id}}-{{passive.key}}" {{#unless passive.complete}}open{{/unless}}>
               <summary {{#unless passive.complete}}class="lyr-breakthrough-todo"{{/unless}}>{{localize "LYRIAN.Class.PassiveLevel" level=passive.level}}{{#unless passive.complete}} — {{localize "LYRIAN.Class.PassivePick"}}{{/unless}}</summary>
+              {{#if passive.pool}}
+                {{#with passive.pool as |pool|}}
+                <div class="lyr-point-pool" data-item-id="{{item.id}}" data-choice-key="{{passive.key}}" data-choice-count="{{passive.count}}">
+                  <p class="lyr-note">{{localize "LYRIAN.Class.PointsLeft" left=pool.left count=passive.count}}</p>
+                  {{#each pool.picked as |pick|}}
+                    <div class="lyr-point-pool__row" data-choice-value="{{pick.value}}">
+                      <span class="lyr-point-pool__name">{{localize pick.label}}</span>
+                      <button type="button" class="lyr-step" data-action="adjustPick" data-delta="-1" title="{{localize "LYRIAN.Class.TakePoint"}}">&minus;</button>
+                      <strong>{{pick.points}}</strong>
+                      <button type="button" class="lyr-step" data-action="adjustPick" data-delta="1" title="{{localize "LYRIAN.Class.AddPoint"}}" {{#unless pool.left}}disabled{{/unless}}>+</button>
+                      {{#if pool.left}}<button type="button" class="lyr-point-pool__all" data-action="adjustPick" data-delta="{{pool.left}}">{{localize "LYRIAN.Class.AllPoints" count=pool.left}}</button>{{/if}}
+                    </div>
+                  {{/each}}
+                  {{#if pool.more.length}}
+                    <select id="lyr-{{@root.actor.id}}-pool-{{item.id}}-{{passive.key}}" data-choice-add aria-label="{{localize "LYRIAN.Class.AddSkill"}}">
+                      <option value="">{{localize "LYRIAN.Class.AddSkill"}}</option>
+                      {{#each pool.more as |option|}}<option value="{{option.value}}">{{localize option.label}}</option>{{/each}}
+                    </select>
+                  {{/if}}
+                </div>
+                {{/with}}
+              {{else}}
               <span class="lyr-breakthrough-choices">
-                {{#if passive.fill}}
-                  <select data-choice-fill data-item-id="{{item.id}}" data-choice-key="{{passive.key}}" data-choice-count="{{passive.count}}"
-                          aria-label="{{localize "LYRIAN.Class.FillPoints" count=passive.count}}">
-                    <option value="">{{localize "LYRIAN.Class.FillPoints" count=passive.count}}</option>
-                    {{#each passive.fill as |option|}}<option value="{{option.value}}">{{localize option.label}}</option>{{/each}}
-                  </select>
-                {{/if}}
                 {{#each passive.slots as |slot|}}
                   <select id="lyr-{{@root.actor.id}}-pick-{{item.id}}-{{slot.key}}-{{slot.index}}" data-breakthrough-choice data-item-id="{{item.id}}" data-choice-key="{{slot.key}}" data-choice-index="{{slot.index}}"
                           data-choice-count="{{slot.count}}" aria-label="{{localize slot.label}}">
@@ -86,6 +101,7 @@
                   </select>
                 {{/each}}
               </span>
+              {{/if}}
             </details>
           {{/each}}
         </div>

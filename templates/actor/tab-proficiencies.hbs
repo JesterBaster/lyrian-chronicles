@@ -33,7 +33,7 @@
                         <select id="lyr-{{@root.actor.id}}-prof-{{../id}}-{{slot.index}}" data-proficiency-choice-value aria-label="{{../title}}">
                           <option value="">— {{localize "LYRIAN.Action.Select"}} —</option>
                       {{#each slot.options as |option|}}
-                            <option value="{{option.value}}" {{#if option.selected}}selected{{/if}}>{{option.label}}</option>
+                            <option value="{{option.value}}" {{#if option.selected}}selected{{/if}} {{#if option.taken}}disabled{{/if}}>{{option.label}}</option>
                       {{/each}}
                         </select>
                   {{/if}}

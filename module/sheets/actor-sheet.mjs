@@ -1,10 +1,11 @@
+import { HeldRender } from "../rules/held-render.mjs";
 import { raceChoiceSlots } from "../rules/race-choices.mjs";
 import { elementNames } from "../rules/elements.mjs";
 import { classWaiver } from "../rules/race-traits.mjs";
 import { carriedKind, carrierLoad, carrierOf, unitsAfter } from "../rules/carriers.mjs";
 import { openShopWindow } from "../trade/shop-service.mjs";
 import { requiredProficiency } from "../rules/equipment-import.mjs";
-import { classLevelText, classPassiveRows } from "../rules/class-passives.mjs";
+import { classLevelText, classPassiveRows, poolPoints, withPoolPoints } from "../rules/class-passives.mjs";
 import { breakthroughChoiceSlots, breakthroughNeedsChoice } from "../rules/breakthrough-effects.mjs";
 import { LYRIAN } from "../config.mjs";
 import { adjustResourcePool } from "../rules/resource-utils.mjs";
@@ -125,6 +126,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       useItem: LyrianActorSheet.#onUseItem,
       postItem: LyrianActorSheet.#onPostItem,
       browsePack: LyrianActorSheet.#onBrowsePack,
+      adjustPick: LyrianActorSheet.#onAdjustPick,
+      endBoost: LyrianActorSheet.#onEndBoost,
       adjustClassLevel: LyrianActorSheet.#onAdjustClassLevel,
       allocateRaceSkills: LyrianActorSheet.#onAllocateRaceSkills,
       chooseRequiredAncestry: LyrianActorSheet.#onChooseRequiredAncestry,
@@ -589,6 +592,14 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       }]];
     }));
     context.carriers = Object.fromEntries(Object.values(load.carriers).map((carrier) => [carrier.id, carrier]));
+    context.boosts = Array.from(this.document.system.boosts ?? [], (boost) => ({
+      key: boost.key, name: boost.name, img: boost.img || "icons/svg/aura.svg",
+      summary: [
+        ...Object.entries(boost.changes ?? {}).filter(([, value]) => value).map(([change, value]) =>
+          game.i18n.format(`LYRIAN.Consumable.Change.${change}`, { value: change === "speed" || value < 0 ? value : `+${value}` })),
+        game.i18n.format("LYRIAN.Consumable.EndsAt", { when: game.i18n.localize(`LYRIAN.Consumable.Until.${boost.until}`) })
+      ].join(" · ")
+    }));
     // What each injury takes off, so the row says more than its name.
     // Effects that are not a number on the sheet get a reminder of their own.
     context.injuryEffects = Object.fromEntries(buckets.injuries.map((injury) => {
@@ -753,6 +764,13 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /* -------------------------------------------- */
 
+  #heldRender = new HeldRender(this, (options) => super.render(options));
+
+  /** @override Not while a list is open: see rules/held-render.mjs. */
+  render(options = {}, _options = {}) {
+    return this.#heldRender.render(typeof options === "boolean" ? { ..._options, force: options } : options);
+  }
+
   /**
    * Expertise inputs are handled by hand.
    *
@@ -896,7 +914,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const values = Array.from({ length: Number(choiceCount) || 1 }, (_, index) => saved[index] ?? "");
         values[Number(choiceIndex) || 0] = value;
         if (this.#overSkillCap(choiceKey, saved, values)) return this.render();
-        await item.update({ [`system.choices.${choiceKey}`]: values });
+        await this.#keepingFull(() => item.update({ [`system.choices.${choiceKey}`]: values }));
         // A second Demon house can come with a class.
         if (choiceKey === "house") await this.#announceStartingClasses();
       });
@@ -915,17 +933,13 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     this.#bindOnce("[data-keep-open]", "change", (event) =>
       this.#openPicks.set(event.currentTarget.dataset.keepOpen, true));
 
-    // "All of these points in one skill", instead of five separate picks.
-    this.#bindOnce("[data-choice-fill]", "change", (event) => {
-      const { itemId, choiceKey, choiceCount } = event.currentTarget.dataset;
-      const value = event.currentTarget.value;
-      if (!value) return;
-      return queueDocumentWrite(this.document, async () => {
-        const item = this.document.items.get(itemId);
-        const values = Array.from({ length: Number(choiceCount) || 1 }, () => value);
-        if (!item || this.#overSkillCap(choiceKey, item.system.choices?.[choiceKey] ?? [], values)) return this.render();
-        await item.update({ [`system.choices.${choiceKey}`]: values });
-      });
+    // Another skill to put a pool's points into: it starts with one.
+    this.#bindOnce("[data-choice-add]", "change", (event) => {
+      const { value } = event.currentTarget;
+      // Back to "Add a skill": the browser would otherwise keep showing a pick
+      // that was refused.
+      event.currentTarget.value = "";
+      if (value) return this.#changePool(event.currentTarget, value, 1);
     });
 
     // Project fields have no form names because nested ArrayFields do not round-trip
@@ -1496,13 +1510,55 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     return ancestry;
   }
 
+  /** Move points of a class bonus in or out of one skill. */
+  #changePool(element, value, delta) {
+    if (!this.isEditable) return;
+    const { itemId, choiceKey, choiceCount } = element.closest("[data-choice-count]").dataset;
+    // Read when its turn comes, so quick clicks each count.
+    return queueDocumentWrite(this.document, async () => {
+      const item = this.document.items.get(itemId);
+      if (!item) return;
+      const saved = poolPoints(item, choiceKey);
+      const values = withPoolPoints(saved, Number(choiceCount) || 1, value, delta);
+      if (delta > 0 && this.#overSkillCap(choiceKey, saved, values)) return;
+      await item.update({ [`system.choices.${choiceKey}`]: values });
+    });
+  }
+
+  static async #onAdjustPick(event, target) {
+    // It opens by itself while points are left; the last one must not close it.
+    const list = target.closest("[data-keep-open]");
+    if (list) this.#openPicks.set(list.dataset.keepOpen, true);
+    await this.#changePool(target, target.closest("[data-choice-value]").dataset.choiceValue, Number(target.dataset.delta) || 0);
+  }
+
+  /** End one lasting effect by hand. */
+  static async #onEndBoost(event, target) {
+    if (!this.isEditable) return;
+    await this.document.endBoosts("", { key: target.closest("[data-boost-key]").dataset.boostKey });
+  }
+
+  /**
+   * Somebody at full HP, mana or RP stays full when a pick raises (or no
+   * longer raises) the maximum, instead of looking wounded.
+   */
+  async #keepingFull(change) {
+    const { system } = this.document;
+    const full = ["hp", "mana", "rp"].filter((pool) => system[pool].max > 0 && system[pool].value === system[pool].max);
+    const result = await change();
+    const now = this.document.system;
+    const update = Object.fromEntries(full.filter((pool) => now[pool].value !== now[pool].max)
+      .map((pool) => [`system.${pool}.value`, now[pool].max]));
+    if (Object.keys(update).length) await this.document.update(update);
+    return result;
+  }
+
   /**
    * Whether new picks would put more points in a skill than its cap allows:
    * "The maximum amount of skill points you can put into a skill is 15 points."
    * Says so when they would. A GM may go over it.
    */
   #overSkillCap(choiceKey, before, after) {
-    if (game.user.isGM) return false;
     const each = choiceKey === "clanSkill" ? 5 : 1;
     const count = (values) => values.reduce((out, value) => {
       const path = /^(?:skills|artisan|gathering)\./.test(value) ? value : LYRIAN.skills[value] ? `skills.${value}` : "";
@@ -1524,7 +1580,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     ui.notifications.warn(game.i18n.format("LYRIAN.Warn.PickOverCap", {
       skill: game.i18n.localize(label), cap: group === "skills" ? system.skillCap : LYRIAN.skillCaps[group]
     }));
-    return true;
+    // A GM is told, and may.
+    return !game.user.isGM;
   }
 
   /** Allocate an owned race's restricted skill-point pool. */

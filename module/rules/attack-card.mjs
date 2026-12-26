@@ -113,6 +113,7 @@ export async function renderAttackCard({
   keywords = [],
   dualWield = false,
   modNotes = [],
+  poisonNotes = [],
   legacyMonsterAttack = null
 } = {}) {
   const targets = Array.from(game.user.targets).filter((token) => token.actor).map((token) => {
@@ -165,7 +166,7 @@ export async function renderAttackCard({
     dualWield,
     // Mod text the attacker still has to apply by hand (Snipe's +1d4, Sori
     // Curve's reroll, a second shot).
-    modNotes,
+    modNotes: [...modNotes, ...poisonNotes],
     targets,
     hasTargets: targets.length > 0
   };

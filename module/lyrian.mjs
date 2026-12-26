@@ -1,3 +1,5 @@
+import { CONSUMABLE_EFFECTS, boostRecord } from "./rules/consumable-effects.mjs";
+import { isConsumable } from "./rules/consumables.mjs";
 import { BUILD_VERSION, isStaleBuild } from "./build.mjs";
 import { initializeShops, openShopWindow } from "./trade/shop-service.mjs";
 import { attackOutcome, postResultCard } from "./rules/result-card.mjs";
@@ -385,6 +387,75 @@ async function applyHealingFromCard(healing, messageId) {
   }
 }
 
+/**
+ * What a thrown flask does to those it hit: the tokens targeted when it was
+ * used, or the ones selected now. The numbers come from the rules table, never
+ * from the card.
+ */
+async function applyConsumableFromCard({ key = "", name = "", targets = [] }, defence, messageId) {
+  const effect = CONSUMABLE_EFFECTS[key]?.throw;
+  if (!effect) return;
+  // Whoever ends their turn in the fire now, not everyone it was thrown at.
+  const tokens = targets.length && !effect.later ? (await Promise.all(targets.map((uuid) => fromUuid(uuid)))).filter(Boolean)
+    : canvas.tokens.controlled.map((token) => token.document);
+  const actors = [...new Map(tokens.filter((token) => token.actor).map((token) => [token.actor.uuid, token.actor])).values()];
+  if (!actors.length) return ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.NoTargetSelected"));
+
+  const block = defence === "block" && effect.damage && !effect.fullPierce;
+  for (const actor of actors) {
+    if (!game.user.isGM && !actor.isOwner) {
+      ui.notifications.warn(game.i18n.format("LYRIAN.Warn.NotOwner", { name: actor.name }));
+      continue;
+    }
+    const action = await runExclusiveActorAction(actor, async () => {
+      const resolved = actor.getFlag(SYSTEM_ID, "resolvedAttacks") ?? {};
+      // Fire and webs catch the same creature again on a later turn.
+      if (!effect.later && resolved[messageId]) return { duplicate: true };
+      if (block && !(await actor.spendResources({ rp: 1 }))) return { cancelled: true };
+      await actor.update(resolvedAttackFlagUpdate({
+        systemId: SYSTEM_ID, resolved, messageId, value: { consumable: key, at: Date.now() }
+      }));
+      const result = effect.damage
+        ? await actor.applyDamage(effect.damage, { defence: block ? "block" : "none", fullPierce: Boolean(effect.fullPierce), fallenLater: true })
+        : null;
+      // "If the damage is reduced to 0, then the effect is negated."
+      const takesHold = !effect.damage || !effect.ifDamaged || result.dealt > 0;
+      const notes = [];
+      if (effect.condition) {
+        await actor.toggleStatusEffect(effect.condition, { active: true });
+        const status = LYRIAN.statusEffects.find((entry) => entry.id === effect.condition);
+        notes.push(game.i18n.format("LYRIAN.Consumable.ConditionOn", { condition: game.i18n.localize(status?.name ?? effect.condition) }));
+      }
+      if (effect.lasting && takesHold) {
+        await actor.addBoost(boostRecord({ key, name, lasting: effect.lasting }));
+        notes.push(game.i18n.localize("LYRIAN.Consumable.StaysOn"));
+      }
+      await postResultCard({
+        actor, outcome: block ? "blocked" : "hit", source: name, amount: result ? result.dealt : null,
+        absorbed: result?.absorbed ?? 0, guard: result?.guardUsed ?? 0, rpCost: block ? 1 : 0, note: notes.join(" · ")
+      });
+      if (result?.fallen) await postResultCard({ actor, ...result.fallen });
+      return { resolved: true };
+    });
+    if (!action.started) ui.notifications.warn(game.i18n.localize(actionLockWarningKey(action.reason)));
+    else if (action.value?.duplicate) ui.notifications.warn(game.i18n.format("LYRIAN.Warn.AttackResolved", { name: actor.name }));
+  }
+}
+
+/**
+ * A poisoned hit that dealt damage used up one of the poison's hits. Only for
+ * somebody who may change the attacker's weapon; a defending player may not.
+ */
+async function usePoison(attack) {
+  const uuid = attack?.weaponUuid ?? attack?.sourceUuid;
+  const weapon = uuid ? await fromUuid(uuid) : null;
+  const { name = "", hitsRemaining = 0 } = weapon?.system?.poison ?? {};
+  if (weapon?.type !== "weapon" || !weapon.isOwner || !name || !(hitsRemaining > 0)) return;
+  await weapon.update({
+    "system.poison.hitsRemaining": hitsRemaining - 1, ...(hitsRemaining === 1 ? { "system.poison.name": "" } : {})
+  });
+}
+
 /** "Longsword · Heavy Attack", for the card that answers it. */
 function attackLabel(attack) {
   const type = LYRIAN.attackTypes[attack.attackType]?.label;
@@ -404,6 +475,7 @@ async function onChatAction(event, message) {
   if (action === "openShop") {
     return openShopWindow({ shop: await fromUuid(flags.shop ?? ""), actor: game.user.character });
   }
+  if (action === "applyConsumable") return applyConsumableFromCard(flags.consumable ?? {}, button.dataset.defence, message.id);
   if (action !== "applyDamage") return;
 
   const defence = ["none", "dodge", "block"].includes(button.dataset.defence)
@@ -551,7 +623,8 @@ async function onChatAction(event, message) {
       const result = await actor.applyDamage(damage, {
         defence,
         ...pierce,
-        coverGuard: coverGuardBonus(LYRIAN.cover, cover)
+        coverGuard: coverGuardBonus(LYRIAN.cover, cover),
+        fallenLater: true
       });
 
       // Blocking a crit rolls fresh damage, and that roll decided how much the
@@ -569,6 +642,8 @@ async function onChatAction(event, message) {
         critBlocked: Boolean(blockRoll),
         rolls: blockRoll ? [blockRoll] : []
       });
+      if (result.fallen) await postResultCard({ actor, ...result.fallen });
+      if (result.dealt > 0) await usePoison(attack);
       return { resolved: true };
     });
 
@@ -647,6 +722,7 @@ async function rollItemMacro(itemUuid) {
   if (!item) return ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.MacroMissing"));
   if (item.type === "weapon") return item.rollAttack("light");
   if (item.type === "ability" || item.type === "monsterAbility") return item.rollAbility();
+  if (item.actor && isConsumable(item)) return item.actor.useConsumable(item.id);
   return item.postToChat();
 }
 

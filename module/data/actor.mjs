@@ -1,3 +1,4 @@
+import { boostTotals } from "../rules/consumable-effects.mjs";
 import { raceChoiceSkills } from "../rules/race-choices.mjs";
 import { masteredElements } from "../rules/elements.mjs";
 import { freeExpertise } from "../rules/free-expertise.mjs";
@@ -136,6 +137,10 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
 
     schema.biography = new fields.HTMLField({ required: false, blank: true });
 
+    // What a potion, elixir or flask does for a while, and until when. See
+    // rules/consumable-effects.mjs.
+    schema.boosts = new fields.ArrayField(new fields.ObjectField(), { required: false, initial: [] });
+
     // Coin. On the base rather than on characters alone, because a merchant
     // NPC needs a purse for a trade to move money in both directions.
     schema.clim = int(0, { min: 0 });
@@ -200,6 +205,10 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     // What the race is: size, always-on traits, base speed.
     const racial = racialTraits(this.parent?.items);
     for (const [key, value] of Object.entries(racial.main)) stats[key].bonus += value;
+    // A drunk elixir or a flask's glue, for as long as it lasts.
+    const boost = boostTotals(this.boosts);
+    this.boost = boost;
+    for (const key of Object.keys(LYRIAN.mainStats)) stats[key].bonus += boost[key];
     if (racial.size) this.size = racial.size;
     if (breakthroughs.size) this.size = breakthroughs.size;
     // A base speed typed by hand is the player's; only the standard one moves.
@@ -221,7 +230,7 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     this.injuryPenalty = injury;
 
     // Resources.
-    this.hp.max = 20 + toughness * 10 + (this.hp.maxBonus ?? 0) + classPicks.hp;
+    this.hp.max = 20 + toughness * 10 + (this.hp.maxBonus ?? 0) + classPicks.hp + boost.hp;
     this.mana.max = Math.max(0, 6 + power + (this.mana.maxBonus ?? 0) + gear.mana + breakthroughs.mana + classPicks.mana);
 
     // Current values are deliberately NOT capped at max. Overhealing, temporary
@@ -238,12 +247,14 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
       toughness,
       equipmentGuard: gear.guard + racial.guard,
       equipmentBlockValue: gear.blockValue + racial.block,
-      guardBonus: this.defences.guardBonus,
-      blockBonus: this.defences.blockBonus
+      guardBonus: this.defences.guardBonus + boost.guard,
+      // "Armor value" is both: Guard, and what it stops when Blocking.
+      blockBonus: this.defences.blockBonus + boost.guard
     });
     this.guard = guardValues.guard;
     this.blockGuard = guardValues.blockGuard;
     this.evasion = 7 + agility + racial.evasion + gear.evasion + this.defences.evasionBonus + injury.evasion;
+    this.evasion += boost.evasion;
     // A Mod can move Dodge without moving Evasion (Fog Plates, Agile Weave).
     this.dodgeModifier = gear.dodge;
     this.dodgeEvasion = this.evasion + LYRIAN.dodgeBonus + gear.dodge;
@@ -256,13 +267,14 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
         + classPicks.initiative
     );
 
-    this.movement.total = Math.max(0, this.movement.speed + this.movement.bonus
-      + racialSpeed + breakthroughs.speed + gear.speed + injury.speed);
+    // "Your movement speed becomes 50ft" replaces the base, not the bonuses.
+    this.movement.total = Math.max(0, (boost.speed || this.movement.speed + racialSpeed) + this.movement.bonus
+      + boost.movement + breakthroughs.speed + gear.speed + injury.speed);
 
     // Accuracy shorthands used by the roll helpers.
     this.accuracy = {
-      standard: focus + this.defences.accuracyBonus + injury.accuracy,
-      precise: focus * 2 + this.defences.accuracyBonus + injury.accuracy
+      standard: focus + this.defences.accuracyBonus + injury.accuracy + boost.accuracy,
+      precise: focus * 2 + this.defences.accuracyBonus + injury.accuracy + boost.accuracy
     };
 
     this.equipment = gear;
@@ -626,7 +638,7 @@ export class LyrianCharacter extends LyrianActorBase {
     const injury = this.injuryPenalty ?? {};
     this.ap.max = Math.max(0, economy.ap + this.ap.bonus + (injury.ap ?? 0));
     this.rp.max = Math.max(0, economy.rp + this.stats.agility.total + this.rp.bonus
-      + (this.equipment?.rp ?? 0) + (injury.rp ?? 0));
+      + (this.equipment?.rp ?? 0) + (injury.rp ?? 0) + this.boost.rp);
     this._finishPools(this.ap, this.rp);
 
     // Elements mastered, and expertise a trait or key ability gives.
@@ -768,24 +780,25 @@ export class LyrianNPC extends LyrianActorBase {
       // and injuries still apply on top, as they do for any other creature.
       const injury = this.injuryPenalty ?? {};
       const defences = this.defences;
-      this.hp.max = this.official.hp + (this.hp.maxBonus ?? 0);
+      this.hp.max = this.official.hp + (this.hp.maxBonus ?? 0) + this.boost.hp;
       this.mana.max = Math.max(0, this.official.mana + (this.mana.maxBonus ?? 0));
       this.hp.over = this.hp.value > this.hp.max;
       this.mana.over = this.mana.value > this.mana.max;
       this.ap.max = Math.max(0, this.official.ap + this.ap.bonus + (injury.ap ?? 0));
-      this.rp.max = Math.max(0, this.official.rp + this.rp.bonus + (injury.rp ?? 0));
-      this.guard = Math.max(0, this.official.guard + defences.guardBonus);
-      this.blockGuard = Math.max(0, this.official.blockGuard + defences.blockBonus);
-      const evasionShift = defences.evasionBonus + (injury.evasion ?? 0);
+      this.rp.max = Math.max(0, this.official.rp + this.rp.bonus + (injury.rp ?? 0) + this.boost.rp);
+      this.guard = Math.max(0, this.official.guard + defences.guardBonus + this.boost.guard);
+      this.blockGuard = Math.max(0, this.official.blockGuard + defences.blockBonus + this.boost.guard);
+      const evasionShift = defences.evasionBonus + (injury.evasion ?? 0) + this.boost.evasion;
       this.evasion = this.official.evasion + evasionShift;
       this.dodgeEvasion = this.official.dodgeEvasion + evasionShift;
       this.initiative.value = Math.max(0, this.official.initiative + this.initiative.bonus);
-      this.movement.total = Math.max(0, this.official.movement + this.movement.bonus + (injury.speed ?? 0));
+      this.movement.total = Math.max(0, (this.boost.speed || this.official.movement) + this.movement.bonus + (injury.speed ?? 0)
+        + this.boost.movement);
       // The statblock replaces the Focus part; an effect's bonus and an
       // injury still apply.
       const printed = statblockAccuracy(this.official, this.stats.focus.total);
       if (printed) {
-        const bonus = defences.accuracyBonus + (injury.accuracy ?? 0);
+        const bonus = defences.accuracyBonus + (injury.accuracy ?? 0) + this.boost.accuracy;
         this.accuracy = { standard: printed.standard + bonus, precise: printed.precise + bonus };
       }
       this._finishPools(this.hp, this.mana);
@@ -793,7 +806,7 @@ export class LyrianNPC extends LyrianActorBase {
       const economy = LYRIAN.actionEconomy[this.rank] ?? LYRIAN.actionEconomy.grunt;
       const injury = this.injuryPenalty ?? {};
       this.ap.max = Math.max(0, economy.ap + this.ap.bonus + (injury.ap ?? 0));
-      const modRp = (this.equipment?.rp ?? 0) + (injury.rp ?? 0);
+      const modRp = (this.equipment?.rp ?? 0) + (injury.rp ?? 0) + this.boost.rp;
       this.rp.max = Math.max(0, economy.rpFromAgility
         ? economy.rp + this.stats.agility.total + this.rp.bonus + modRp
         : economy.rp + this.rp.bonus + modRp);

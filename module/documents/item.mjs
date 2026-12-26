@@ -1,3 +1,5 @@
+import { isConsumable } from "../rules/consumables.mjs";
+import { CONSUMABLE_EFFECTS, consumableEffect } from "../rules/consumable-effects.mjs";
 import { usedThisRound } from "../rules/ability-sections.mjs";
 import { attackPinpoint } from "../rules/attack-verification.mjs";
 import { LYRIAN } from "../config.mjs";
@@ -6,7 +8,7 @@ import {
   actionLockWarningKey,
   runExclusiveActorAction
 } from "../rules/action-transactions.mjs";
-import { confirmItemRequirements } from "../rules/requirements.mjs";
+import { confirmItemRequirements, requirementText } from "../rules/requirements.mjs";
 import { schemaVersionForCreation } from "../rules/schema-versioning.mjs";
 import { requireActorActionPermission } from "../rules/action-permissions.mjs";
 import { isHybridBreakthrough } from "../rules/hybrid-race.mjs";
@@ -24,6 +26,28 @@ import { dualWieldFollowUp, dualWieldHands } from "../rules/dual-wield.mjs";
 import { resolveDamageType } from "../rules/damage-types.mjs";
 import { buildHealingPayload } from "../rules/healing.mjs";
 import { armorBurdenForCategoryChange } from "../rules/armor.mjs";
+
+/** A poison on the weapon, for the attack card: it takes hold only on damage. */
+function poisonNotes(weapon) {
+  const { name = "", hitsRemaining = 0 } = weapon?.system?.poison ?? {};
+  // None left of one that has a number of hits: only Isona has no limit.
+  const limited = consumableEffect({ name })?.poison?.hits > 0;
+  if (!name || (limited && !(hitsRemaining > 0))) return [];
+  return [{
+    name, text: game.i18n.format(hitsRemaining > 0 ? "LYRIAN.Consumable.PoisonHits" : "LYRIAN.Consumable.PoisonOn", { hits: hitsRemaining })
+  }];
+}
+
+/** The buttons a thrown flask's card shows. */
+function throwOptions(key) {
+  const { damage = 0, type = "", fullPierce = false, condition = "", later = false } = CONSUMABLE_EFFECTS[key]?.throw ?? {};
+  return {
+    damage, later, canBlock: damage > 0 && !fullPierce,
+    type: type ? game.i18n.localize(LYRIAN.damageTypes[type]?.label ?? type) : "",
+    pierce: fullPierce,
+    condition: condition ? game.i18n.localize(LYRIAN.statusEffects.find((status) => status.id === condition)?.name ?? condition) : ""
+  };
+}
 
 /**
  * The Item document. Weapons and abilities know how to roll themselves.
@@ -183,7 +207,8 @@ export class LyrianItem extends Item {
       ranged: !!this.system.isRanged,
       keywords: this.system.keywords,
       dualWield: dualWield.free,
-      modNotes: actor.modReminders?.("attack", { weapon: this }) ?? []
+      modNotes: actor.modReminders?.("attack", { weapon: this }) ?? [],
+      poisonNotes: poisonNotes(this)
     });
 
     return { attackRoll, damageRoll, isCrit, dualWield: dualWield.free };
@@ -217,6 +242,31 @@ export class LyrianItem extends Item {
     const weapon = action.value?.attacks?.find((strike) => strike?.weapon)?.weapon;
     if (weapon) await actor._dropFromInjuredHand?.(weapon);
     return action.value;
+  }
+
+  /**
+   * How much to spend on an ability with an X in its cost.
+   * @returns {Promise<object|null>} Points by pool, or null when cancelled.
+   */
+  async #askVariableCost() {
+    const pools = this.system.variableCosts ?? [];
+    const { DialogV2 } = foundry.applications.api;
+    if (!pools.length || typeof DialogV2?.prompt !== "function") return {};
+    const names = { ap: "LYRIAN.Resource.AP", rp: "LYRIAN.Resource.RP", mana: "LYRIAN.Resource.Mana" };
+    const rows = pools.map((pool) => {
+      const { value = 0, temp = 0 } = this.actor.system[pool] ?? {};
+      const max = Math.max(0, value + (temp || 0));
+      return `<label>${game.i18n.localize(names[pool])} <input type="number" name="${pool}" value="${Math.min(1, max)}" min="0" max="${max}" step="1" /></label>`;
+    }).join("");
+    return DialogV2.prompt({
+      window: { title: this.name },
+      content: `<p>${game.i18n.localize("LYRIAN.UI.VariableCost")}</p>${rows}`,
+      ok: {
+        callback: (event, button) => Object.fromEntries(pools.map((pool) =>
+          [pool, Math.max(0, Math.floor(Number(button.form.elements[pool].value) || 0))]))
+      },
+      rejectClose: false
+    });
   }
 
   async _rollAbility(options) {
@@ -265,10 +315,14 @@ export class LyrianItem extends Item {
 
     let spent = null;
     if (!options.free) {
+      // "X Mana": only the player knows how much. Asked once nothing else can
+      // refuse the use, and before anything is paid.
+      const variable = await this.#askVariableCost();
+      if (!variable) return abilityRefused("cancelled");
       const paid = await actor.spendResources({
-        ap: sys.apCost,
-        rp: sys.rpCost,
-        mana: sys.manaCost
+        ap: sys.apCost + (variable.ap ?? 0),
+        rp: sys.rpCost + (variable.rp ?? 0),
+        mana: sys.manaCost + (variable.mana ?? 0)
       });
       if (!paid) return abilityRefused("payment");
       spent = paid;
@@ -404,7 +458,8 @@ export class LyrianItem extends Item {
       ranged: weaponContext.ranged,
       sureHit,
       keywords: sys.keywords,
-      modNotes: actor.modReminders?.("attack", { weapon: weaponContext.weapon }) ?? []
+      modNotes: actor.modReminders?.("attack", { weapon: weaponContext.weapon }) ?? [],
+      poisonNotes: poisonNotes(weaponContext.weapon)
     });
 
     return { attackRoll, damageRoll, isCrit, message, weapon: weaponContext.weapon };
@@ -428,13 +483,13 @@ export class LyrianItem extends Item {
    * @param {boolean} [options.used]   Posted by a use, which has been paid for.
    * @param {object|null} [options.spent]  What the use cost, from spendResources.
    */
-  async postToChat({ rollMode, used = false, spent = null } = {}) {
+  async postToChat({ rollMode, used = false, spent = null, results = [], consumable = null } = {}) {
     if (!requireActorActionPermission(this.actor)) return null;
     const enrichHTML = foundry.applications.ux.TextEditor.implementation.enrichHTML;
     const enrichOptions = { relativeTo: this, rollData: this.getRollData() };
     const { enrichedDescription, enrichedRequirement } = await prepareItemChatContent({
       description: this.system.description,
-      requirement: this.system.requirements ?? this.system.requirement,
+      requirement: requirementText(this.system.requirements ?? this.system.requirement),
       enrichHTML,
       cleanHTML: foundry.utils.cleanHTML,
       enrichOptions
@@ -455,8 +510,13 @@ export class LyrianItem extends Item {
           name: this.actor?.name ?? game.user.name
         }),
         spentLabel: used ? spentSummary(spent) : "",
+        results,
+        throwOptions: consumable ? throwOptions(consumable.key) : null,
         typeLabel: game.i18n.localize(`TYPES.Item.${this.type}`),
-        stats: itemChatStats(this, { localize: (key) => game.i18n.localize(key), localizeKey }),
+        // A used one is gone already, and what one weighs doesn't matter then.
+        stats: used && isConsumable(this) ? [{
+          label: game.i18n.localize("LYRIAN.Consumable.Left"), value: Math.max(0, (Number(this.system.quantity) || 1) - 1)
+        }] : itemChatStats(this, { localize: (key) => game.i18n.localize(key), localizeKey }),
         keywords: itemChatKeywords(this, { localizeKey }),
         enrichedDescription,
         enrichedRequirement
@@ -465,7 +525,8 @@ export class LyrianItem extends Item {
 
     const messageData = {
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      content
+      content,
+      ...(consumable ? { flags: { "lyrian-chronicles": { consumable } } } : {})
     };
     // Honour the user's current whisper setting so a GM can show one player a
     // monster ability without the rest of the table reading it.

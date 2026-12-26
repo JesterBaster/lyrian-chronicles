@@ -53,7 +53,7 @@
               <button type="button" class="lyr-skill__roll" data-action="rollSkill" data-skill="{{skill.key}}">
                 {{skill.label}}
               </button>
-              <span class="lyr-skill__total">{{lyrianSigned skill.total}}</span>
+              <span class="lyr-skill__total">{{#if skill.bonus}}<small title="{{localize "LYRIAN.UI.SkillBonus"}}">({{lyrianSigned skill.bonus}})</small> {{/if}}{{lyrianSigned skill.total}}</span>
               <input class="lyr-skill__rank" type="number" name="system.skills.{{skill.key}}.rank"
                      value="{{skill.rank}}" min="0" step="1"
                      {{#unless @root.isGM}}{{#if skill.cap}}max="{{skill.cap}}"{{/if}}{{/unless}} title="{{localize "LYRIAN.UI.Ranks"}}" />

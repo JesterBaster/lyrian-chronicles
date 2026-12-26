@@ -255,6 +255,7 @@
 .lyrian .lyr-ok { font-size: 0.72rem; color: var(--lyr-guard); }
 .lyrian .lyr-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
 .lyrian .lyr-section-head .lyr-heading { flex: 1; }
+.lyrian .lyr-list + .lyr-section-head, .lyrian .lyr-fold > summary.lyr-section-head { margin-top: 0.7rem; }
 .lyrian .lyr-section-actions,
 .lyrian .lyr-compendium-strip { display: flex; align-items: center; gap: 0.45rem; }
 .lyrian .lyr-section-actions { flex-wrap: wrap; justify-content: flex-end; }
@@ -300,6 +301,8 @@
 .lyrian .lyr-prof-source { display: grid; gap: 0.55rem; padding: 0.7rem 0; border-bottom: 1px solid var(--lyr-rule-soft); }
 .lyrian .lyr-prof-source:last-child { border-bottom: 0; }
 .lyrian .lyr-prof-source__header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 0.7rem; }
+/* The caret is an item of the row too, so the name takes the space instead. */
+.lyrian .lyr-prof-source__header > strong { margin-right: auto; }
 .lyrian .lyr-prof-source__header > span { color: var(--lyr-ink-dim); }
 .lyrian .lyr-prof-sources span,
 .lyrian .lyr-prof-sources em { font-size: 0.72rem; }
@@ -318,9 +321,9 @@
 .lyrian .lyr-prof-choice__rule summary { cursor: pointer; color: var(--lyr-gold-dim); }
 .lyrian .lyr-prof-choice__rule p { margin: 0.3rem 0 0; line-height: 1.35; }
 .lyrian .lyr-prof-card { border-color: rgba(103, 164, 222, 0.25); }
-.lyrian .lyr-prof-card > header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--lyr-rule); margin-bottom: 0.7rem; padding-bottom: 0.55rem; }
-.lyrian .lyr-prof-card > header h2 { margin: 0; font-size: 0.88rem; text-transform: uppercase; }
-.lyrian .lyr-prof-card > header > span { min-width: 1.5rem; text-align: center; border-radius: 999px; background: rgba(103, 164, 222, 0.12); padding: 0.2rem; }
+.lyrian .lyr-prof-card > summary { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--lyr-rule); margin-bottom: 0.7rem; padding-bottom: 0.55rem; }
+.lyrian .lyr-prof-card > summary h2 { margin: 0; font-family: var(--lyr-font-display); font-size: 0.88rem; color: var(--lyr-gold); text-transform: uppercase; }
+.lyrian .lyr-prof-card > summary > span { min-width: 1.5rem; text-align: center; border-radius: 999px; background: rgba(103, 164, 222, 0.12); padding: 0.2rem; }
 .lyrian .lyr-prof-list { display: flex; flex-wrap: wrap; gap: 0.45rem; min-height: 1.8rem; }
 .lyrian .lyr-prof-entry { border-radius: 5px; border-color: rgba(103, 164, 222, 0.35); color: var(--lyr-ink); }
 .lyrian .lyr-prof-entry em { color: var(--lyr-ink-faint); font-size: 0.55rem; text-transform: uppercase; }
@@ -370,9 +373,10 @@
   letter-spacing: 0.1em; color: var(--lyr-gold);
   border-bottom: 1px solid var(--lyr-rule-soft); margin: 0 0 0.35rem; padding-bottom: 0.15rem;
 }
+.lyrian .lyr-skill-group__title > em { margin-left: auto; }
 .lyrian .lyr-skill-group__title em { font-style: normal; font-family: var(--lyr-font-num); color: var(--lyr-gold-bright); }
 
-.lyrian .lyr-skill { display: grid; grid-template-columns: 1fr 2.4rem 2.8rem; align-items: center; gap: 0.3rem; padding: 0.1rem 0; }
+.lyrian .lyr-skill { display: grid; grid-template-columns: 1fr minmax(2.4rem, auto) 2.8rem; align-items: center; gap: 0.3rem; padding: 0.1rem 0; }
 .lyrian .lyr-skill-entry { padding: 0.15rem 0; border-bottom: 1px solid var(--lyr-rule-soft); }
 .lyrian .lyr-skill-entry:last-child { border-bottom: none; }
 
@@ -426,6 +430,9 @@
      itself before the whole strip drops below the name. */
   flex: 0 1 auto; min-width: 0; margin-left: auto;
 }
+/* A Mod's tag holds its whole effect. */
+.lyrian .lyr-row__mod .lyr-tag { display: inline; white-space: normal; }
+.lyrian .lyr-row__actions { align-items: center; }
 .lyrian .lyr-row__actions button { font-size: 0.68rem; padding: 0.16rem 0.45rem; }
 /* Damage type picker on an attack row. Sized to sit in the button strip
    without stretching the row taller than the buttons beside it. */
@@ -447,7 +454,7 @@
 .lyrian .lyr-row__actions button.is-free { border-color: var(--lyr-gold); color: var(--lyr-gold-bright); }
 .lyrian .lyr-row__actions button.is-free em { font-style: normal; font-size: 0.58rem; letter-spacing: 0.06em; opacity: 0.85; }
 
-.lyrian .lyr-tag { font-style: normal; font-size: 0.58rem; font-variant: small-caps; letter-spacing: 0.1em; color: var(--lyr-gold-bright); border: 1px solid var(--lyr-gold-dim); border-radius: 999px; padding: 0 0.4rem; }
+.lyrian .lyr-tag { display: inline-block; white-space: nowrap; font-style: normal; font-size: 0.58rem; font-variant: small-caps; letter-spacing: 0.1em; color: var(--lyr-gold-bright); border: 1px solid var(--lyr-gold-dim); border-radius: 999px; padding: 0 0.4rem; }
 .lyrian .lyr-icon { width: 1.6rem; }
 /* An installed mod: one compact line under the item, its controls inline. */
 .lyrian .lyr-row__mod { display: flex; align-items: center; flex-wrap: wrap; gap: 0.15rem 0.4rem; margin-top: 0.1rem; }
@@ -498,6 +505,10 @@
   border-left: 2px solid var(--lyr-gold); border-radius: var(--lyr-radius); color: var(--lyr-ink); cursor: pointer;
 }
 .lyrian .lyr-action-card:hover { background: var(--lyr-plate-2); border-left-color: var(--lyr-gold-bright); }
+/* Foundry gives every button one line's height. These hold more than one. */
+.lyrian .window-content :is(.lyr-action-card, .lyr-budget-chip) { height: auto; min-height: 0; white-space: normal; }
+.lyrian .window-content .lyr-action-card { align-items: stretch; justify-content: flex-start; border-left: 3px solid var(--lyr-gold-dim); }
+.lyrian .window-content :is(.lyr-feature-name, .lyr-skill__roll, .lyr-exp__roll) { height: auto; min-height: 0; justify-content: flex-start; }
 .lyrian .lyr-action-card strong { font-family: var(--lyr-font-display); font-variant: small-caps; letter-spacing: 0.08em; font-size: 0.98rem; color: var(--lyr-gold); }
 .lyrian .lyr-action-card span { font-size: 0.68rem; color: var(--lyr-ink-dim); line-height: 1.35; }
 
@@ -552,6 +563,8 @@
 .lyrian .lyr-provenance code { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--lyr-ink-faint); }
 .lyrian .lyr-field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.45rem; }
 .lyrian .lyr-item-body label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.7rem; font-variant: small-caps; letter-spacing: 0.05em; color: var(--lyr-ink-dim); }
+.lyrian label.lyr-check { display: flex; align-items: center; gap: 0.35rem; }
+.lyrian label.lyr-check > input { flex: 0 0 auto; }
 .lyrian .lyr-item-body label.lyr-check { flex-direction: row; align-items: center; gap: 0.35rem; }
 .lyrian .lyr-attack-block { margin-top: 0.5rem; }
 
@@ -559,6 +572,8 @@
   color: var(--lyr-ink); background: var(--lyr-void);
   border: 1px solid var(--lyr-rule); border-radius: var(--lyr-radius);
 }
+/* An empty box is hard to see on the dark plate. */
+.lyrian input[type="checkbox"] { box-shadow: 0 0 0 1px var(--lyr-gold-dim); }
 .lyrian input:focus, .lyrian select:focus { border-color: var(--lyr-gold); box-shadow: none; }
 
 .lyrian fieldset { border: 1px solid var(--lyr-rule); border-radius: var(--lyr-radius); margin: 0.65rem 0; padding: 0.55rem; }
@@ -577,9 +592,9 @@
    plate background behind it: three boxed tofu glyphs instead of icons. */
 .lyrian .window-content button { font-family: var(--lyr-font-body); background: var(--lyr-plate-2); border: 1px solid var(--lyr-rule); color: var(--lyr-ink); border-radius: var(--lyr-radius); cursor: pointer; }
 .lyrian .window-content button:hover { border-color: var(--lyr-gold); color: var(--lyr-gold-bright); background: var(--lyr-raised); }
-.lyrian .lyr-primary { background: var(--lyr-gold); color: var(--lyr-void); border-color: var(--lyr-gold); font-weight: 600; }
-.lyrian .lyr-primary:hover { background: var(--lyr-gold-bright); color: var(--lyr-void); }
-.lyrian .lyr-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+.lyrian .window-content .lyr-primary { background: var(--lyr-gold); color: var(--lyr-void); border-color: var(--lyr-gold); font-weight: 600; }
+.lyrian .window-content .lyr-primary:hover { background: var(--lyr-gold-bright); color: var(--lyr-void); }
+.lyrian .window-content .lyr-primary:disabled { opacity: 0.35; cursor: not-allowed; }
 
 @container lyrsheet (max-width: 520px) {
   .lyrian .lyr-reference-overview { grid-template-columns: 1fr; }
@@ -603,7 +618,7 @@
 /* The block confirming what a creation step selected. It carried no rule at
    all, so a confirmed race or class read as loose paragraphs against the step
    behind it. */
-.lyrian .lyr-choice-summary {
+.lyrian .lyr-choice-summary { margin-bottom: 0.5rem;
   display: grid; gap: 0.3rem; margin-top: 0.5rem; padding: 0.55rem;
   border: 1px solid var(--lyr-rule); border-left: 2px solid var(--lyr-gold-dim);
   border-radius: var(--lyr-radius); background: var(--lyr-void);
@@ -612,7 +627,7 @@
 
 .lyrian .lyr-assign-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.45rem; }
 .lyrian .lyr-assign { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.68rem; font-variant: small-caps; letter-spacing: 0.06em; color: var(--lyr-ink-dim); }
-.lyrian .lyr-assign select { font-family: var(--lyr-font-num); }
+.lyrian .lyr-assign select { margin-top: auto; font-family: var(--lyr-font-body); font-size: 0.8rem; font-variant: normal; letter-spacing: normal; }
 .lyrian .lyr-search {
   width: 100%; margin: 0 0 0.5rem; padding: 0.35rem 0.5rem; font-size: 0.78rem;
   background: var(--lyr-plate); border: 1px solid var(--lyr-rule); border-radius: var(--lyr-radius);
@@ -651,6 +666,7 @@
 
 /* Step tabs carry a tick, a count or a warning, so progress shows at a glance. */
 .lyrian .lyr-step-btn__mark { display: inline-block; min-width: 0.8rem; font-family: var(--lyr-font-num); color: var(--lyr-ink-faint); }
+.lyrian .lyr-step-btn__mark:empty { display: none; }
 .lyrian .lyr-step-btn.is-complete .lyr-step-btn__mark { color: var(--lyr-guard); }
 .lyrian .lyr-step-btn.is-over .lyr-step-btn__mark { color: var(--lyr-hp); }
 
@@ -695,7 +711,7 @@
 .lyrian.lyr-creation .lyr-row__btn { width: auto; min-width: 4.2rem; font-size: 0.68rem; padding: 0.15rem 0.5rem; }
 .lyrian.lyr-creation .lyr-row__btn.is-remove { border-color: var(--lyr-hp); }
 .lyrian.lyr-creation .lyr-row__btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.lyrian.lyr-creation .lyr-row__more > summary { cursor: pointer; font-size: 0.66rem; color: var(--lyr-gold); }
+.lyrian.lyr-shop .lyr-row__more > summary, .lyrian.lyr-creation .lyr-row__more > summary { cursor: pointer; font-size: 0.66rem; color: var(--lyr-gold); }
 .lyrian.lyr-creation .lyr-row__more .lyr-pick__description { max-height: 12rem; }
 .lyrian.lyr-creation .lyr-tag.is-gold { background: var(--lyr-gold); color: var(--lyr-void); }
 .lyrian.lyr-creation .lyr-tag.is-warn { color: var(--lyr-hp); border-color: var(--lyr-hp); }
@@ -753,6 +769,7 @@
 
 .lyrian .lyr-breakthrough-choices { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.25rem; }
 .lyrian .lyr-breakthrough-choices select { flex: 0 1 10rem; min-width: 0; font-size: 0.74rem; }
+.lyrian .lyr-class-passive { margin-top: 0.45rem; }
 .lyrian .lyr-class-passive > summary { cursor: pointer; font-size: 0.72rem; }
 .lyrian .lyr-breakthrough-todo { color: var(--lyr-gold-bright); }
 
@@ -1013,9 +1030,10 @@
 }
 .lyrian .lyr-fold > summary::-webkit-details-marker { display: none; }
 .lyrian .lyr-fold > summary::before {
-  content: "\f0da"; /* fa-caret-right */
-  font-family: "Font Awesome 6 Free", "Font Awesome 5 Free"; font-weight: 900;
-  font-size: 0.75rem; color: var(--lyr-gold-dim); flex: 0 0 auto;
+  /* Drawn, not a letter: Foundry's icon font has changed its name before, and
+     a missing one shows an empty square. */
+  content: ""; width: 0.42rem; height: 0.62rem; flex: 0 0 auto;
+  background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); color: var(--lyr-gold-dim);
   transition: transform 120ms ease;
 }
 .lyrian .lyr-fold[open] > summary::before { transform: rotate(90deg); }
@@ -1125,3 +1143,21 @@
 
 .lyrian .lyr-limited { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 1.5rem; text-align: center; }
 .lyrian .lyr-limited .lyr-portrait { width: 160px; height: 160px; }
+
+/* Dice in our dark cards: the message frame around them is light, and so is
+   the text Foundry picks for it. */
+.lyrian-card :is(.dice-formula, .dice-total, .dice-tooltip) { color: var(--lyr-ink); }
+
+/* A pop-up sizes itself to what is in it, which the sheet's size container
+   forbids, and it needs the space around its text back. */
+.application.lyrian.dialog .window-content { container: none; padding: 1rem; }
+
+/* Points of a class bonus: a skill, how many, and buttons to change it. */
+.lyrian .lyr-point-pool { display: grid; gap: 0.25rem; max-width: 24rem; margin: 0.25rem 0 0.4rem; }
+.lyrian .lyr-point-pool > .lyr-note { margin: 0; }
+.lyrian .lyr-point-pool__row { display: flex; align-items: center; gap: 0.35rem; }
+.lyrian .lyr-point-pool__name { flex: 1 1 auto; font-size: 0.78rem; }
+.lyrian .lyr-point-pool__row strong { min-width: 1.2rem; text-align: center; font-family: var(--lyr-font-num); color: var(--lyr-gold-bright); }
+.lyrian .lyr-point-pool__all { flex: 0 0 auto; width: auto; font-size: 0.68rem; padding: 0.1rem 0.45rem; }
+.lyrian .lyr-skill__total small { color: var(--lyr-ink-dim); font-size: 0.68rem; }
+.lyrian-card .lyrian-card__results strong { color: var(--lyr-gold-bright); }

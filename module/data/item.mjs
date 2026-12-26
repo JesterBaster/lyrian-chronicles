@@ -1,3 +1,4 @@
+import { requirementText } from "../rules/requirements.mjs";
 import { LYRIAN } from "../config.mjs";
 import { armorValues } from "../rules/armor.mjs";
 import { MAX_ABILITY_ATTACKS } from "../rules/ability-attack.mjs";
@@ -342,6 +343,9 @@ export class LyrianAbility extends LyrianItemBase {
       if (amount) return `${amount} ${pool}`;
       return variable(pool) ? `X ${pool}` : null;
     };
+    this.variableCosts = [["ap", "AP", this.apCost], ["rp", "RP", this.rpCost], ["mana", "Mana", this.manaCost]]
+      .filter(([, pool, amount]) => !amount && variable(pool)).map(([key]) => key);
+    this.requirementLabel = requirementText(this.requirement);
     this.costLabel = [label(this.apCost, "AP"), label(this.rpCost, "RP"), label(this.manaCost, "Mana")]
       .filter(Boolean)
       .join(", ") || "—";
