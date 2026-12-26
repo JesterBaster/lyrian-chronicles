@@ -1,5 +1,8 @@
+import { conditionLabel } from "../rules/conditions.mjs";
+import { abilityCost, abilityEffect } from "../rules/ability-effects.mjs";
+import { askUse, poisonNotes, useAutomated } from "./ability-use.mjs";
 import { isConsumable } from "../rules/consumables.mjs";
-import { CONSUMABLE_EFFECTS, consumableEffect } from "../rules/consumable-effects.mjs";
+import { CONSUMABLE_EFFECTS } from "../rules/consumable-effects.mjs";
 import { usedThisRound } from "../rules/ability-sections.mjs";
 import { attackPinpoint } from "../rules/attack-verification.mjs";
 import { LYRIAN } from "../config.mjs";
@@ -27,25 +30,30 @@ import { resolveDamageType } from "../rules/damage-types.mjs";
 import { buildHealingPayload } from "../rules/healing.mjs";
 import { armorBurdenForCategoryChange } from "../rules/armor.mjs";
 
-/** A poison on the weapon, for the attack card: it takes hold only on damage. */
-function poisonNotes(weapon) {
-  const { name = "", hitsRemaining = 0 } = weapon?.system?.poison ?? {};
-  // None left of one that has a number of hits: only Isona has no limit.
-  const limited = consumableEffect({ name })?.poison?.hits > 0;
-  if (!name || (limited && !(hitsRemaining > 0))) return [];
-  return [{
-    name, text: game.i18n.format(hitsRemaining > 0 ? "LYRIAN.Consumable.PoisonHits" : "LYRIAN.Consumable.PoisonOn", { hits: hitsRemaining })
-  }];
+/** What an ability's card can do to others, and its buttons. */
+function abilityPart(item, { rolled }) {
+  const effect = abilityEffect(item);
+  const others = (part) => part && !part.when && part.who !== "self";
+  const { damage } = effect;
+  return {
+    damage: damage ? rolled.damage : 0,
+    damageType: damage ? game.i18n.localize(LYRIAN.damageTypes[damage.type]?.label ?? "") : "",
+    fullPierce: Boolean(damage?.fullPierce), halfPierce: Boolean(damage?.halfPierce), trueDamage: Boolean(damage?.trueDamage),
+    heal: others(effect.heal) ? rolled.heal : 0,
+    tempHp: others(effect.tempHp) ? rolled.tempHp : 0,
+    save: Boolean(effect.save && !effect.attack),
+    canBlock: Boolean(damage && !damage.trueDamage && !damage.fullPierce)
+  };
 }
 
 /** The buttons a thrown flask's card shows. */
 function throwOptions(key) {
-  const { damage = 0, type = "", fullPierce = false, condition = "", later = false } = CONSUMABLE_EFFECTS[key]?.throw ?? {};
+  const { damage = 0, type = "", fullPierce = false, condition = "", value = 0, later = false } = CONSUMABLE_EFFECTS[key]?.throw ?? {};
   return {
     damage, later, canBlock: damage > 0 && !fullPierce,
     type: type ? game.i18n.localize(LYRIAN.damageTypes[type]?.label ?? type) : "",
     pierce: fullPierce,
-    condition: condition ? game.i18n.localize(LYRIAN.statusEffects.find((status) => status.id === condition)?.name ?? condition) : ""
+    condition: condition ? `${game.i18n.localize(conditionLabel(condition))}${value ? ` ${value}` : ""}` : ""
   };
 }
 
@@ -244,31 +252,6 @@ export class LyrianItem extends Item {
     return action.value;
   }
 
-  /**
-   * How much to spend on an ability with an X in its cost.
-   * @returns {Promise<object|null>} Points by pool, or null when cancelled.
-   */
-  async #askVariableCost() {
-    const pools = this.system.variableCosts ?? [];
-    const { DialogV2 } = foundry.applications.api;
-    if (!pools.length || typeof DialogV2?.prompt !== "function") return {};
-    const names = { ap: "LYRIAN.Resource.AP", rp: "LYRIAN.Resource.RP", mana: "LYRIAN.Resource.Mana" };
-    const rows = pools.map((pool) => {
-      const { value = 0, temp = 0 } = this.actor.system[pool] ?? {};
-      const max = Math.max(0, value + (temp || 0));
-      return `<label>${game.i18n.localize(names[pool])} <input type="number" name="${pool}" value="${Math.min(1, max)}" min="0" max="${max}" step="1" /></label>`;
-    }).join("");
-    return DialogV2.prompt({
-      window: { title: this.name },
-      content: `<p>${game.i18n.localize("LYRIAN.UI.VariableCost")}</p>${rows}`,
-      ok: {
-        callback: (event, button) => Object.fromEntries(pools.map((pool) =>
-          [pool, Math.max(0, Math.floor(Number(button.form.elements[pool].value) || 0))]))
-      },
-      rejectClose: false
-    });
-  }
-
   async _rollAbility(options) {
     const actor = this.actor;
     const sys = this.system;
@@ -306,6 +289,7 @@ export class LyrianItem extends Item {
 
     // A formula with a typing mistake would take the cost, throw, and leave no
     // card to give it back.
+    const effect = abilityEffect(this);
     const broken = [sys.hasAttack && sys.damageFormula, sys.hasHealing && sys.healingFormula]
       .find((formula) => formula && Roll.validate?.(formula) === false);
     if (broken) {
@@ -314,15 +298,16 @@ export class LyrianItem extends Item {
     }
 
     let spent = null;
+    // Which attack, which extras, how much "X Mana": only the player knows.
+    // Asked once nothing else can refuse the use, and before anything is paid.
+    const use = effect || !options.free ? await askUse(this, effect) : null;
+    if (!use && (effect || !options.free)) return abilityRefused("cancelled");
     if (!options.free) {
-      // "X Mana": only the player knows how much. Asked once nothing else can
-      // refuse the use, and before anything is paid.
-      const variable = await this.#askVariableCost();
-      if (!variable) return abilityRefused("cancelled");
+      const cost = abilityCost(this, effect, use);
       const paid = await actor.spendResources({
-        ap: sys.apCost + (variable.ap ?? 0),
-        rp: sys.rpCost + (variable.rp ?? 0),
-        mana: sys.manaCost + (variable.mana ?? 0)
+        ap: cost.ap + (use.variable.ap ?? 0),
+        rp: cost.rp + (use.variable.rp ?? 0),
+        mana: cost.mana + (use.variable.mana ?? 0)
       });
       if (!paid) return abilityRefused("payment");
       spent = paid;
@@ -358,6 +343,13 @@ export class LyrianItem extends Item {
       markedDualWield,
       window: refundWindow(game.combat)
     });
+
+    // What the rulebook says it does, unless this copy is set up by hand.
+    if (effect) {
+      const outcome = await useAutomated(this, effect, use, { spent });
+      await this._attachRefund(outcome.message, refund);
+      return abilitySucceeded(outcome);
+    }
 
     // Healing is rolled alongside any attack rather than instead of it, so a
     // drain ability resolves both halves from a single activation.
@@ -469,6 +461,17 @@ export class LyrianItem extends Item {
   /*  Chat output                                  */
   /* -------------------------------------------- */
 
+  /** The rules text, ready for a card. */
+  async chatText() {
+    const { enrichedDescription } = await prepareItemChatContent({
+      description: this.system.description, requirement: "",
+      enrichHTML: foundry.applications.ux.TextEditor.implementation.enrichHTML,
+      cleanHTML: foundry.utils.cleanHTML,
+      enrichOptions: { relativeTo: this, rollData: this.getRollData() }
+    });
+    return enrichedDescription;
+  }
+
   /**
    * Post a plain description card for items with no roll.
    *
@@ -483,7 +486,7 @@ export class LyrianItem extends Item {
    * @param {boolean} [options.used]   Posted by a use, which has been paid for.
    * @param {object|null} [options.spent]  What the use cost, from spendResources.
    */
-  async postToChat({ rollMode, used = false, spent = null, results = [], consumable = null } = {}) {
+  async postToChat({ rollMode, used = false, spent = null, results = [], consumable = null, ability = null, note = "", rolls = [] } = {}) {
     if (!requireActorActionPermission(this.actor)) return null;
     const enrichHTML = foundry.applications.ux.TextEditor.implementation.enrichHTML;
     const enrichOptions = { relativeTo: this, rollData: this.getRollData() };
@@ -512,6 +515,8 @@ export class LyrianItem extends Item {
         spentLabel: used ? spentSummary(spent) : "",
         results,
         throwOptions: consumable ? throwOptions(consumable.key) : null,
+        abilityPart: ability ? abilityPart(this, ability) : null,
+        note,
         typeLabel: game.i18n.localize(`TYPES.Item.${this.type}`),
         // A used one is gone already, and what one weighs doesn't matter then.
         stats: used && isConsumable(this) ? [{
@@ -526,7 +531,8 @@ export class LyrianItem extends Item {
     const messageData = {
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
       content,
-      ...(consumable ? { flags: { "lyrian-chronicles": { consumable } } } : {})
+      ...(rolls.length ? { rolls } : {}),
+      ...(consumable || ability ? { flags: { "lyrian-chronicles": { ...(consumable ? { consumable } : {}), ...(ability ? { ability } : {}) } } } : {})
     };
     // Honour the user's current whisper setting so a GM can show one player a
     // monster ability without the rest of the table reading it.

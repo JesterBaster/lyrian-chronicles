@@ -1161,3 +1161,9 @@
 .lyrian .lyr-point-pool__all { flex: 0 0 auto; width: auto; font-size: 0.68rem; padding: 0.1rem 0.45rem; }
 .lyrian .lyr-skill__total small { color: var(--lyr-ink-dim); font-size: 0.68rem; }
 .lyrian-card .lyrian-card__results strong { color: var(--lyr-gold-bright); }
+
+/* What to choose before an ability is used. */
+.lyrian .lyr-use-dialog { display: grid; gap: 0.5rem; }
+.lyrian .lyr-use-dialog > label:not(.lyr-check) { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.lyrian .lyr-use-dialog :is(select, input[type="number"]) { flex: 0 1 11rem; width: auto; }
+.lyrian .lyr-use-dialog > p { margin: 0; }

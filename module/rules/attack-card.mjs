@@ -35,6 +35,7 @@ export function buildAttackPayload({
   weaponUuid = undefined,
   ranged = null,
   keywords = [],
+  use = null,
   targets = []
 } = {}) {
   return {
@@ -73,6 +74,8 @@ export function buildAttackPayload({
         }
       : null,
     keywords: Array.from(keywords ?? []),
+    // The choices of an automated ability's use, so its numbers can be checked.
+    ...(use ? { use } : {}),
     pierce: {
       pinpoint: pinpoint ?? 0,
       half: !!halfPierce,
@@ -114,9 +117,13 @@ export async function renderAttackCard({
   dualWield = false,
   modNotes = [],
   poisonNotes = [],
+  use = null,
+  targetTokens = null,
+  note = "",
+  text = "",
   legacyMonsterAttack = null
 } = {}) {
-  const targets = Array.from(game.user.targets).filter((token) => token.actor).map((token) => {
+  const targets = Array.from(targetTokens ?? game.user.targets).filter((token) => token.actor).map((token) => {
     const target = token.actor;
     const cover = token.document?.getFlag(SYSTEM_ID, "cover") ?? "none";
     const defence = target.getDefencesAgainst({ cover, attacker: actor });
@@ -168,7 +175,9 @@ export async function renderAttackCard({
     // Curve's reroll, a second shot).
     modNotes: [...modNotes, ...poisonNotes],
     targets,
-    hasTargets: targets.length > 0
+    hasTargets: targets.length > 0,
+    note,
+    text
   };
 
   const content = await foundry.applications.handlebars.renderTemplate(
@@ -193,6 +202,7 @@ export async function renderAttackCard({
     weaponUuid,
     ranged,
     keywords,
+    use,
     targets
   });
 

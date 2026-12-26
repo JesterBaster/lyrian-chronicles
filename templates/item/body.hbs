@@ -12,6 +12,10 @@
     {{/each}}
   </fieldset>
 
+  {{#if rulebookEffect}}
+    <label class="lyr-check"><input type="checkbox" name="system.automate" {{checked system.automate}} /> {{localize "LYRIAN.Ability.Automate"}}</label>
+    <p class="lyr-note">{{localize "LYRIAN.Ability.AutomateHint"}}</p>
+  {{/if}}
   <fieldset class="lyr-attack-block">
     <legend>{{localize "LYRIAN.UI.Attack"}}</legend>
     <label class="lyr-check"><input type="checkbox" name="system.hasAttack" {{checked system.hasAttack}} /> {{localize "LYRIAN.UI.AbilityMakesAttack"}}</label>

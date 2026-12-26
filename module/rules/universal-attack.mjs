@@ -9,7 +9,8 @@ export function universalAttackProfile({
   focus = 0,
   standardAccuracy = 0,
   preciseAccuracy = 0,
-  unarmedProficient = true
+  unarmedProficient = true,
+  damageBonus = 0
 } = {}) {
   const profile = attackTypes?.[attackType];
   if (!profile) return null;
@@ -23,7 +24,7 @@ export function universalAttackProfile({
     return { ap: profile.ap, accuracyBonus, damageFormula: "1", pinpoint };
   }
 
-  const flat = (Number(power) || 0) * (Number(profile.powerMultiplier) || 0);
+  const flat = (Number(power) || 0) * (Number(profile.powerMultiplier) || 0) + (Number(damageBonus) || 0);
   const damageFormula = flat ? `${profile.damage} + ${flat}` : profile.damage;
   return { ap: profile.ap, accuracyBonus, damageFormula, pinpoint };
 }

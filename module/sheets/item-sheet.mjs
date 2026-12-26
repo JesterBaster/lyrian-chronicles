@@ -1,3 +1,4 @@
+import { rulebookEffect } from "../rules/ability-effects.mjs";
 import { itemChatStats } from "../rules/item-summary.mjs";
 import { LYRIAN } from "../config.mjs";
 import { raceSkillGrant } from "../rules/progression.mjs";
@@ -50,6 +51,8 @@ export class LyrianItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
           return label ? game.i18n.localize(label) : key;
         }
       }) : [];
+    // An ability the rules table rolls by itself, unless it is set up by hand.
+    context.rulebookEffect = rulebookEffect(item);
     context.hasSourceLink = /^https?:\/\//.test(item.system.sourceUrl ?? "");
     // An artifice's C mod slots, set by the artifice parts it was made from.
     context.artificeSlots = isArtificeHost(item) ? {

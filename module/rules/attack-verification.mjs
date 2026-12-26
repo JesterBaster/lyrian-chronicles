@@ -1,7 +1,8 @@
+import { abilityEffect, abilityStrike, normalizeUse } from "./ability-effects.mjs";
 import { LYRIAN } from "../config.mjs";
 import { isUnarmedProficient } from "./proficiencies.mjs";
 import { abilityWeaponAttackContext } from "./ability-attack.mjs";
-import { parseMonsterAttackProfile } from "./monster-attack.mjs";
+import { printedAttack } from "./monster-attack.mjs";
 import { universalAttackProfile } from "./universal-attack.mjs";
 
 function finiteNonNegative(value) {
@@ -123,12 +124,13 @@ export async function legitimateAttackProfile({
   let formula = null;
   let sourceKeywords = [];
   let rollData = actor.getRollData?.() ?? {};
+  let pinpoint = null;
+  let maximize = false;
 
   if (attack.sourceKind === "monsterProfile") {
     const source = attack.sourceUuid ? await resolveUuid(attack.sourceUuid) : null;
     if (!source || source.uuid !== actor.uuid || !["light", "heavy"].includes(attackType)) return null;
-    const key = attackType === "heavy" ? "heavyAttack" : "lightAttack";
-    const profile = parseMonsterAttackProfile(source.system?.official?.[key]);
+    const profile = printedAttack(source.system, attackType);
     formula = profile?.damageFormula ?? null;
   } else if (attack.sourceKind === "universal") {
     const source = attack.sourceUuid ? await resolveUuid(attack.sourceUuid) : null;
@@ -140,7 +142,8 @@ export async function legitimateAttackProfile({
       focus: actorFocus(actor),
       standardAccuracy: actor.system?.accuracy?.standard,
       preciseAccuracy: actor.system?.accuracy?.precise,
-      unarmedProficient: actor.type !== "character" || isUnarmedProficient(actor.system)
+      unarmedProficient: actor.type !== "character" || isUnarmedProficient(actor.system),
+      damageBonus: actor.system?.boost?.damage
     });
     formula = profile?.damageFormula ?? null;
   } else if (attack.sourceKind === "item" || !attack.sourceKind) {
@@ -160,10 +163,23 @@ export async function legitimateAttackProfile({
         weapon = attack.weaponUuid ? await resolveUuid(attack.weaponUuid) : null;
         if (attack.weaponUuid && (weapon?.type !== "weapon" || !ownedBy(weapon, actor))) return null;
       }
-      const ability = abilityFormula(source, actor, weapon);
-      attackType = ability?.attackType;
-      formula = ability?.formula;
-      sourceKeywords = ability?.keywords;
+      const effect = abilityEffect(source);
+      if (effect?.attack) {
+        // The choices of that use come from the card, so only real ones count.
+        const use = normalizeUse(effect, { ...attack.use, type: attackType }, actor);
+        if (use.type !== attackType) return null;
+        const strike = abilityStrike({ item: source, actor, weapon, use });
+        formula = strike?.formula;
+        sourceKeywords = strike?.keywords;
+        rollData = { ...rollData, x: use.x };
+        maximize = Boolean(strike?.maximize);
+        pinpoint = strike?.pinpoint ? actorFocus(actor) : 0;
+      } else {
+        const ability = abilityFormula(source, actor, weapon);
+        attackType = ability?.attackType;
+        formula = ability?.formula;
+        sourceKeywords = ability?.keywords;
+      }
     } else {
       return null;
     }
@@ -178,11 +194,16 @@ export async function legitimateAttackProfile({
     formula,
     ceiling,
     rollData,
-    pierce: verifiedPierce({
-      sourceKeywords,
-      attackType,
-      focus: actorFocus(actor),
-      critical: actualCriticalClaim(attack)
-    })
+    // "Deals maximum damage" holds when a blocked crit is rolled again too.
+    maximize,
+    pierce: {
+      ...verifiedPierce({
+        sourceKeywords,
+        attackType,
+        focus: actorFocus(actor),
+        critical: actualCriticalClaim(attack)
+      }),
+      ...(pinpoint === null ? {} : { pinpoint })
+    }
   };
 }
