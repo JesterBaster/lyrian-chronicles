@@ -1,5 +1,6 @@
+import { CONDITIONS, conditionLabel } from "../rules/conditions.mjs";
 import {
-  boostRecord, consumableEffect, consumableKey, endBoosts, withBoost
+  advanceBoosts, boostRecord, consumableEffect, consumableKey, endBoosts, outranks, strongestConditions, withBoost
 } from "../rules/consumable-effects.mjs";
 import { isHeldWeapon } from "../rules/weapon-slots.mjs";
 import { postResultCard } from "../rules/result-card.mjs";
@@ -7,7 +8,7 @@ import { houseAbilityIds, houseStartingClass, startingClasses } from "../rules/r
 import { dualWieldApSaved } from "../rules/dual-wield.mjs";
 import { abilitiesLostToBreakthroughs, breakthroughAbilityGrants, mixedHouse } from "../rules/breakthrough-effects.mjs";
 import { LYRIAN } from "../config.mjs";
-import { parseMonsterAttackProfile } from "../rules/monster-attack.mjs";
+import { printedAttack } from "../rules/monster-attack.mjs";
 import { isCriticalHit } from "../rules/ability-attack.mjs";
 import { universalAttackProfile } from "../rules/universal-attack.mjs";
 import { renderAttackCard } from "../rules/attack-card.mjs";
@@ -1336,7 +1337,7 @@ export class LyrianActor extends Actor {
   get statblockAccuracyShift() {
     return (Number(this.system.defences?.accuracyBonus) || 0)
       + (Number(this.system.injuryPenalty?.accuracy) || 0)
-      + (Number(this.system.boost?.accuracy) || 0);
+      + (Number(this.system.boost?.accuracy) || 0) + (Number(this.system.boost?.focus) || 0);
   }
 
   /** Roll a basic Light, Heavy, or Precise attack without an equipped weapon. */
@@ -1362,7 +1363,8 @@ export class LyrianActor extends Actor {
       focus: this.system.stats.focus.total,
       standardAccuracy: this.system.accuracy.standard,
       preciseAccuracy: this.system.accuracy.precise,
-      unarmedProficient: this.type !== "character" || isUnarmedProficient(this.system)
+      unarmedProficient: this.type !== "character" || isUnarmedProficient(this.system),
+      damageBonus: this.system.boost?.damage
     });
     if (!profile) return null;
 
@@ -1419,7 +1421,7 @@ export class LyrianActor extends Actor {
     const key = attackType === "heavy" ? "heavyAttack" : "lightAttack";
     // With the stat block switched off its printed attacks are off too.
     const profileText = this.system.official?.enabled ? (this.system.official?.[key] ?? "") : "";
-    const profile = parseMonsterAttackProfile(profileText);
+    const profile = profileText ? printedAttack(this.system, attackType) : null;
     if (!profile) {
       return ui.notifications.warn(game.i18n.format("LYRIAN.Warn.NoAttackProfile", {
         name: this.name,
@@ -1589,7 +1591,9 @@ export class LyrianActor extends Actor {
         const fromTemp = Math.min(pool.temp ?? 0, cost);
         update[`system.${key}.temp`] = (pool.temp ?? 0) - fromTemp;
         update[`system.${key}.value`] = pool.value - (cost - fromTemp);
-        spent[key] = { temp: fromTemp, value: cost - fromTemp };
+        // Haste and the like can put a pool over its maximum; a refund may too.
+        const over = Math.max(0, pool.value - pool.max);
+        spent[key] = { temp: fromTemp, value: cost - fromTemp, ...(over ? { over } : {}) };
       }
 
       await this.update(update);
@@ -1603,15 +1607,23 @@ export class LyrianActor extends Actor {
    * and should survive the refresh until it is spent or cleared by hand.
    */
   async refreshTurn() {
-    await this.update({
-      "system.ap.value": this.system.ap.max,
-      // "Once on your turn" — the dual wield window is a new one each turn.
-      "system.turn.dualWieldOpenerId": "",
-      "system.turn.dualWieldUsed": false
-    });
     // "If they are still mortally wounded at the start of their turn, any
     // effects they have active or applied automatically vanish."
-    await this.endBoosts(this.statuses?.has?.("mortalWound") ? "mortalWound" : "turnStart");
+    const mortal = this.statuses?.has?.("mortalWound");
+    if (!mortal) await this.tickBoosts("turnStart");
+    // "If you do not have any AP, you instead regen 1 less AP at the start of
+    // your next turn."
+    const owed = Array.from(this.system.boosts ?? []).filter((boost) => boost.owesAp).length;
+    await this.endBoosts(mortal ? "mortalWound" : "turnStart");
+    await this.update({
+      "system.ap.value": Math.max(0, this.system.ap.max - owed),
+      // "Once on your turn" — the dual wield window is a new one each turn.
+      "system.turn.dualWieldOpenerId": "",
+      "system.turn.dualWieldUsed": false,
+      ...(this.system.boosts?.length ? {
+        "system.boosts": advanceBoosts(this.system.boosts).map(({ owesAp: _paid, ...boost }) => boost)
+      } : {})
+    });
     // Axolotl Elixir: "regain HP equal to your Toughness at the start of your turn".
     if ((this.system.boosts ?? []).some((boost) => boost.regen)) await this.applyHealing(this.system.stats.toughness.total);
     Hooks.callAll("lyrianTurnStart", this);
@@ -1619,22 +1631,120 @@ export class LyrianActor extends Actor {
     await this.clearRoundLocks();
   }
 
-  /** Give a lasting effect; the same one again starts over. */
+  /** The end of this creature's turn: what burns burns, and then what ends ends. */
+  async endTurn() {
+    await this.tickBoosts("turnEnd");
+    await this.endBoosts("turnEnd");
+  }
+
+  /** Damage or healing a condition brings at the start or end of a turn. */
+  async tickBoosts(at) {
+    if (this.statuses?.has?.("dead")) return;
+    for (const boost of strongestConditions(this.system.boosts)) {
+      const tick = CONDITIONS[boost.condition]?.tick;
+      if (tick?.at !== at) continue;
+      const formula = (tick.heal ?? tick.formula).replace("@value", String(Number(boost.value) || 0));
+      const roll = await new Roll(formula).evaluate();
+      const rolls = roll.dice?.length ? [roll] : [];
+      if (roll.total <= 0) continue;
+      if (tick.heal) {
+        const before = this.system.hp.value;
+        const amount = Math.max(0, await this.applyHealing(roll.total) - before);
+        await postResultCard({ actor: this, outcome: "healed", source: boost.name, amount, rolls });
+        continue;
+      }
+      const result = await this.applyDamage(roll.total, {
+        trueDamage: Boolean(tick.trueDamage), fullPierce: Boolean(tick.fullPierce), fallenLater: true
+      });
+      await postResultCard({
+        actor: this, outcome: "hit", source: boost.name, amount: result.dealt, absorbed: result.absorbed, guard: result.guardUsed, rolls
+      });
+      if (result.fallen) await postResultCard({ actor: this, ...result.fallen });
+    }
+  }
+
+  /**
+   * Give a lasting effect; the same one again starts over, and a weaker one
+   * than somebody has already changes nothing.
+   * @returns {Promise<boolean>} Whether it took hold.
+   */
   async addBoost(boost) {
-    return queueActorTransaction(this, () =>
-      this.update({ "system.boosts": withBoost(this.system.boosts, boost) }));
+    return queueActorTransaction(this, async () => {
+      const boosts = Array.from(this.system.boosts ?? []);
+      if (!outranks(boost, boosts)) return false;
+      const again = boosts.some((entry) => (boost.condition ? entry.condition === boost.condition : entry.key === boost.key));
+      const update = {};
+      const [ap, rp] = [Number(this.system.ap.value) || 0, Number(this.system.rp.value) || 0];
+      if (boost.condition === "dazed") {
+        // "A dazed target becomes immune to Daze until the end of their next turn."
+        if (again) return false;
+        if (ap > 0) update["system.ap.value"] = ap - 1;
+        else boost = { ...boost, owesAp: true };
+        boost = { ...boost, until: "nextTurnEnd" };
+      }
+      const caps = CONDITIONS[boost.condition]?.caps;
+      if (caps && !again) {
+        // "When it ends, you regain any unused RP lost from this effect."
+        boost = { ...boost, lostRp: Math.max(0, rp - caps.rp) };
+        update["system.ap.value"] = Math.min(ap, caps.ap);
+        update["system.rp.value"] = Math.min(rp, caps.rp);
+      } else if (caps) boost = { ...boost, lostRp: boosts.find((entry) => entry.condition === boost.condition)?.lostRp ?? 0 };
+      await this.update({ ...update, "system.boosts": withBoost(
+        // Higher temporary HP takes the place of a shield, and its end with it.
+        boost.tempHp ? boosts.filter((entry) => !entry.tempHp) : boosts, boost
+      ) });
+      if (boost.condition) await this.toggleStatusEffect(boost.condition, { active: true });
+      return true;
+    });
+  }
+
+  /**
+   * A rulebook condition on this creature.
+   * @param {string} condition   A key of CONDITIONS.
+   * @param {object} [options]
+   * @param {number} [options.value]   Its X.
+   * @param {string} [options.until]   When it ends.
+   * @param {object} [options.source]  The Actor that caused it.
+   * @param {string} [options.from]    The ability or item it came from.
+   */
+  async addCondition(condition, { value = 0, until = "manual", source = null, from = "" } = {}) {
+    if (!CONDITIONS[condition]) return false;
+    return this.addBoost({
+      key: `condition--${condition}${Number(value) ? `--${Number(value)}` : ""}`, condition, value: Number(value) || 0, until, from,
+      name: game.i18n.localize(conditionLabel(condition)), img: CONDITIONS[condition].img,
+      source: source?.uuid ?? "", sourceName: source?.name ?? "", changes: {}
+    });
+  }
+
+  /** Temporary HP: "only the higher number will take effect." */
+  async grantTempHp(amount, boost = null) {
+    const temp = Number(this.system.hp.temp) || 0;
+    if (!(amount > 0)) return;
+    if (boost && amount > temp) {
+      // Over another shield: what was there before that one.
+      const tempBefore = Math.min(temp, ...Array.from(this.system.boosts ?? [])
+        .filter((entry) => entry.tempHp).map((entry) => entry.tempBefore ?? 0));
+      await this.addBoost({ ...boost, tempHp: amount, tempBefore });
+    }
+    await this.update({ "system.hp.temp": Math.max(temp, amount) });
   }
 
   /**
    * End the lasting effects a moment ends (see rules/consumable-effects.mjs),
    * or one by its key.
+   * @param {string} moment
+   * @param {object} [options]
+   * @param {string} [options.key]
+   * @param {string} [options.condition]  Every one of this condition.
+   * @param {string} [options.source]  For the source* moments: whose turn it is.
    */
-  async endBoosts(moment, { key = "" } = {}) {
+  async endBoosts(moment, { key = "", condition = "", source = "" } = {}) {
     return queueActorTransaction(this, async () => {
       const boosts = Array.from(this.system.boosts ?? []);
-      const { kept, ended } = key
-        ? { kept: boosts.filter((boost) => boost.key !== key), ended: boosts.filter((boost) => boost.key === key) }
-        : endBoosts(boosts, moment);
+      const named = (boost) => (key ? boost.key === key : boost.condition === condition);
+      const { kept, ended } = key || condition
+        ? { kept: boosts.filter((boost) => !named(boost)), ended: boosts.filter(named) }
+        : endBoosts(boosts, moment, source);
       if (!ended.length) return [];
       const before = Object.fromEntries(["hp", "mana", "rp"].map((pool) => [pool, this.system[pool].max]));
       const update = { "system.boosts": kept };
@@ -1650,7 +1760,22 @@ export class LyrianActor extends Actor {
       const lower = Object.fromEntries(["hp", "mana", "rp"].filter((pool) =>
         this.system[pool].max < before[pool] && this.system[pool].value > this.system[pool].max &&
         this.system[pool].value <= before[pool]).map((pool) => [`system.${pool}.value`, this.system[pool].max]));
+      const lostRp = ended.reduce((sum, boost) => sum + (Number(boost.lostRp) || 0), 0);
+      if (lostRp) {
+        const now = Number(this.system.rp.value) || 0;
+        const back = Math.min(lostRp, Math.max(0, this.system.rp.max - now));
+        lower["system.rp.value"] = now + back;
+        // Another condition still holds RP down: the rest comes back with that one.
+        const holder = kept.find((boost) => CONDITIONS[boost.condition]?.caps);
+        if (holder && lostRp > back) {
+          lower["system.boosts"] = kept.map((boost) =>
+            (boost === holder ? { ...boost, lostRp: (Number(boost.lostRp) || 0) + lostRp - back } : boost));
+        }
+      }
       if (Object.keys(lower).length) await this.update(lower);
+      for (const { condition: status } of ended) {
+        if (status && !kept.some((boost) => boost.condition === status)) await this.toggleStatusEffect(status, { active: false });
+      }
       return ended;
     });
   }
@@ -2109,7 +2234,7 @@ export class LyrianActor extends Actor {
       ? Array.from(game.user.targets ?? []).map((token) => token.document?.uuid).filter(Boolean) : [];
     await item.postToChat({
       used: true, spent: paid, results,
-      consumable: effect?.throw ? { key, name: item.name, targets } : null
+      consumable: effect?.throw ? { key, name: item.name, targets, actorUuid: this.uuid } : null
     });
     if (fallen) await postResultCard({ actor: this, ...fallen });
     // Counted again: posting the card took a moment, and the stack may have
@@ -2139,19 +2264,14 @@ export class LyrianActor extends Actor {
       fallen = hit.fallen;
     }
 
-    if (effect.lasting && !(effect.endsIfDowned && this.system.hp.value <= 0)) {
-      // Over another shield: what was there before that one.
-      const tempBefore = Math.min(Number(this.system.hp.temp) || 0, ...Array.from(this.system.boosts ?? [])
-        .filter((boost) => boost.tempHp).map((boost) => boost.tempBefore ?? 0));
-      await this.addBoost(boostRecord({
-        key, name: item.name, img: item.img ?? "", lasting: effect.lasting,
-        extra: effect.tempHp ? { tempHp: effect.tempHp, tempBefore } : {}
-      }));
+    const boost = effect.lasting ? boostRecord({ key, name: item.name, img: item.img ?? "", lasting: effect.lasting }) : null;
+    if (boost && !(effect.endsIfDowned && this.system.hp.value <= 0)) {
+      if (!effect.tempHp) await this.addBoost(boost);
       tell("Lasts", game.i18n.localize(`LYRIAN.Consumable.Until.${effect.lasting.until}`));
     }
     // "Temporary HP does not stack": the higher of the two.
     if (effect.tempHp) {
-      await this.update({ "system.hp.temp": Math.max(Number(this.system.hp.temp) || 0, effect.tempHp) });
+      await this.grantTempHp(effect.tempHp, boost);
       tell("TempHp", effect.tempHp);
     }
     if (effect.loseHp) {

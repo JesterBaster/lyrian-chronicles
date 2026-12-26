@@ -248,18 +248,18 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
       equipmentGuard: gear.guard + racial.guard,
       equipmentBlockValue: gear.blockValue + racial.block,
       guardBonus: this.defences.guardBonus + boost.guard,
-      // "Armor value" is both: Guard, and what it stops when Blocking.
-      blockBonus: this.defences.blockBonus + boost.guard
+      blockBonus: this.defences.blockBonus + boost.block
     });
-    this.guard = guardValues.guard;
-    this.blockGuard = guardValues.blockGuard;
+    this.guard = Math.min(guardValues.guard, boost.caps.guard ?? Infinity);
+    this.blockGuard = Math.min(guardValues.blockGuard, boost.caps.block ?? Infinity);
     this.evasion = 7 + agility + racial.evasion + gear.evasion + this.defences.evasionBonus + injury.evasion;
     this.evasion += boost.evasion;
     // A Mod can move Dodge without moving Evasion (Fog Plates, Agile Weave).
     this.dodgeModifier = gear.dodge;
     this.dodgeEvasion = this.evasion + LYRIAN.dodgeBonus + gear.dodge;
-    this.potency = 11 + focus + this.defences.potencyBonus;
-    this.save = toughness + this.defences.saveBonus;
+    this.dodgeEvasion += boost.dodge;
+    this.potency = 11 + focus + this.defences.potencyBonus + boost.potency;
+    this.save = toughness + this.defences.saveBonus + boost.save;
 
     this.initiative.value = Math.max(
       0,
@@ -270,6 +270,7 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     // "Your movement speed becomes 50ft" replaces the base, not the bonuses.
     this.movement.total = Math.max(0, (boost.speed || this.movement.speed + racialSpeed) + this.movement.bonus
       + boost.movement + breakthroughs.speed + gear.speed + injury.speed);
+    if (boost.half) this.movement.total = Math.floor(this.movement.total / 2);
 
     // Accuracy shorthands used by the roll helpers.
     this.accuracy = {
@@ -284,6 +285,14 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
   }
 
   /* -------------------------------------------- */
+
+  /** Stunned and Weakened set a ceiling on the maximum, whatever raises it. */
+  _capEconomy() {
+    for (const pool of ["ap", "rp"]) {
+      this[pool].uncapped = this[pool].max;
+      this[pool].max = Math.min(this[pool].max, this.boost.caps[pool] ?? Infinity);
+    }
+  }
 
   /**
    * Effective total and bar capacity for a resource pool.
@@ -636,9 +645,10 @@ export class LyrianCharacter extends LyrianActorBase {
     // Action economy. Player characters are always heroic.
     const economy = LYRIAN.actionEconomy.heroic;
     const injury = this.injuryPenalty ?? {};
-    this.ap.max = Math.max(0, economy.ap + this.ap.bonus + (injury.ap ?? 0));
+    this.ap.max = Math.max(0, economy.ap + this.ap.bonus + (injury.ap ?? 0) + this.boost.ap);
     this.rp.max = Math.max(0, economy.rp + this.stats.agility.total + this.rp.bonus
       + (this.equipment?.rp ?? 0) + (injury.rp ?? 0) + this.boost.rp);
+    this._capEconomy();
     this._finishPools(this.ap, this.rp);
 
     // Elements mastered, and expertise a trait or key ability gives.
@@ -784,33 +794,40 @@ export class LyrianNPC extends LyrianActorBase {
       this.mana.max = Math.max(0, this.official.mana + (this.mana.maxBonus ?? 0));
       this.hp.over = this.hp.value > this.hp.max;
       this.mana.over = this.mana.value > this.mana.max;
-      this.ap.max = Math.max(0, this.official.ap + this.ap.bonus + (injury.ap ?? 0));
-      this.rp.max = Math.max(0, this.official.rp + this.rp.bonus + (injury.rp ?? 0) + this.boost.rp);
-      this.guard = Math.max(0, this.official.guard + defences.guardBonus + this.boost.guard);
-      this.blockGuard = Math.max(0, this.official.blockGuard + defences.blockBonus + this.boost.guard);
-      const evasionShift = defences.evasionBonus + (injury.evasion ?? 0) + this.boost.evasion;
+      this.ap.max = Math.max(0, this.official.ap + this.ap.bonus + (injury.ap ?? 0) + this.boost.ap);
+      this.rp.max = Math.max(0, this.official.rp + this.rp.bonus + (injury.rp ?? 0) + this.boost.rp
+        + (LYRIAN.actionEconomy[this.rank]?.rpFromAgility ? this.boost.agility : 0));
+      // The stat block counts the creature's own stats; what lifts or lowers
+      // them for a while comes on top.
+      const lift = this.boost;
+      this.guard = Math.min(lift.caps.guard ?? Infinity, Math.max(0, this.official.guard + defences.guardBonus + lift.guard + lift.toughness));
+      this.blockGuard = Math.min(lift.caps.block ?? Infinity,
+        Math.max(0, this.official.blockGuard + defences.blockBonus + lift.block + 2 * lift.toughness));
+      const evasionShift = defences.evasionBonus + (injury.evasion ?? 0) + lift.evasion + lift.agility;
       this.evasion = this.official.evasion + evasionShift;
-      this.dodgeEvasion = this.official.dodgeEvasion + evasionShift;
-      this.initiative.value = Math.max(0, this.official.initiative + this.initiative.bonus);
+      this.dodgeEvasion = this.official.dodgeEvasion + evasionShift + lift.dodge;
+      this.initiative.value = Math.max(0, this.official.initiative + this.initiative.bonus + lift.agility);
       this.movement.total = Math.max(0, (this.boost.speed || this.official.movement) + this.movement.bonus + (injury.speed ?? 0)
         + this.boost.movement);
+      if (this.boost.half) this.movement.total = Math.floor(this.movement.total / 2);
       // The statblock replaces the Focus part; an effect's bonus and an
       // injury still apply.
       const printed = statblockAccuracy(this.official, this.stats.focus.total);
       if (printed) {
-        const bonus = defences.accuracyBonus + (injury.accuracy ?? 0) + this.boost.accuracy;
+        const bonus = defences.accuracyBonus + (injury.accuracy ?? 0) + lift.accuracy + lift.focus;
         this.accuracy = { standard: printed.standard + bonus, precise: printed.precise + bonus };
       }
       this._finishPools(this.hp, this.mana);
     } else {
       const economy = LYRIAN.actionEconomy[this.rank] ?? LYRIAN.actionEconomy.grunt;
       const injury = this.injuryPenalty ?? {};
-      this.ap.max = Math.max(0, economy.ap + this.ap.bonus + (injury.ap ?? 0));
+      this.ap.max = Math.max(0, economy.ap + this.ap.bonus + (injury.ap ?? 0) + this.boost.ap);
       const modRp = (this.equipment?.rp ?? 0) + (injury.rp ?? 0) + this.boost.rp;
       this.rp.max = Math.max(0, economy.rpFromAgility
         ? economy.rp + this.stats.agility.total + this.rp.bonus + modRp
         : economy.rp + this.rp.bonus + modRp);
     }
+    this._capEconomy();
     this._finishPools(this.ap, this.rp);
 
     // Grunts die outright at 0 HP; heroics and bosses go down first.

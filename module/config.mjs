@@ -1,3 +1,4 @@
+import { CONDITIONS, conditionLabel } from "./rules/conditions.mjs";
 /**
  * Static rules data for The Lyrian Chronicles.
  * Everything a GM might want to reskin lives here, not in the logic files.
@@ -406,16 +407,9 @@ LYRIAN.injuryTable = {
 /* -------------------------------------------- */
 
 LYRIAN.statusEffects = [
-  { id: "downed", name: "LYRIAN.Status.Downed", img: "icons/svg/falling.svg" },
-  { id: "mortalWound", name: "LYRIAN.Status.MortalWound", img: "icons/svg/blood.svg" },
-  { id: "prone", name: "LYRIAN.Status.Prone", img: "icons/svg/falling.svg" },
-  { id: "hiding", name: "LYRIAN.Status.Hiding", img: "icons/svg/invisible.svg" },
-  { id: "rooted", name: "LYRIAN.Status.Rooted", img: "icons/svg/net.svg" },
-  { id: "slowed", name: "LYRIAN.Status.Slowed", img: "icons/svg/degen.svg" },
-  { id: "dazed", name: "LYRIAN.Status.Dazed", img: "icons/svg/daze.svg" },
-  { id: "soaked", name: "LYRIAN.Status.Soaked", img: "icons/svg/acid.svg" },
-  { id: "grappled", name: "LYRIAN.Status.Grappled", img: "icons/svg/net.svg" },
-  { id: "surprised", name: "LYRIAN.Status.Surprised", img: "icons/svg/daze.svg" },
+  { id: "downed", name: "LYRIAN.Status.Downed", img: "icons/svg/unconscious.svg" },
+  { id: "mortalWound", name: "LYRIAN.Status.MortalWound", img: "icons/svg/skull.svg" },
   { id: "overwatch", name: "LYRIAN.Status.Overwatch", img: "icons/svg/eye.svg" },
-  { id: "defending", name: "LYRIAN.Status.Defending", img: "icons/svg/shield.svg" }
+  { id: "defending", name: "LYRIAN.Status.Defending", img: "icons/svg/shield.svg" },
+  ...Object.entries(CONDITIONS).map(([id, { img }]) => ({ id, name: conditionLabel(id), img }))
 ];

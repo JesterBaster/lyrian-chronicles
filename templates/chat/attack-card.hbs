@@ -51,6 +51,11 @@
     </p>
   {{/if}}
 
+  {{#if note}}<p class="lyrian-card__line"><strong>{{localize "LYRIAN.Ability.ByHand"}}</strong> {{note}}</p>{{/if}}
+  {{#if text}}
+    <details class="lyrian-card__dice"><summary>{{localize "LYRIAN.Ability.RulesText"}}</summary><div class="lyrian-card__text">{{{text}}}</div></details>
+  {{/if}}
+
   {{#if modNotes.length}}
     <details class="lyrian-card__mods" open>
       <summary>{{localize "LYRIAN.ModEffect.Reminders"}}</summary>

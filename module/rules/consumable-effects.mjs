@@ -1,3 +1,5 @@
+import { CONDITIONS } from "./conditions.mjs";
+
 /**
  * What using up a consumable does, by its rulebook ID.
  *
@@ -14,7 +16,8 @@
  * On the weapon in hand: `poison` { hits, rounds }
  */
 export const BOOST_KEYS = Object.freeze([
-  "power", "focus", "agility", "toughness", "movement", "speed", "hp", "rp", "guard", "evasion", "accuracy"
+  "power", "focus", "agility", "toughness", "movement", "speed", "hp", "ap", "rp", "guard", "block", "evasion", "dodge", "accuracy",
+  "damage", "save", "potency"
 ]);
 
 const ELIXIR = 11;
@@ -26,11 +29,11 @@ export const CONSUMABLE_EFFECTS = Object.freeze({
   "greater-healing-potion": { heal: 30 },
   "xl-healing-potion": { heal: 45 },
   // "15 temporary hit points that last until the start of your next turn"
-  "shielding-potion": { tempHp: 15, lasting: { until: "turnStart", stack: "shielding" } },
-  "greater-shielding-potion": { tempHp: 30, lasting: { until: "turnStart", stack: "shielding" } },
+  "shielding-potion": { tempHp: 15, lasting: { until: "turnStart" } },
+  "greater-shielding-potion": { tempHp: 30, lasting: { until: "turnStart" } },
   // "increased by 20ft until the end of your turn"
-  "speed-potion": { lasting: { until: "turnEnd", stack: "speed-potion", movement: 20 } },
-  "greater-speed-potion": { lasting: { until: "turnEnd", stack: "speed-potion", movement: 50 } },
+  "speed-potion": { lasting: { until: "turnEnd", movement: 20 } },
+  "greater-speed-potion": { lasting: { until: "turnEnd", movement: 50 } },
   "bull-potion": { mana: 2, note: true },
 
   "cat-elixir": elixir({ agility: 1 }),
@@ -68,15 +71,16 @@ export const CONSUMABLE_EFFECTS = Object.freeze({
 
   // Flasks. "On damage ... if the damage is reduced to 0, the effect is negated."
   "grapeshot-flask": { throw: { damage: 5, type: "physical", fullPierce: true } },
-  "corrosive-flask": { throw: { damage: 1, type: "physical", lasting: { until: "manual", guard: -3 } } },
-  "inky-oil-flask": { throw: { damage: 1, type: "physical", ifDamaged: true, lasting: { until: "manual", accuracy: -2 } } },
+  // "Armor value" is both: Guard, and what it stops when Blocking.
+  "corrosive-flask": { throw: { damage: 1, type: "physical", lasting: { until: "manual", guard: -3, block: -3 } } },
+  "inky-oil-flask": { throw: { damage: 1, type: "physical", ifDamaged: true, condition: "blinded", value: 2 } },
   "sticky-glue-flask": { throw: { damage: 1, type: "physical", ifDamaged: true, lasting: { until: "manual", evasion: -3 } } },
   "flame-oil-flask": { throw: { damage: 20, type: "fire", fullPierce: true, later: true } },
-  "netting-flask": { throw: { condition: "rooted" } },
-  "ice-flask": { throw: { condition: "slowed" } },
+  "netting-flask": { throw: { condition: "rooted", until: "sourceTurnStart" } },
+  "ice-flask": { throw: { condition: "slowed", until: "sourceTurnStart" } },
   "flashbang-flask": { throw: { condition: "dazed" } },
-  "water-balloon": { throw: { condition: "soaked" } },
-  "web-flask": { throw: { condition: "rooted", later: true } },
+  "water-balloon": { throw: { condition: "soaked", value: 5 } },
+  "web-flask": { throw: { condition: "rooted", until: "turnStart", later: true } },
   "breaching-flask": { throw: { condition: "prone" }, note: true },
 
   // Poisons go on the weapon in hand.
@@ -110,30 +114,38 @@ export function consumableEffect(item) {
 /**
  * Boosts as one set of numbers. "Any effects with the same name do not stack,
  * only apply the highest value. Effects with a different number are still
- * considered the same effect."
+ * considered the same effect. For example, a +2 Power increase is considered
+ * the same effect as +1 Power increase." So of everything that raises Power
+ * only the best counts, and of everything that lowers it only the worst. A
+ * named condition (Stagger, Sunder) is an effect of its own beside those.
+ * @returns {object} The numbers, plus `half` (movement) and `caps` (maxima).
  */
 export function boostTotals(boosts = []) {
   const groups = new Map();
+  let half = false;
+  const caps = {};
   for (const boost of boosts ?? []) {
-    const stack = boost?.stack || boost?.key || boost?.name || "";
-    const best = groups.get(stack) ?? {};
+    const rules = CONDITIONS[boost?.condition];
+    half ||= Boolean(rules?.half);
+    for (const [pool, cap] of Object.entries({ ...rules?.caps, ...boost?.caps })) caps[pool] = Math.min(caps[pool] ?? Infinity, cap);
+    const changes = { ...rules?.changes?.(Number(boost.value) || 0), ...boost?.changes };
     for (const key of BOOST_KEYS) {
-      const value = Number(boost?.changes?.[key]) || 0;
-      if (value && Math.abs(value) > Math.abs(best[key] ?? 0)) best[key] = value;
+      const value = Number(changes[key]) || 0;
+      if (!value) continue;
+      const group = `${boost.condition ?? ""}|${key}|${Math.sign(value)}`;
+      const best = groups.get(group);
+      if (!best || Math.abs(value) > Math.abs(best.value)) groups.set(group, { key, value });
     }
-    groups.set(stack, best);
   }
-  const out = Object.fromEntries(BOOST_KEYS.map((key) => [key, 0]));
-  for (const group of groups.values()) {
-    for (const [key, value] of Object.entries(group)) out[key] = key === "speed" ? Math.max(out.speed, value) : out[key] + value;
-  }
+  const out = { ...Object.fromEntries(BOOST_KEYS.map((key) => [key, 0])), half, caps };
+  for (const { key, value } of groups.values()) out[key] = key === "speed" ? Math.max(out.speed, value) : out[key] + value;
   return out;
 }
 
 /** One saved boost, from an effect's `lasting`. */
 export function boostRecord({ key, name, img = "", lasting, extra = {} }) {
-  const { until, stack = key, regen = false, ...changes } = lasting;
-  return { key, name, img, until, stack, regen, changes, ...extra };
+  const { until, stack: _stack, regen = false, ...changes } = lasting;
+  return { key, name, img, until, regen, changes, ...extra };
 }
 
 /** The boosts after adding one: the same one again starts over. */
@@ -141,18 +153,58 @@ export function withBoost(boosts = [], boost) {
   return [...Array.from(boosts ?? []).filter((entry) => entry.key !== boost.key), boost];
 }
 
+/** From the shortest to the longest. */
+const LASTS = ["sourceTurnEnd", "turnEnd", "turnStart", "sourceTurnStart", "nextTurnEnd", "sourceNextTurnEnd", "encounter", "rest", "manual"];
+
+/**
+ * Whether a condition changes anything for somebody who has it with the same
+ * number: not when theirs lasts longer. One with another number stays beside
+ * it, and the higher of them counts while both last.
+ */
+export function outranks(boost, boosts = []) {
+  const had = Array.from(boosts ?? []).find((entry) => entry.key === boost.key);
+  return !boost.condition || !had || LASTS.indexOf(boost.until) >= LASTS.indexOf(had.until);
+}
+
+/** The conditions that act on a turn: of several with one name only the highest. */
+export function strongestConditions(boosts = []) {
+  const best = new Map();
+  for (const boost of boosts ?? []) {
+    const had = best.get(boost?.condition);
+    if (boost?.condition && (!had || (Number(boost.value) || 0) > (Number(had.value) || 0))) best.set(boost.condition, boost);
+  }
+  return [...best.values()];
+}
+
+/**
+ * "The end of your next turn" becomes the end of this one when that turn starts.
+ * @param {string} [source] Only the ones this creature caused, by its turn.
+ */
+export function advanceBoosts(boosts = [], source = "") {
+  const [from, to] = source ? ["sourceNextTurnEnd", "sourceTurnEnd"] : ["nextTurnEnd", "turnEnd"];
+  return Array.from(boosts ?? []).map((boost) =>
+    (boost.until === from && (!source || boost.source === source) ? { ...boost, until: to } : boost));
+}
+
+const TURNS = ["turnStart", "turnEnd", "nextTurnEnd", "sourceTurnStart", "sourceTurnEnd", "sourceNextTurnEnd"];
+const ENDS = Object.freeze({
+  turnStart: ["turnStart", "turnEnd"], turnEnd: ["turnEnd"],
+  sourceTurnStart: ["sourceTurnStart", "sourceTurnEnd"], sourceTurnEnd: ["sourceTurnEnd"],
+  // The one who caused it left the fight, so their next turn never comes.
+  sourceGone: ["sourceTurnStart", "sourceTurnEnd", "sourceNextTurnEnd"],
+  encounter: [...TURNS, "encounter"], rest: [...TURNS, "encounter", "rest"],
+  mortalWound: [...TURNS, "encounter", "rest", "manual"]
+});
 /**
  * Split boosts at a moment that ends some of them.
- * @param {"turnStart"|"turnEnd"|"encounter"|"rest"|"mortalWound"} moment
+ * @param {string} moment  turnStart, turnEnd, encounter, rest or mortalWound for the holder;
+ *   sourceTurnStart or sourceTurnEnd for whoever caused it (`source`).
  *   An encounter ending ends the shorter ones too; a rest ends everything
  *   timed, and a mortal wound everything there is.
  */
-export function endBoosts(boosts = [], moment = "") {
-  const ends = {
-    turnStart: ["turnStart", "turnEnd"], turnEnd: ["turnEnd"],
-    encounter: ["turnStart", "turnEnd", "encounter"], rest: ["turnStart", "turnEnd", "encounter", "rest"],
-    mortalWound: ["turnStart", "turnEnd", "encounter", "rest", "manual"]
-  }[moment] ?? [];
+export function endBoosts(boosts = [], moment = "", source = "") {
+  const ends = (boost) => (ENDS[moment] ?? []).includes(boost.until)
+    && (!moment.startsWith("source") || boost.source === source);
   const list = Array.from(boosts ?? []);
-  return { kept: list.filter((entry) => !ends.includes(entry.until)), ended: list.filter((entry) => ends.includes(entry.until)) };
+  return { kept: list.filter((boost) => !ends(boost)), ended: list.filter(ends) };
 }

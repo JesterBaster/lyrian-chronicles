@@ -11,6 +11,8 @@ const OUTCOMES = Object.freeze({
   dodged: { tone: "is-safe", icon: "fa-solid fa-person-running", label: "LYRIAN.Result.Dodged" },
   missed: { tone: "is-missed", icon: "fa-solid fa-wind", label: "LYRIAN.Result.Missed" },
   healed: { tone: "is-safe", icon: "fa-solid fa-heart", label: "LYRIAN.Result.Healed" },
+  affected: { tone: "is-missed", icon: "fa-solid fa-wand-sparkles", label: "LYRIAN.Result.Affected" },
+  resisted: { tone: "is-safe", icon: "fa-solid fa-hand", label: "LYRIAN.Result.Resisted" },
   downed: { tone: "is-hit", icon: "fa-solid fa-heart-crack", label: "LYRIAN.Result.Downed" },
   defeated: { tone: "is-hit", icon: "fa-solid fa-skull", label: "LYRIAN.Result.Defeated" },
   mortal: { tone: "is-hit", icon: "fa-solid fa-skull", label: "LYRIAN.Result.Mortal" }

@@ -40,3 +40,16 @@ export function statblockAccuracy(official = {}, focus = 0) {
   if (!profile) return null;
   return { standard: profile.accuracy, precise: profile.accuracy + (Number(focus) || 0) };
 }
+
+/**
+ * A monster's printed Light or Heavy attack, with what lifts its Power or
+ * damage for a while.
+ */
+export function printedAttack(system, attackType) {
+  if (!system?.official?.enabled) return null;
+  const heavy = attackType === "heavy";
+  const profile = parseMonsterAttackProfile(system.official[heavy ? "heavyAttack" : "lightAttack"]);
+  if (!profile) return null;
+  const extra = (heavy ? 2 : 1) * (Number(system.boost?.power) || 0) + (Number(system.boost?.damage) || 0);
+  return extra ? { ...profile, damageFormula: `${profile.damageFormula}${extra < 0 ? "-" : "+"}${Math.abs(extra)}` } : profile;
+}

@@ -88,7 +88,8 @@ export function refundRecord({
   for (const key of POOLS) {
     const temp = Math.max(0, Number(spent?.[key]?.temp) || 0);
     const value = Math.max(0, Number(spent?.[key]?.value) || 0);
-    if (temp || value) pools[key] = { temp, value };
+    const over = Math.max(0, Number(spent?.[key]?.over) || 0);
+    if (temp || value) pools[key] = { temp, value, ...(over ? { over } : {}) };
   }
   const marks = {
     usedThisRound: Boolean(markedUsedThisRound),
@@ -127,7 +128,7 @@ export function refundUpdates(record, actorSystem = {}, { resetsAllowances = tru
     const value = Number(pool.value) || 0;
     const max = Number.isFinite(Number(pool.max)) ? Number(pool.max) : Infinity;
     // Someone already above their maximum keeps what they have.
-    const nextValue = Math.max(value, Math.min(max, value + back.value));
+    const nextValue = Math.max(value, Math.min(max + (resetsAllowances ? Number(back.over) || 0 : 0), value + back.value));
     const nextTemp = (Number(pool.temp) || 0) + back.temp;
     if (back.value) actor[`system.${key}.value`] = nextValue;
     if (back.temp) actor[`system.${key}.temp`] = nextTemp;

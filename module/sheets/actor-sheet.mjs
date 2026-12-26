@@ -1,3 +1,4 @@
+import { untilText } from "../documents/ability-use.mjs";
 import { HeldRender } from "../rules/held-render.mjs";
 import { raceChoiceSlots } from "../rules/race-choices.mjs";
 import { elementNames } from "../rules/elements.mjs";
@@ -593,12 +594,15 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }));
     context.carriers = Object.fromEntries(Object.values(load.carriers).map((carrier) => [carrier.id, carrier]));
     context.boosts = Array.from(this.document.system.boosts ?? [], (boost) => ({
-      key: boost.key, name: boost.name, img: boost.img || "icons/svg/aura.svg",
+      key: boost.key, img: boost.img || "icons/svg/aura.svg",
+      name: boost.condition && boost.value ? `${boost.name} ${boost.value}` : boost.name,
       summary: [
+        boost.from,
+        ...Object.entries(boost.caps ?? {}).map(([key, value]) => game.i18n.format(`LYRIAN.Consumable.Cap.${key}`, { value })),
         ...Object.entries(boost.changes ?? {}).filter(([, value]) => value).map(([change, value]) =>
           game.i18n.format(`LYRIAN.Consumable.Change.${change}`, { value: change === "speed" || value < 0 ? value : `+${value}` })),
-        game.i18n.format("LYRIAN.Consumable.EndsAt", { when: game.i18n.localize(`LYRIAN.Consumable.Until.${boost.until}`) })
-      ].join(" · ")
+        game.i18n.format("LYRIAN.Consumable.EndsAt", { when: untilText(boost) })
+      ].filter(Boolean).join(" · ")
     }));
     // What each injury takes off, so the row says more than its name.
     // Effects that are not a number on the sheet get a reminder of their own.

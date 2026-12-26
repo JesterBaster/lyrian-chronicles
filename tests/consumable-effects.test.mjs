@@ -155,7 +155,11 @@ test("poison needs a weapon to go on, and asks before it is paid for", async () 
 
 test("effects of one kind don't add up, and others do", () => {
   const boost = (key, stack, changes, until = "encounter") => ({ key, stack, changes, until });
-  assert.equal(boostTotals([boost("a", "a", { power: 1 }), boost("b", "b", { power: 2 })]).power, 3);
+  // "A +2 Power increase is considered the same effect as +1 Power increase."
+  assert.equal(boostTotals([boost("a", "a", { power: 1 }), boost("b", "b", { power: 2 })]).power, 2);
+  assert.equal(boostTotals([boost("a", "a", { power: 2 }), boost("b", "b", { power: -1 })]).power, 1, "a loss is another effect");
+  const stagger = { key: "s", condition: "stagger", value: 2, until: "manual" };
+  assert.equal(boostTotals([stagger, boost("g", "g", { evasion: -3 })]).evasion, -5, "a named condition is another effect too");
   assert.equal(boostTotals([boost("a", "same", { movement: 20 }), boost("b", "same", { movement: 50 })]).movement, 50);
   assert.equal(withBoost([boost("a", "a", {})], boost("a", "a", { power: 1 })).length, 1);
   assert.equal(endBoosts([boost("a", "a", {}, "manual"), boost("b", "b", {}, "turnEnd")], "rest").kept.length, 1);

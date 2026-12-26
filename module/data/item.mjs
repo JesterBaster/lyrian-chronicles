@@ -184,7 +184,9 @@ export class LyrianWeapon extends LyrianItemBase {
     if (!profile) return { formula: "0", flat: 0 };
 
     const mods = this.getModProfile(attackType, { basic });
-    const damageBonus = flooredBonus(this.damageBonus, mods.damageFloor);
+    const damageBonus = flooredBonus(this.damageBonus, mods.damageFloor)
+      // Something that adds to the wielder's damage for a while.
+      + (Number(this.parent?.actor?.system?.boost?.damage) || 0);
 
     // Improvised weapons, and any the wielder isn't trained in, use a reduced
     // table.
@@ -314,6 +316,10 @@ export class LyrianAbility extends LyrianItemBase {
     // drain ability both deals damage and restores health from one activation.
     schema.hasHealing = new fields.BooleanField({ initial: false });
     schema.healingFormula = new fields.StringField({ blank: true, initial: "" });
+
+    // Roll what the rulebook says this ability does (rules/ability-effects.mjs).
+    // Off for a copy whose text was changed at the table.
+    schema.automate = new fields.BooleanField({ initial: true });
 
     // Ability tracking.
     schema.classSource = new fields.StringField({ blank: true, initial: "" });

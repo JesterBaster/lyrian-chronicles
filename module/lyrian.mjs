@@ -1,3 +1,5 @@
+import { CONDITIONS, conditionLabel } from "./rules/conditions.mjs";
+import { applyAbilityTo, applyHitTo, cardAbility, untilText } from "./documents/ability-use.mjs";
 import { CONSUMABLE_EFFECTS, boostRecord } from "./rules/consumable-effects.mjs";
 import { isConsumable } from "./rules/consumables.mjs";
 import { BUILD_VERSION, isStaleBuild } from "./build.mjs";
@@ -342,6 +344,29 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
 });
 
 /**
+ * A condition put on or taken off with the token's status icons is the same
+ * condition: the icon and what it does stay together. One with an X needs a
+ * number, so its icon alone only marks it, as does one that changes none.
+ */
+Hooks.on("createActiveEffect", (effect, options, userId) => {
+  const actor = effect.parent;
+  if (userId !== game.user.id || !actor?.addCondition) return;
+  for (const id of effect.statuses ?? []) {
+    const rules = CONDITIONS[id];
+    if (!(rules?.changes || rules?.half || rules?.caps || rules?.tick) || rules.x || (actor.system.boosts ?? []).some((boost) => boost.condition === id)) continue;
+    actor.addCondition(id).catch((error) => console.error("Lyrian Chronicles | condition", error));
+  }
+});
+Hooks.on("deleteActiveEffect", (effect, options, userId) => {
+  const actor = effect.parent;
+  if (userId !== game.user.id || !actor?.endBoosts) return;
+  for (const id of effect.statuses ?? []) {
+    if (!(actor.system.boosts ?? []).some((boost) => boost.condition === id)) continue;
+    actor.endBoosts("", { condition: id }).catch((error) => console.error("Lyrian Chronicles | condition", error));
+  }
+});
+
+/**
  * Apply a rolled healing amount to every controlled token.
  *
  * The amount comes from the message flags rather than the rendered card, so a
@@ -388,11 +413,47 @@ async function applyHealingFromCard(healing, messageId) {
 }
 
 /**
+ * What an ability does to others: whoever was targeted when it was used, or
+ * the tokens selected now. What it does comes from the rules table, and the
+ * numbers on the card are kept within what the ability can roll.
+ */
+async function applyAbilityFromCard(flags, defence, messageId) {
+  const ability = await cardAbility(flags);
+  if (!ability) return ui.notifications.warn(game.i18n.localize("LYRIAN.Ability.Gone"));
+  const targets = Array.from(flags.targets ?? []);
+  const tokens = targets.length ? (await Promise.all(targets.map((uuid) => fromUuid(uuid)))).filter(Boolean)
+    : canvas.tokens.controlled.map((token) => token.document);
+  const actors = [...new Map(tokens.filter((token) => token.actor).map((token) => [token.actor.uuid, token.actor])).values()];
+  if (!actors.length) return ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.NoTargetSelected"));
+
+  const { damage } = ability.effect;
+  const block = defence === "block" && damage && !damage.trueDamage && !damage.fullPierce;
+  for (const actor of actors) {
+    if (!game.user.isGM && !actor.isOwner) {
+      ui.notifications.warn(game.i18n.format("LYRIAN.Warn.NotOwner", { name: actor.name }));
+      continue;
+    }
+    const action = await runExclusiveActorAction(actor, async () => {
+      const resolved = actor.getFlag(SYSTEM_ID, "resolvedAttacks") ?? {};
+      if (resolved[messageId]) return { duplicate: true };
+      if (block && !(await actor.spendResources({ rp: 1 }))) return { cancelled: true };
+      await actor.update(resolvedAttackFlagUpdate({
+        systemId: SYSTEM_ID, resolved, messageId, value: { ability: ability.item.uuid, at: Date.now() }
+      }));
+      await applyAbilityTo(actor, ability, flags.rolled ?? {}, block ? "block" : "none");
+      return { resolved: true };
+    });
+    if (!action.started) ui.notifications.warn(game.i18n.localize(actionLockWarningKey(action.reason)));
+    else if (action.value?.duplicate) ui.notifications.warn(game.i18n.format("LYRIAN.Warn.AttackResolved", { name: actor.name }));
+  }
+}
+
+/**
  * What a thrown flask does to those it hit: the tokens targeted when it was
  * used, or the ones selected now. The numbers come from the rules table, never
  * from the card.
  */
-async function applyConsumableFromCard({ key = "", name = "", targets = [] }, defence, messageId) {
+async function applyConsumableFromCard({ key = "", name = "", targets = [], actorUuid = "" }, defence, messageId) {
   const effect = CONSUMABLE_EFFECTS[key]?.throw;
   if (!effect) return;
   // Whoever ends their turn in the fire now, not everyone it was thrown at.
@@ -421,10 +482,16 @@ async function applyConsumableFromCard({ key = "", name = "", targets = [] }, de
       // "If the damage is reduced to 0, then the effect is negated."
       const takesHold = !effect.damage || !effect.ifDamaged || result.dealt > 0;
       const notes = [];
-      if (effect.condition) {
-        await actor.toggleStatusEffect(effect.condition, { active: true });
-        const status = LYRIAN.statusEffects.find((entry) => entry.id === effect.condition);
-        notes.push(game.i18n.format("LYRIAN.Consumable.ConditionOn", { condition: game.i18n.localize(status?.name ?? effect.condition) }));
+      if (effect.condition && takesHold) {
+        const source = actorUuid ? await fromUuid(actorUuid) : null;
+        const until = effect.until ?? "manual";
+        const held = await actor.addCondition(effect.condition, { value: effect.value ?? 0, until, source, from: name });
+        if (held) {
+          notes.push(game.i18n.format("LYRIAN.Ability.EffectLine", {
+            effect: `${game.i18n.localize(conditionLabel(effect.condition))}${effect.value ? ` ${effect.value}` : ""}`,
+            when: untilText({ until: effect.condition === "dazed" ? "nextTurnEnd" : until, sourceName: source?.name })
+          }));
+        }
       }
       if (effect.lasting && takesHold) {
         await actor.addBoost(boostRecord({ key, name, lasting: effect.lasting }));
@@ -475,6 +542,7 @@ async function onChatAction(event, message) {
   if (action === "openShop") {
     return openShopWindow({ shop: await fromUuid(flags.shop ?? ""), actor: game.user.character });
   }
+  if (action === "applyAbility") return applyAbilityFromCard(flags.ability ?? {}, button.dataset.defence, message.id);
   if (action === "applyConsumable") return applyConsumableFromCard(flags.consumable ?? {}, button.dataset.defence, message.id);
   if (action !== "applyDamage") return;
 
@@ -606,7 +674,7 @@ async function onChatAction(event, message) {
 
         // Blocking prevents a critical hit. Re-roll only the verified source formula.
         if (defence === "block" && attack.damage?.maximised) {
-          blockRoll = await new Roll(verifiedAttack.formula, verifiedAttack.rollData).evaluate();
+          blockRoll = await new Roll(verifiedAttack.formula, verifiedAttack.rollData).evaluate({ maximize: verifiedAttack.maximize });
           damage = blockRoll.total;
         }
       } else if (defence === "block" && attack.damage?.maximised && attack.damage.formula) {
@@ -644,6 +712,8 @@ async function onChatAction(event, message) {
       });
       if (result.fallen) await postResultCard({ actor, ...result.fallen });
       if (result.dealt > 0) await usePoison(attack);
+      // Conditions and the rest an ability's attack brings.
+      if (attack.use) await applyHitTo(actor, attack, result.dealt);
       return { resolved: true };
     });
 
@@ -666,6 +736,10 @@ async function onChatAction(event, message) {
 
 Hooks.on("createCombatant", (combatant) => {
   if (game.users.activeGM?.id === game.user.id) return combatant.parent?.welcome?.(combatant);
+});
+
+Hooks.on("deleteCombatant", (combatant) => {
+  if (game.users.activeGM?.id === game.user.id) return combatant.parent?.farewell?.(combatant);
 });
 
 Hooks.on("hotbarDrop", (bar, data, slot) => {

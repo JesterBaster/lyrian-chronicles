@@ -15,7 +15,7 @@ const sheet = readFileSync("module/sheets/actor-sheet.mjs", "utf8");
 test("an ability's three costs are all charged, in one payment", () => {
   const body = itemDocument.slice(itemDocument.indexOf("async _rollAbility"));
   const payment = body.slice(body.indexOf("spendResources"), body.indexOf("spendResources") + 200);
-  for (const cost of ["ap: sys.apCost", "rp: sys.rpCost", "mana: sys.manaCost"]) {
+  for (const cost of ["ap: cost.ap", "rp: cost.rp", "mana: cost.mana"]) {
     assert.ok(payment.includes(cost), `${cost} is not charged`);
   }
 });

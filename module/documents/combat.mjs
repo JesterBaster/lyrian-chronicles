@@ -1,3 +1,5 @@
+import { advanceBoosts } from "../rules/consumable-effects.mjs";
+
 const SYSTEM_ID = "lyrian-chronicles";
 
 /**
@@ -40,7 +42,9 @@ export class LyrianCombat extends Combat {
   /** @override */
   async startCombat() {
     for (const combatant of this.combatants) {
-      if (combatant.getFlag?.(SYSTEM_ID, "refreshedRound")) await combatant.unsetFlag(SYSTEM_ID, "refreshedRound");
+      for (const flag of ["refreshedRound", "endedRound"]) {
+        if (combatant.getFlag?.(SYSTEM_ID, flag)) await combatant.unsetFlag(SYSTEM_ID, flag);
+      }
     }
     const result = await super.startCombat();
     await this.#noteJoined(Array.from(this.combatants, (combatant) => combatant.actor?.uuid));
@@ -67,17 +71,47 @@ export class LyrianCombat extends Combat {
     // Core announces a turn again when the GM steps back and forward, and
     // announces the ones it jumps over. Each combatant refreshes once a round;
     // the round is kept on the combatant so a reload doesn't forget it.
-    if (!combatant?.actor || context?.skipped) return;
-    const round = Number(context?.round ?? this.round) || 0;
-    if (round && round <= (Number(combatant.getFlag?.(SYSTEM_ID, "refreshedRound")) || 0)) return;
-    if (round) await combatant.setFlag?.(SYSTEM_ID, "refreshedRound", round);
-    await combatant.actor.refreshTurn?.();
+    if (!(await this.#firstTime(combatant, context, "refreshedRound"))) return;
+    if (!context?.skipped) await combatant.actor.refreshTurn?.();
+    await this.#sourceTurn(combatant.actor, "sourceTurnStart");
   }
 
   /** @override A Speed Potion lasts "until the end of your turn". Runs on one GM's client. */
   async _onEndTurn(combatant, context) {
     await super._onEndTurn?.(combatant, context);
-    if (!context?.skipped) await combatant?.actor?.endBoosts?.("turnEnd");
+    if (!(await this.#firstTime(combatant, context, "endedRound"))) return;
+    if (!context?.skipped) await combatant.actor.endTurn?.();
+    await this.#sourceTurn(combatant.actor, "sourceTurnEnd");
+  }
+
+  /**
+   * Whether this turn of a combatant is new this round, and count it. A turn
+   * that is skipped is none, except a defeated creature's: what it did to
+   * others "until your next turn" still runs out then.
+   */
+  async #firstTime(combatant, context, flag) {
+    if (!combatant?.actor || (context?.skipped && !(combatant.isDefeated ?? combatant.defeated))) return false;
+    const round = Number(context?.round ?? this.round) || 0;
+    if (round && round <= (Number(combatant.getFlag?.(SYSTEM_ID, flag)) || 0)) return false;
+    if (round) await combatant.setFlag?.(SYSTEM_ID, flag, round);
+    return true;
+  }
+
+  /** Somebody taken out of the fight has no next turn for their effects to end on. */
+  async farewell(combatant) {
+    const actor = combatant?.actor;
+    if (!this.round || !actor || Array.from(this.combatants ?? []).some((other) => other.actor?.uuid === actor.uuid)) return;
+    await this.#sourceTurn(actor, "sourceGone");
+  }
+
+  /** What this creature did to others "until the start (or end) of your next turn". */
+  async #sourceTurn(source, moment) {
+    const actors = new Set(Array.from(this.combatants ?? [], (combatant) => combatant.actor).filter(Boolean));
+    for (const actor of actors) {
+      if (!Array.from(actor.system?.boosts ?? []).some((boost) => boost.source === source.uuid)) continue;
+      await actor.endBoosts?.(moment, { source: source.uuid });
+      if (moment === "sourceTurnStart") await actor.update({ "system.boosts": advanceBoosts(actor.system.boosts, source.uuid) });
+    }
   }
 
   /**

@@ -26,7 +26,7 @@ export async function harness() {
   const ItemModels = await import("../../module/data/item.mjs");
   const MODELS = {
     class: ItemModels.LyrianClass, race: ItemModels.LyrianRace, breakthrough: ItemModels.LyrianBreakthrough,
-    ability: ItemModels.LyrianAbility, weapon: ItemModels.LyrianWeapon, armor: ItemModels.LyrianArmor,
+    ability: ItemModels.LyrianAbility, monsterAbility: ItemModels.LyrianMonsterAbility, weapon: ItemModels.LyrianWeapon, armor: ItemModels.LyrianArmor,
     gear: ItemModels.LyrianGear, equipment: ItemModels.LyrianEquipment
   };
 
