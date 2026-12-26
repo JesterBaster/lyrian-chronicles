@@ -1,3 +1,4 @@
+import { HeldRender } from "../rules/held-render.mjs";
 import { skillCapViolations } from "../rules/skill-caps.mjs";
 import { PASSIVE_LEVELS, classLevelText, classPassiveBonuses, classPassiveRows } from "../rules/class-passives.mjs";
 import { classWaiver, raceAbilityIds, racialTraits, startingClasses } from "../rules/race-traits.mjs";
@@ -412,11 +413,18 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     Object.assign(this.creationState, savedPicks(actor));
   }
 
+  #heldRender = new HeldRender(this, (options) => super.render(options));
+
+  /** @override Not while a list is open: see rules/held-render.mjs. */
+  render(options = {}, _options = {}) {
+    return this.#heldRender.render(typeof options === "boolean" ? { ..._options, force: options } : options);
+  }
+
   static DEFAULT_OPTIONS = {
     id: "lyrian-character-creation",
     tag: "form",
     classes: ["lyrian", "lyr-creation"],
-    position: { width: 640, height: 700 },
+    position: { width: 700, height: 700 },
     window: { title: "LYRIAN.Creation.Title", resizable: true },
     form: {
       closeOnSubmit: false,
@@ -2289,7 +2297,9 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     // Race bonuses may change HP and mana maxima; start the new character full.
     await actor.update({
       "system.hp.value": actor.system.hp.max,
-      "system.mana.value": actor.system.mana.max
+      "system.mana.value": actor.system.mana.max,
+      "system.ap.value": actor.system.ap.max,
+      "system.rp.value": actor.system.rp.max
     });
 
     ui.notifications.info(
@@ -2297,7 +2307,8 @@ export class LyrianCharacterCreation extends HandlebarsApplicationMixin(Applicat
     );
     this.#applied = true;
     this.close();
-    actor.sheet.render(true);
+    // First the sheet: it opened over the list of what is still to pick.
+    await actor.sheet.render(true);
     showOpenChoices(actor);
   }
 }

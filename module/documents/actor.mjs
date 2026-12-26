@@ -1,3 +1,6 @@
+import {
+  boostRecord, consumableEffect, consumableKey, endBoosts, withBoost
+} from "../rules/consumable-effects.mjs";
 import { isHeldWeapon } from "../rules/weapon-slots.mjs";
 import { postResultCard } from "../rules/result-card.mjs";
 import { houseAbilityIds, houseStartingClass, startingClasses } from "../rules/race-traits.mjs";
@@ -125,6 +128,11 @@ export class LyrianActor extends Actor {
         && (data?.prototypeToken?.actorLink === undefined || options?.fromCompendium)
         ? { "prototypeToken.actorLink": true } : {})
     });
+    // Healthy and rested, not at the fixed numbers an empty sheet starts from.
+    const full = Object.fromEntries(["hp", "mana", "ap", "rp"]
+      .filter((key) => data?.system?.[key]?.value === undefined && this.system?.[key]?.max > 0)
+      .map((key) => [`system.${key}.value`, this.system[key].max]));
+    if (Object.keys(full).length) this.updateSource(full);
     return allowed;
   }
 
@@ -1327,7 +1335,8 @@ export class LyrianActor extends Actor {
   /** What the Bonuses panel and injuries add to a printed attack's accuracy. */
   get statblockAccuracyShift() {
     return (Number(this.system.defences?.accuracyBonus) || 0)
-      + (Number(this.system.injuryPenalty?.accuracy) || 0);
+      + (Number(this.system.injuryPenalty?.accuracy) || 0)
+      + (Number(this.system.boost?.accuracy) || 0);
   }
 
   /** Roll a basic Light, Heavy, or Precise attack without an equipped weapon. */
@@ -1600,9 +1609,59 @@ export class LyrianActor extends Actor {
       "system.turn.dualWieldOpenerId": "",
       "system.turn.dualWieldUsed": false
     });
+    // "If they are still mortally wounded at the start of their turn, any
+    // effects they have active or applied automatically vanish."
+    await this.endBoosts(this.statuses?.has?.("mortalWound") ? "mortalWound" : "turnStart");
+    // Axolotl Elixir: "regain HP equal to your Toughness at the start of your turn".
+    if ((this.system.boosts ?? []).some((boost) => boost.regen)) await this.applyHealing(this.system.stats.toughness.total);
     Hooks.callAll("lyrianTurnStart", this);
     // Once-per-round ability locks reset when your turn comes round again.
     await this.clearRoundLocks();
+  }
+
+  /** Give a lasting effect; the same one again starts over. */
+  async addBoost(boost) {
+    return queueActorTransaction(this, () =>
+      this.update({ "system.boosts": withBoost(this.system.boosts, boost) }));
+  }
+
+  /**
+   * End the lasting effects a moment ends (see rules/consumable-effects.mjs),
+   * or one by its key.
+   */
+  async endBoosts(moment, { key = "" } = {}) {
+    return queueActorTransaction(this, async () => {
+      const boosts = Array.from(this.system.boosts ?? []);
+      const { kept, ended } = key
+        ? { kept: boosts.filter((boost) => boost.key !== key), ended: boosts.filter((boost) => boost.key === key) }
+        : endBoosts(boosts, moment);
+      if (!ended.length) return [];
+      const before = Object.fromEntries(["hp", "mana", "rp"].map((pool) => [pool, this.system[pool].max]));
+      const update = { "system.boosts": kept };
+      // The shield goes; temporary HP from elsewhere stays, and more than the
+      // shield gave can only be from elsewhere.
+      const shields = ended.filter((boost) => boost.tempHp);
+      const temp = Number(this.system.hp.temp) || 0;
+      if (shields.length && temp <= Math.max(...shields.map((boost) => boost.tempHp))) {
+        update["system.hp.temp"] = Math.min(temp, ...shields.map((boost) => boost.tempBefore ?? 0));
+      }
+      await this.update(update);
+      // Points a raised maximum made room for go with it.
+      const lower = Object.fromEntries(["hp", "mana", "rp"].filter((pool) =>
+        this.system[pool].max < before[pool] && this.system[pool].value > this.system[pool].max &&
+        this.system[pool].value <= before[pool]).map((pool) => [`system.${pool}.value`, this.system[pool].max]));
+      if (Object.keys(lower).length) await this.update(lower);
+      return ended;
+    });
+  }
+
+  /** Poison on the weapons wears off: its rounds are over with the fight. */
+  async clearPoisons() {
+    const poisoned = this.items.filter((item) => item.type === "weapon" && item.system.poison?.name);
+    if (!poisoned.length) return;
+    await this.updateEmbeddedDocuments("Item", poisoned.map((item) => ({
+      _id: item.id, "system.poison.name": "", "system.poison.hitsRemaining": 0
+    })));
   }
 
   /** Every ability may be used again: a new turn, a new fight, or none at all. */
@@ -1726,9 +1785,11 @@ export class LyrianActor extends Actor {
 
     const previousHp = s.hp.value;
     await this.update(update);
-    await this._checkDowned(newHp, previousHp);
+    const fallen = await this._checkDowned(newHp, previousHp);
+    // Whoever shows the hit shows this after it; otherwise it is said here.
+    if (fallen && !options.fallenLater) await postResultCard({ actor: this, ...fallen });
 
-    const result = { applied: final, dealt, absorbed, guardUsed, hp: newHp, wounded };
+    const result = { applied: final, dealt, absorbed, guardUsed, hp: newHp, wounded, fallen };
     Hooks.callAll("lyrianDamage", this, result, options);
     return result;
   }
@@ -1758,6 +1819,7 @@ export class LyrianActor extends Actor {
    * down neither downs them again nor adds to the injuries they will roll.
    * @param {number} hp        HP after the damage.
    * @param {number} [previous] HP before it. Omitted, any HP at or below 0 counts.
+   * @returns {Promise<object|null>} What the result card should say, if it changed anything.
    */
   async _checkDowned(hp, previous = Infinity) {
     const max = this.system.hp.max;
@@ -1766,13 +1828,13 @@ export class LyrianActor extends Actor {
     const { mortal, downed } = downedTransition({
       previous, hp, max, marked: has("downed") || has("dead"), markedMortal: has("mortalWound") || has("dead")
     });
-    if (!mortal && !downed) return;
+    if (!mortal && !downed) return null;
 
     // Grunts die outright; everyone else goes down.
     if ((this.type === "npc" || this.type === "monster") && this.system.diesWhenDropped) {
-      if (!downed) return;
+      if (!downed) return null;
       await this.toggleStatusEffect("dead", { active: true, overlay: true });
-      return;
+      return { outcome: "defeated" };
     }
 
     if (downed) {
@@ -1791,11 +1853,10 @@ export class LyrianActor extends Actor {
       await this.toggleStatusEffect("mortalWound", { active: true });
     }
 
-    await postResultCard({
-      actor: this,
+    return {
       outcome: mortal ? "mortal" : "downed",
       note: mortal ? game.i18n.localize("LYRIAN.Result.MortalNote") : ""
-    });
+    };
   }
 
   /* -------------------------------------------- */
@@ -1981,11 +2042,24 @@ export class LyrianActor extends Actor {
    */
   async useConsumable(itemId) {
     if (!requireActorActionPermission(this)) return null;
+    if (!(await this.#wantsConsumable(this.items.get(String(itemId ?? ""))))) return null;
     const action = await runExclusiveActorAction(this, () => this._useConsumable(itemId));
     if (!action.started) {
       ui.notifications.warn(game.i18n.localize(actionLockWarningKey(action.reason)));
     }
     return action.value;
+  }
+
+  /** Ask before a healing potion is drunk at full HP. */
+  async #wantsConsumable(item) {
+    const { DialogV2 } = foundry.applications.api;
+    if (!consumableEffect(item)?.heal || this.system.hp.value < this.system.hp.max
+      || typeof DialogV2?.confirm !== "function") return true;
+    return DialogV2.confirm({
+      window: { title: item.name },
+      content: `<p>${game.i18n.format("LYRIAN.Consumable.FullHp", { name: foundry.utils.escapeHTML(this.name) })}</p>`,
+      rejectClose: false
+    });
   }
 
   async _useConsumable(itemId) {
@@ -1994,6 +2068,20 @@ export class LyrianActor extends Actor {
     const quantity = Math.trunc(Number(item.system.quantity) || 0);
     if (quantity < 1) {
       ui.notifications.warn(game.i18n.format("LYRIAN.Warn.ConsumableEmpty", { name: item.name }));
+      return null;
+    }
+
+    // Anything that would make it a waste is said before it is paid for.
+    const effect = consumableEffect(item);
+    const key = consumableKey(item);
+    if (effect?.once && (this.system.boosts ?? []).some((boost) => boost.key === key)) {
+      ui.notifications.warn(game.i18n.format("LYRIAN.Consumable.AlreadyActive", { name: item.name }));
+      return null;
+    }
+    const weapon = effect?.poison
+      ? (this.system.equipment?.weapons ?? []).find((held) => held.system?.group !== "wand") ?? null : null;
+    if (effect?.poison && !weapon) {
+      ui.notifications.warn(game.i18n.format("LYRIAN.Consumable.NoWeapon", { name: item.name }));
       return null;
     }
 
@@ -2016,13 +2104,81 @@ export class LyrianActor extends Actor {
       if (!paid) return null;
     }
 
-    await item.postToChat({ used: true, spent: paid });
+    const { results, fallen } = effect ? await this.#applyConsumable(item, { effect, key, weapon }) : { results: [], fallen: null };
+    const targets = effect?.throw
+      ? Array.from(game.user.targets ?? []).map((token) => token.document?.uuid).filter(Boolean) : [];
+    await item.postToChat({
+      used: true, spent: paid, results,
+      consumable: effect?.throw ? { key, name: item.name, targets } : null
+    });
+    if (fallen) await postResultCard({ actor: this, ...fallen });
     // Counted again: posting the card took a moment, and the stack may have
     // been bought into or sold from meanwhile.
     const left = Math.max(0, Math.trunc(Number(item.system.quantity) || 0) - 1);
     if (left > 0) await item.update({ "system.quantity": left });
     else if (this.items.has(item.id)) await item.delete();
     return { item, cost, remaining: left };
+  }
+
+  /**
+   * What a consumable does to whoever uses it.
+   * @returns {Promise<{results: {label: string, value: string|number}[], fallen: object|null}>}
+   *   What happened, for the card, and the card for going down if it did that.
+   */
+  async #applyConsumable(item, { effect, key, weapon }) {
+    const results = [];
+    const tell = (label, value) => results.push({ label: game.i18n.localize(`LYRIAN.Consumable.${label}`), value });
+    const change = async (pool, value) => { await this.update({ [`system.${pool}.value`]: value }); };
+
+    const damage = effect.trueDamage ?? (effect.trueDamagePerToughness ?? 0) * this.system.stats.toughness.total;
+    // Going down from it is said after the card that shows why.
+    let fallen = null;
+    if (damage > 0) {
+      const hit = await this.applyDamage(damage, { trueDamage: true, fallenLater: true });
+      tell("TrueDamage", hit.dealt);
+      fallen = hit.fallen;
+    }
+
+    if (effect.lasting && !(effect.endsIfDowned && this.system.hp.value <= 0)) {
+      // Over another shield: what was there before that one.
+      const tempBefore = Math.min(Number(this.system.hp.temp) || 0, ...Array.from(this.system.boosts ?? [])
+        .filter((boost) => boost.tempHp).map((boost) => boost.tempBefore ?? 0));
+      await this.addBoost(boostRecord({
+        key, name: item.name, img: item.img ?? "", lasting: effect.lasting,
+        extra: effect.tempHp ? { tempHp: effect.tempHp, tempBefore } : {}
+      }));
+      tell("Lasts", game.i18n.localize(`LYRIAN.Consumable.Until.${effect.lasting.until}`));
+    }
+    // "Temporary HP does not stack": the higher of the two.
+    if (effect.tempHp) {
+      await this.update({ "system.hp.temp": Math.max(Number(this.system.hp.temp) || 0, effect.tempHp) });
+      tell("TempHp", effect.tempHp);
+    }
+    if (effect.loseHp) {
+      const before = this.system.hp.value;
+      await change("hp", before - effect.loseHp);
+      tell("LosesHp", effect.loseHp);
+      fallen = await this._checkDowned(before - effect.loseHp, before) ?? fallen;
+    }
+    if (effect.heal) {
+      const before = this.system.hp.value;
+      const after = await this.applyHealing(effect.heal);
+      tell("Heals", `${Math.max(0, after - before)} (${before} → ${after})`);
+    }
+    for (const pool of ["mana", "rp"]) {
+      if (!effect[pool]) continue;
+      const { value, max } = this.system[pool];
+      const after = Math.max(value, Math.min(max, value + effect[pool]));
+      await change(pool, after);
+      tell(pool === "mana" ? "Mana" : "Rp", `+${after - value}`);
+    }
+    if (weapon) {
+      await weapon.update({ "system.poison.name": item.name, "system.poison.hitsRemaining": effect.poison.hits });
+      tell("Poisoned", weapon.name);
+      tell("Rounds", effect.poison.rounds);
+    }
+    if (effect.note) tell("ByHand", game.i18n.localize("LYRIAN.Consumable.ReadText"));
+    return { results, fallen };
   }
 
   /** The Train interlude action: "You gain 25 exp." */
@@ -2061,6 +2217,9 @@ export class LyrianActor extends Actor {
    * The Rest interlude action: full HP and mana, plus 20% of each as temporary.
    */
   async takeRest() {
+    // First: Blood Elixir lowers the maximum "until the end of your next rest".
+    await this.endBoosts("rest");
+    await this.clearPoisons();
     const tempHp = Math.floor(this.system.hp.max * 0.2);
     const tempMana = Math.floor(this.system.mana.max * 0.2);
 
@@ -2075,6 +2234,7 @@ export class LyrianActor extends Actor {
 
     await this.toggleStatusEffect("downed", { active: false });
     await this.toggleStatusEffect("mortalWound", { active: false });
+    await this.toggleStatusEffect("prone", { active: false });
 
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }),

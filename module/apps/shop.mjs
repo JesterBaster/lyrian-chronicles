@@ -55,7 +55,9 @@ export class LyrianShop extends HandlebarsApplicationMixin(ApplicationV2) {
     // The one on screen stays in the list if it closes meanwhile.
     if (!shops.includes(this.shop)) shops.unshift(this.shop);
     const settings = this.shop.system.shop;
-    const selling = this.side === "sell" && settings.buys;
+    // One that doesn't buy only sells: the buttons have to know it too.
+    if (!settings.buys) this.side = "buy";
+    const selling = this.side === "sell";
     const purse = Number(this.actor?.system.clim) || 0;
     const rows = selling
       ? sellableItems(this.actor?.items ?? [], settings, this.shop.items)

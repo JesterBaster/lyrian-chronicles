@@ -43,6 +43,12 @@ export function normalizeRequirement(value = "") {
     .trim();
 }
 
+/** A requirement as plain words to show, or "" when it says there is none. */
+export function requirementText(value = "") {
+  const text = normalizeRequirement(value).replace(/^[.\s]+|[.\s]+$/g, "");
+  return EMPTY_REQUIREMENTS.has(text.toLowerCase()) ? "" : text;
+}
+
 function names(entries = []) {
   return entries.map((entry) => ({
     name: String(entry?.name ?? entry ?? "").trim(),

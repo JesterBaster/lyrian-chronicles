@@ -12,6 +12,7 @@
  * they extend classes that only exist once TAH Core has loaded. Nothing here
  * runs, or throws, when TAH Core is absent.
  */
+import { isConsumable } from "../rules/consumables.mjs";
 import { LYRIAN } from "../config.mjs";
 import { listedAbilities } from "../rules/ability-sections.mjs";
 import { isHeldWeapon } from "../rules/weapon-slots.mjs";
@@ -302,7 +303,7 @@ export function registerTokenActionHud() {
           case "ability":
             return actor.items.get(id)?.rollAbility();
           case "item":
-            return actor.items.get(id)?.postToChat();
+            return isConsumable(actor.items.get(id)) ? actor.useConsumable(id) : actor.items.get(id)?.postToChat();
           case "attack":
             return actor.type === "character" || actor.usesUniversalAttacks
               ? actor.rollUniversalAttack(id, { free: this.isShift })

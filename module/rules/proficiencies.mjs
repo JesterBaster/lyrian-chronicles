@@ -626,5 +626,13 @@ export function collectActorProficiencies(actor) {
     groups[kind] = rows;
   }
 
+  // Somebody who has it already can't pick it again, so the list says so.
+  for (const choice of sourceRows.flatMap((source) => source.choices)) {
+    const owned = new Set((groups[choice.kind] ?? []).map((entry) => entry.key));
+    for (const option of choice.slots.flatMap((slot) => slot.options)) {
+      option.taken = !option.selected && owned.has(proficiencyKey(option.value));
+    }
+  }
+
   return { groups, sources: sourceRows };
 }

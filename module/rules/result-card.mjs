@@ -12,6 +12,7 @@ const OUTCOMES = Object.freeze({
   missed: { tone: "is-missed", icon: "fa-solid fa-wind", label: "LYRIAN.Result.Missed" },
   healed: { tone: "is-safe", icon: "fa-solid fa-heart", label: "LYRIAN.Result.Healed" },
   downed: { tone: "is-hit", icon: "fa-solid fa-heart-crack", label: "LYRIAN.Result.Downed" },
+  defeated: { tone: "is-hit", icon: "fa-solid fa-skull", label: "LYRIAN.Result.Defeated" },
   mortal: { tone: "is-hit", icon: "fa-solid fa-skull", label: "LYRIAN.Result.Mortal" }
 });
 

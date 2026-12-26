@@ -74,6 +74,12 @@ export class LyrianCombat extends Combat {
     await combatant.actor.refreshTurn?.();
   }
 
+  /** @override A Speed Potion lasts "until the end of your turn". Runs on one GM's client. */
+  async _onEndTurn(combatant, context) {
+    await super._onEndTurn?.(combatant, context);
+    if (!context?.skipped) await combatant?.actor?.endBoosts?.("turnEnd");
+  }
+
   /**
    * @override
    * The conclusion is announced once the fight is really over. Core's "End
@@ -92,7 +98,12 @@ export class LyrianCombat extends Combat {
     });
     // "Once per round" lasts until your next turn, and there is none coming.
     const actors = new Set(Array.from(this.combatants, (combatant) => combatant.actor).filter(Boolean));
-    for (const actor of actors) if (actor.isOwner) await actor.clearRoundLocks?.();
+    for (const actor of actors) {
+      if (!actor.isOwner) continue;
+      await actor.clearRoundLocks?.();
+      await actor.endBoosts?.("encounter");
+      await actor.clearPoisons?.();
+    }
   }
 
   /** Somebody who joins a fight under way starts it like everyone else did. */

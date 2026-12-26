@@ -172,6 +172,19 @@
         {{/if}}
       </ul>
 
+      {{#if boosts.length}}
+        <h2 class="lyr-heading">{{localize "LYRIAN.Consumable.Active"}}</h2>
+        <ul class="lyr-list lyr-list--tight">
+          {{#each boosts as |boost|}}
+            <li class="lyr-row" data-boost-key="{{boost.key}}">
+              <img class="lyr-row__icon" src="{{boost.img}}" alt="" />
+              <div class="lyr-row__body"><span class="lyr-row__name">{{boost.name}}</span><span class="lyr-row__meta">{{boost.summary}}</span></div>
+              {{#if @root.editable}}<div class="lyr-row__actions"><button type="button" class="lyr-icon" data-action="endBoost" title="{{localize "LYRIAN.Consumable.Remove"}}"><i class="fa-solid fa-xmark"></i></button></div>{{/if}}
+            </li>
+          {{/each}}
+        </ul>
+      {{/if}}
+
       <h2 class="lyr-heading">{{localize "LYRIAN.UI.Injuries"}}</h2>
       <ul class="lyr-list lyr-list--tight">
         {{#each items.injuries as |injury|}}
