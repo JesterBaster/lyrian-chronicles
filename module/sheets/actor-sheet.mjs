@@ -1074,6 +1074,8 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const result = await super._onDropItem(event, item);
     const owned = Array.isArray(result) ? result[0] : result;
     if (!owned) return result;
+    // Used up by whoever it came from, not here.
+    if (owned.system?.usedThisRound) await owned.update({ "system.usedThisRound": false });
 
     // A character's gear is saved without a proficiency of its own. A monster
     // has no proficiency list to read, so it is taken to know its gear.

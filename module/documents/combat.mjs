@@ -72,8 +72,10 @@ export class LyrianCombat extends Combat {
     // announces the ones it jumps over. Each combatant refreshes once a round;
     // the round is kept on the combatant so a reload doesn't forget it.
     if (!(await this.#firstTime(combatant, context, "refreshedRound"))) return;
+    // "Any effects they have active or applied automatically vanish."
+    const mortal = Boolean(combatant.actor.statuses?.has?.("mortalWound"));
     if (!context?.skipped) await combatant.actor.refreshTurn?.();
-    await this.#sourceTurn(combatant.actor, "sourceTurnStart");
+    await this.#sourceTurn(combatant.actor, mortal ? "sourceMortal" : "sourceTurnStart");
   }
 
   /** @override A Speed Potion lasts "until the end of your turn". Runs on one GM's client. */
@@ -104,10 +106,24 @@ export class LyrianCombat extends Combat {
     await this.#sourceTurn(actor, "sourceGone");
   }
 
+  /**
+   * Everybody an effect of this fight can be on: also a bystander, and whoever
+   * was taken out of it.
+   */
+  #everyone() {
+    const joined = (this.getFlag?.(SYSTEM_ID, "joined") ?? []).map((uuid) => {
+      try { return globalThis.fromUuidSync?.(uuid); } catch { return null; }
+    });
+    // The scene the fight is on, and the one this GM is looking at.
+    const tokens = [this.scene, globalThis.canvas?.scene].flatMap((scene) => Array.from(scene?.tokens ?? [], (token) => token.actor));
+    const all = [...Array.from(this.combatants ?? [], (combatant) => combatant.actor), ...joined, ...tokens,
+      ...Array.from(game.actors ?? [])];
+    return [...new Map(all.filter(Boolean).map((actor) => [actor.uuid ?? actor, actor])).values()];
+  }
+
   /** What this creature did to others "until the start (or end) of your next turn". */
   async #sourceTurn(source, moment) {
-    const actors = new Set(Array.from(this.combatants ?? [], (combatant) => combatant.actor).filter(Boolean));
-    for (const actor of actors) {
+    for (const actor of this.#everyone()) {
       if (!Array.from(actor.system?.boosts ?? []).some((boost) => boost.source === source.uuid)) continue;
       await actor.endBoosts?.(moment, { source: source.uuid });
       if (moment === "sourceTurnStart") await actor.update({ "system.boosts": advanceBoosts(actor.system.boosts, source.uuid) });
@@ -131,9 +147,21 @@ export class LyrianCombat extends Combat {
       content: `<p class="lyrian-banner">${game.i18n.localize("LYRIAN.Msg.EncounterConclusion")}</p>`
     });
     // "Once per round" lasts until your next turn, and there is none coming.
-    const actors = new Set(Array.from(this.combatants, (combatant) => combatant.actor).filter(Boolean));
-    for (const actor of actors) {
+    const fought = new Set([...this.getFlag?.(SYSTEM_ID, "joined") ?? [],
+      ...Array.from(this.combatants ?? [], (combatant) => combatant.actor?.uuid)].filter(Boolean));
+    const fighters = new Set(Array.from(this.combatants ?? [], (combatant) => combatant.actor));
+    for (const actor of this.#everyone()) {
       if (!actor.isOwner) continue;
+      // Left this fight and is in another one now: that is still going on.
+      if (!fighters.has(actor) && Array.from(game.combats ?? []).some((combat) => combat !== this && combat.round
+        && Array.from(combat.combatants ?? []).some((combatant) => combatant.actor?.uuid === actor.uuid))) continue;
+      // A bystander keeps what has nothing to do with this fight.
+      if (!fighters.has(actor) && !fought.has(actor.uuid)) {
+        for (const uuid of new Set(Array.from(actor.system?.boosts ?? [], (boost) => boost.source).filter((uuid) => fought.has(uuid)))) {
+          await actor.endBoosts?.("sourceEncounter", { source: uuid });
+        }
+        continue;
+      }
       await actor.clearRoundLocks?.();
       await actor.endBoosts?.("encounter");
       await actor.clearPoisons?.();

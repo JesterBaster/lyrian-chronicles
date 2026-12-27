@@ -13,14 +13,16 @@
  * allowance by then may belong to a newer use, and clearing it would hand the
  * character a second Secret Art or a repeat of a once-per-round ability.
  *
- * Damage or healing already applied is not undone: that went through its own
- * buttons, and reversing it is a GM's call rather than a resource refund.
+ * What the use gave its own user (healing, points, effects) is taken back with
+ * it. Damage or healing applied to others through a card's button is not: that
+ * is a GM's call. A refunded card's own button no longer works.
  *
  * Built against Foundry v14's context menu entry: `label`, `visible(target)`
  * and `onClick(event, target)`. The v13 names `name`, `condition` and
  * `callback` still work in v14 but are deprecated until v16.
  */
-import { queueActorTransaction } from "./rules/action-transactions.mjs";
+import { actionLockWarningKey, queueActorTransaction, runExclusiveActorAction } from "./rules/action-transactions.mjs";
+import { postResultCard } from "./rules/result-card.mjs";
 import {
   isRefundable,
   REFUND_FLAG,
@@ -42,6 +44,14 @@ function messageFor(target) {
 
 function recordOf(message) {
   return message?.getFlag?.(SCOPE, REFUND_FLAG) ?? null;
+}
+
+/** The pools of an actor, copied. */
+function snapshot(actor) {
+  return Object.fromEntries(["hp", "ap", "rp", "mana"].map((pool) => {
+    const { value = 0, temp = 0, max } = actor.system?.[pool] ?? {};
+    return [pool, { value: Number(value) || 0, temp: Number(temp) || 0, max }];
+  }));
 }
 
 /** Who may refund this card, now, and whether doing so resets the allowances. */
@@ -85,26 +95,60 @@ export async function refundAbilityUse(message) {
     return null;
   }
 
-  // The card is marked first. If two people refund at once, or this user may
-  // not edit the card, the second attempt stops here rather than paying twice.
-  try {
-    await message.setFlag(SCOPE, REFUND_FLAG, { ...record, refunded: true });
-  } catch (error) {
-    ui.notifications.warn(game.i18n.localize("LYRIAN.Refund.CannotMark"));
-    console.warn("Lyrian Chronicles | could not mark the card refunded", error);
-    return null;
-  }
-
-  // In the same queue as spending, so a refund and a use cannot interleave.
-  const { restored, resetAllowances } = await queueActorTransaction(actor, async () => {
-    const updates = refundUpdates(record, actor.system, {
-      resetsAllowances: permission.resetsAllowances
+  // Under the lock every action takes, and read again inside it: two people
+  // pressing at once, or a use still under way, must not both be paid.
+  const action = await runExclusiveActorAction(actor, async () => {
+    const fresh = recordOf(message);
+    if (!isRefundable(fresh)) return { taken: true };
+    // The card is marked first: if this user may not edit it, nothing is paid.
+    try {
+      await message.setFlag(SCOPE, REFUND_FLAG, { ...fresh, refunded: true });
+    } catch (error) {
+      console.warn("Lyrian Chronicles | could not mark the card refunded", error);
+      return { unmarked: true };
+    }
+    // The points as they are now, but the maxima without what the use added:
+    // a lasting "-1 AP" of its own must not hold back the AP it cost.
+    const system = snapshot(actor);
+    const undo = permission.resetsAllowances ? fresh.undo ?? {} : {};
+    for (const key of undo.boosts ?? []) await actor.endBoosts?.("", { key });
+    const updates = await queueActorTransaction(actor, async () => {
+      for (const pool of Object.keys(system)) system[pool].max = actor.system[pool]?.max;
+      const changes = refundUpdates(fresh, system, { resetsAllowances: permission.resetsAllowances });
+      // Ending an effect can have moved these already.
+      for (const pool of undo.boosts?.length ? Object.keys(system) : []) {
+        if (actor.system[pool].value !== system[pool].value) changes.actor[`system.${pool}.value`] ??= Math.min(system[pool].value, Math.max(actor.system[pool].value, system[pool].max));
+        if (actor.system[pool].temp !== system[pool].temp) changes.actor[`system.${pool}.temp`] ??= system[pool].temp;
+      }
+      // An older shield or effect this one took the place of.
+      if (undo.replaced?.length) {
+        const kept = Array.from(actor.system.boosts ?? []);
+        changes.actor["system.boosts"] = [...kept, ...undo.replaced.filter((boost) => !kept.some((entry) => entry.key === boost.key))];
+      }
+      if (undo.downed && actor.system.encounter?.downedThisEncounter) {
+        changes.actor["system.encounter.downedThisEncounter"] = actor.system.encounter.downedThisEncounter - 1;
+      }
+      if (Object.keys(changes.actor).length) await actor.update(changes.actor);
+      const item = fresh.itemUuid ? await fromUuid(fresh.itemUuid) : null;
+      if (item && Object.keys(changes.item).length) await item.update(changes.item);
+      return changes;
     });
-    if (Object.keys(updates.actor).length) await actor.update(updates.actor);
-    const item = record.itemUuid ? await fromUuid(record.itemUuid) : null;
-    if (item && Object.keys(updates.item).length) await item.update(updates.item);
+    // Up again, or down after all.
+    const [before, after] = [system.hp.value, Number(actor.system.hp?.value) || 0];
+    if (before <= 0 && after > 0) {
+      for (const status of ["downed", "prone", "mortalWound"]) await actor.toggleStatusEffect?.(status, { active: false });
+    } else if (before > 0 && after <= 0) {
+      const fallen = await actor._checkDowned?.(after, before);
+      if (fallen) await postResultCard({ actor, ...fallen });
+    }
     return updates;
   });
+  if (!action.started || action.value?.taken || action.value?.unmarked) {
+    ui.notifications.warn(game.i18n.localize(!action.started ? actionLockWarningKey(action.reason)
+      : action.value.taken ? "LYRIAN.Refund.AlreadyRefunded" : "LYRIAN.Refund.CannotMark"));
+    return null;
+  }
+  const { restored, resetAllowances } = action.value;
 
   const summary = refundSummary(restored, {
     ap: game.i18n.localize("LYRIAN.Resource.AP"),

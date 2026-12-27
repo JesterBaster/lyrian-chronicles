@@ -60,18 +60,18 @@ test("an ability and the free off-hand swing share one allowance", () => {
   // "You cannot use this ability if you have already made a dual wield attack
   // this turn. After using it, you cannot make another dual wield attack this
   // turn." Both halves, or a player takes the ability and the swing.
-  const start = ITEM_DOC.indexOf("async _rollAbility(options)");
+  const start = ITEM_DOC.indexOf("  _refusal(effect) {");
   const body = ITEM_DOC.slice(start, ITEM_DOC.indexOf("\n    const healingRoll", start));
   assert.ok(start >= 0, "the ability path moved");
 
   assert.match(body, /sys\.isDualWield && actor\.system\.turn\?\.dualWieldUsed/);
-  assert.match(body, /abilityRefused\("dual-wield-spent"\)/);
+  assert.match(body, /return "dual-wield-spent"/);
   assert.match(body, /"system\.turn\.dualWieldUsed": true/);
   assert.ok(LANG["LYRIAN.Warn.DualWieldSpent"], "the refusal needs a message");
 
   // The refusal comes before payment and the consumption after it, so a
   // refused ability neither charges the player nor burns the allowance.
-  const refusal = body.indexOf('abilityRefused("dual-wield-spent")');
+  const refusal = body.indexOf('return "dual-wield-spent"');
   const payment = body.indexOf("actor.spendResources");
   const consume = body.indexOf('"system.turn.dualWieldUsed": true');
   assert.ok(refusal < payment, "refuse before charging");

@@ -82,6 +82,8 @@ export function refundRecord({
   markedUsedThisRound = false,
   markedSecretArt = false,
   markedDualWield = false,
+  markedCircuit = false,
+  undo = null,
   window = null
 } = {}) {
   const pools = {};
@@ -94,16 +96,18 @@ export function refundRecord({
   const marks = {
     usedThisRound: Boolean(markedUsedThisRound),
     secretArt: Boolean(markedSecretArt),
-    dualWield: Boolean(markedDualWield)
+    dualWield: Boolean(markedDualWield),
+    ...(markedCircuit ? { circuit: true } : {})
   };
-  if (!Object.keys(pools).length && !Object.values(marks).some(Boolean)) return null;
-  return { actorUuid, itemUuid, itemName, pools, marks, window, refunded: false };
+  const gained = undo && (Object.keys(undo.changes ?? {}).length || undo.boosts?.length) ? { undo } : {};
+  if (!Object.keys(pools).length && !Object.values(marks).some(Boolean) && !gained.undo) return null;
+  return { actorUuid, itemUuid, itemName, pools, marks, ...gained, window, refunded: false };
 }
 
 /** True when a card's record still has something to give back. */
 export function isRefundable(record) {
   return Boolean(record && !record.refunded
-    && (Object.keys(record.pools ?? {}).length || Object.values(record.marks ?? {}).some(Boolean)));
+    && (Object.keys(record.pools ?? {}).length || Object.values(record.marks ?? {}).some(Boolean) || record.undo));
 }
 
 /**
@@ -123,24 +127,40 @@ export function refundUpdates(record, actorSystem = {}, { resetsAllowances = tru
   const item = {};
   const restored = {};
 
-  for (const [key, back] of Object.entries(record?.pools ?? {})) {
+  // What the use gave its own user goes back with the price of it. Only while
+  // it is still that turn: later the points may have been spent for good.
+  const gained = resetsAllowances ? record?.undo?.changes ?? {} : {};
+  const none = { value: 0, temp: 0 };
+  for (const key of POOLS) {
+    const back = record?.pools?.[key] ?? none;
+    const gain = Number(gained[`${key}.value`]) || 0;
+    if (!back.value && !back.temp && !gain) continue;
     const pool = actorSystem?.[key] ?? {};
-    const value = Number(pool.value) || 0;
+    const value = Math.max(0, (Number(pool.value) || 0) - gain);
     const max = Number.isFinite(Number(pool.max)) ? Number(pool.max) : Infinity;
     // Someone already above their maximum keeps what they have.
     const nextValue = Math.max(value, Math.min(max + (resetsAllowances ? Number(back.over) || 0 : 0), value + back.value));
     const nextTemp = (Number(pool.temp) || 0) + back.temp;
-    if (back.value) actor[`system.${key}.value`] = nextValue;
+    if (back.value || gain) actor[`system.${key}.value`] = nextValue;
     if (back.temp) actor[`system.${key}.temp`] = nextTemp;
     const given = (nextValue - value) + back.temp;
     if (given) restored[key] = given;
   }
+  const hp = actorSystem?.hp ?? {};
+  const healed = Number(gained["hp.value"]) || 0;
+  const now = Number(hp.value) || 0;
+  // HP it gave goes, down to below 0; HP it took comes back, up to the maximum.
+  if (healed > 0) actor["system.hp.value"] = now - healed;
+  else if (healed < 0) actor["system.hp.value"] = Math.max(now, Math.min(Number(hp.max) || Infinity, now - healed));
+  const shield = Number(gained["hp.temp"]) || 0;
+  if (shield) actor["system.hp.temp"] = Math.max(0, (Number(hp.temp) || 0) - shield);
 
   // Outside the use's own turn an allowance may belong to a newer use, so it
   // is left as it is; only within that turn is it certainly this use's.
   const marks = resetsAllowances ? (record?.marks ?? {}) : {};
   if (marks.secretArt) actor["system.encounter.secretArtUsed"] = false;
   if (marks.dualWield) actor["system.turn.dualWieldUsed"] = false;
+  if (marks.circuit) actor["system.encounter.circuitUsed"] = false;
   if (marks.usedThisRound) item["system.usedThisRound"] = false;
 
   return { actor, item, restored, resetAllowances: Boolean(resetsAllowances) };

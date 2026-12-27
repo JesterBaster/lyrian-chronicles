@@ -31,7 +31,7 @@
         {{#if abilityPart.tempHp}}<li><span>{{localize "LYRIAN.Consumable.TempHp"}}</span> <strong>{{abilityPart.tempHp}}</strong></li>{{/if}}
       </ul>
       {{/if}}
-      <p class="lyrian-card__hint">{{#if abilityPart.save}}{{localize "LYRIAN.Ability.SaveHint"}}{{else}}{{localize "LYRIAN.Ability.ApplyHint"}}{{/if}}</p>
+      <p class="lyrian-card__hint">{{#if abilityPart.save}}{{localize "LYRIAN.Ability.SaveHint"}}{{else}}{{localize "LYRIAN.Ability.ApplyHint"}}{{/if}}{{#if abilityPart.names}} <strong>{{abilityPart.names}}</strong>{{/if}}</p>
       <div class="lyrian-card__actions">
         <button type="button" data-lyrian-action="applyAbility" data-defence="none">{{#if abilityPart.save}}{{localize "LYRIAN.Ability.SaveApply"}}{{else}}{{localize "LYRIAN.Consumable.Apply"}}{{/if}}</button>
         {{#if abilityPart.canBlock}}<button type="button" data-lyrian-action="applyAbility" data-defence="block">{{localize "LYRIAN.Consumable.Block"}}</button>{{/if}}

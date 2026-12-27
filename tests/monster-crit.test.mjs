@@ -20,7 +20,7 @@ const statblockAttack = source.slice(
 );
 
 test("a statblock attack checks its natural roll for a crit", () => {
-  assert.match(statblockAttack, /isCriticalHit\(natural\)/);
+  assert.match(statblockAttack, /isCriticalHit\(natural, naturalCrit\(this\)\)/);
   assert.match(statblockAttack, /evaluate\(\{ maximize: isCrit \}\)/,
     "a crit deals maximum damage instead of rolling");
   // The card is what the defence buttons read: without these it could not

@@ -57,10 +57,18 @@ export function resultCardContext({
   };
 }
 
-/** Post one, spoken by the creature it happened to. */
-export async function postResultCard({ actor, rolls = [], ...data }) {
+/**
+ * Post one, spoken by the creature it happened to.
+ * @param {ChatMessage} [data.from]  The card it answers. One that only some
+ *   people can see gets an answer only they can see.
+ */
+export async function postResultCard({ actor, rolls = [], from = null, ...data }) {
   const content = await foundry.applications.handlebars.renderTemplate(
     "systems/lyrian-chronicles/templates/chat/result-card.hbs", resultCardContext({ actor, ...data })
   );
-  return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content, rolls });
+  const whisper = Array.from(from?.whisper ?? [], (user) => user?.id ?? user);
+  return ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }), content, rolls,
+    ...(whisper.length ? { whisper, blind: Boolean(from.blind) } : {})
+  });
 }

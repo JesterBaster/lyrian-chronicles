@@ -114,7 +114,7 @@ test("the card is marked before anything is given back", () => {
 });
 
 test("one use writes one record, on its first card", () => {
-  assert.match(item, /const \[first\] = attacks;\s*\n\s*await this\._attachRefund\(first\?\.message, refund\);/);
+  assert.match(item, /const \[first\] = attacks;\s*\n\s*await this\._attachRefund\(first\?\.message, record\(\)\);/);
   const strike = item.slice(item.indexOf("async _rollAbilityStrike("));
   assert.doesNotMatch(strike.slice(0, strike.indexOf("\n  }\n")), /_attachRefund/,
     "a strike that also recorded one would let a three-hit ability be refunded three times");

@@ -22,6 +22,9 @@ import {
   selectedRaceSkillBonuses
 } from "../rules/progression.mjs";
 
+/** Whether one of these items is the rulebook ability with this ID. */
+const ownsAbility = (items, id) => Array.from(items ?? []).some((item) => item.system?.stableId === id);
+
 const fields = foundry.data.fields;
 
 /**
@@ -259,7 +262,9 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     this.dodgeEvasion = this.evasion + LYRIAN.dodgeBonus + gear.dodge;
     this.dodgeEvasion += boost.dodge;
     this.potency = 11 + focus + this.defences.potencyBonus + boost.potency;
-    this.save = toughness + this.defences.saveBonus + boost.save;
+    this.save = toughness + this.defences.saveBonus + boost.save
+      // "You gain a +1 bonus to saves."
+      + (ownsAbility(this.parent?.items, "monster-ability--elite-solo-aura") ? 1 : 0);
 
     this.initiative.value = Math.max(
       0,
@@ -337,6 +342,16 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
       .filter((item) => item.type === "gear" && item.system.isKit && (item.system.totalBurden ?? 0) > 0)
       .map((item) => item.system.burden));
     out.burden -= Math.min(heaviestKit, this.breakthroughBonuses?.kitBurden ?? 0);
+    // Field Medic: "Medical and Surgery kits ... have their burden reduced by
+    // 1, down to a minimum of 0."
+    if (ownsAbility(items, "ability--field-medic")) {
+      const kits = Array.from(items).filter((item) => item.type === "gear" && /\b(medical|surgery) kit\b/i.test(item.name));
+      const weight = kits.reduce((sum, item) => sum + (item.system.totalBurden ?? 0), 0);
+      // Kit Expert may have taken all of the only one's weight already.
+      const left = kits.some((item) => item.system.burden === heaviestKit)
+        ? weight - Math.min(heaviestKit, this.breakthroughBonuses?.kitBurden ?? 0) : weight;
+      out.burden -= Math.max(0, Math.min(left, kits.filter((item) => (item.system.totalBurden ?? 0) > 0).length));
+    }
     // What sits in an alchemy rig or a fuel cartridge pack weighs nothing.
     out.carried = carrierLoad(items);
     out.burden -= out.carried.saved;
@@ -389,6 +404,10 @@ export class LyrianActorBase extends foundry.abstract.TypeDataModel {
     out.dualWielding = weaponSlots.dualWielding;
     out.twinStrike = weaponSlots.twinStrike;
     out.weapons = weaponSlots.held;
+    // "While you have at least 1 hand empty and aren't wielding a shield, you
+    // gain a +4 Shield bonus to your block."
+    const bothHands = out.weapons.length > 1 || out.weapons.some((weapon) => weapon.system?.hands === "two");
+    if (!armorSlots.shield && !bothHands && ownsAbility(items, "key-ability--shielding-fist")) out.blockValue += 4;
 
     // Always-on Mods: only while their armour is worn or their weapon held,
     // except a burden change, which follows the item wherever it is carried.
@@ -580,6 +599,8 @@ export class LyrianCharacter extends LyrianActorBase {
 
     schema.encounter = new fields.SchemaField({
       secretArtUsed: new fields.BooleanField({ initial: false }),
+      // The first Circuit ability of a fight costs 1 Mana less.
+      circuitUsed: new fields.BooleanField({ initial: false }),
       encounterStartUsed: new fields.BooleanField({ initial: false }),
       conclusionUsed: new fields.BooleanField({ initial: false }),
       downedThisEncounter: int(0)
@@ -742,7 +763,9 @@ export class LyrianNPC extends LyrianActorBase {
     });
 
     schema.encounter = new fields.SchemaField({
-      secretArtUsed: new fields.BooleanField({ initial: false })
+      secretArtUsed: new fields.BooleanField({ initial: false }),
+      // The first Circuit ability of a fight costs 1 Mana less.
+      circuitUsed: new fields.BooleanField({ initial: false })
     });
 
     // An NPC the GM has opened as a shop: its inventory is the shelf.
@@ -790,8 +813,8 @@ export class LyrianNPC extends LyrianActorBase {
       // and injuries still apply on top, as they do for any other creature.
       const injury = this.injuryPenalty ?? {};
       const defences = this.defences;
-      this.hp.max = this.official.hp + (this.hp.maxBonus ?? 0) + this.boost.hp;
-      this.mana.max = Math.max(0, this.official.mana + (this.mana.maxBonus ?? 0));
+      this.hp.max = this.official.hp + (this.hp.maxBonus ?? 0) + this.boost.hp + 10 * this.boost.toughness;
+      this.mana.max = Math.max(0, this.official.mana + (this.mana.maxBonus ?? 0) + this.boost.power);
       this.hp.over = this.hp.value > this.hp.max;
       this.mana.over = this.mana.value > this.mana.max;
       this.ap.max = Math.max(0, this.official.ap + this.ap.bonus + (injury.ap ?? 0) + this.boost.ap);

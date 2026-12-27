@@ -58,7 +58,7 @@ function give(actor, items) {
   const made = actor.add(items.map(({ _id, ...data }) => structuredClone(data)));
   for (const item of made) {
     item.uuid = `${actor.uuid}.Item.${item.id}`;
-    for (const method of ["getRollData", "postToChat", "chatText", "_rollAbility", "_attachRefund"]) {
+    for (const method of ["getRollData", "postToChat", "chatText", "_rollAbility", "_prepareUse", "_refusal", "_attachRefund"]) {
       item[method] = LyrianItem.prototype[method].bind(item);
     }
   }
@@ -229,7 +229,7 @@ test("conditions move the numbers they say, and stop when they end", async () =>
   assert.equal(actor.system.evasion, before.evasion - 2, "the longer one is still there");
   await actor.endBoosts("rest");
   assert.equal(actor.system.evasion, before.evasion - 2, "removed by hand means by hand");
-  await actor.endBoosts("", { key: "condition--slowed" });
+  await actor.endBoosts("", { key: "condition--slowed--0--manual--" });
   assert.equal(actor.system.movement.total, before.move);
   assert.equal(actor.statuses.has("slowed"), false);
 });
@@ -471,4 +471,294 @@ test("a refund gives back AP over the maximum when the use took it there", async
   const spent = await actor.spendResources({ ap: 2 });
   const record = refundRecord({ actorUuid: "a", itemUuid: "i", itemName: "n", spent, window: {} });
   assert.equal(refundUpdates(record, actor.system).actor["system.ap.value"], actor.system.ap.max + 2);
+});
+
+/* ---- The 0.6.71 audit ------------------------------------------------------ */
+
+const { isHelpful, circuitReady, abilityCost } = await import("../module/rules/ability-effects.mjs");
+const { carryOutHelp } = await import("../module/documents/ability-cards.mjs");
+const choose = (answer) => { globalThis.foundry.applications.api.DialogV2 = { prompt: async () => ({ variable: {}, options: [], ...answer }) }; };
+const noWindow = () => { delete globalThis.foundry.applications.api.DialogV2; };
+
+test("Circuit takes 1 Mana off the first such ability of a fight", async () => {
+  setting();
+  const actor = creature({ system: HERO });
+  const [aura] = give(actor, [ALL.get("ability--steel-aura")]);
+  const { manaCost } = aura.system;
+  await use(aura);
+  assert.equal(actor.system.mana.value, 12 - manaCost, "not outside a fight");
+  globalThis.game.combat = { id: "c", started: true, round: 1, turn: 0 };
+  await use(aura);
+  assert.equal(actor.system.mana.value, 12 - manaCost - (manaCost - 1));
+  await use(aura);
+  assert.equal(actor.system.mana.value, 12 - manaCost - (manaCost - 1) - manaCost, "once");
+  await actor.startEncounter();
+  assert.equal(circuitReady(aura, actor, true), true);
+});
+
+test("a discount is an extra with a price below nothing", () => {
+  const actor = creature({ system: HERO });
+  const [cut] = give(actor, [ALL.get("ability--strata-cut")]);
+  const effect = abilityEffect(cut);
+  const chosen = normalizeUse(effect, { options: [0] }, actor, cut);
+  assert.deepEqual(chosen.options, [0]);
+  assert.equal(abilityCost(cut, effect, chosen).mana, Math.max(0, cut.system.manaCost - 1));
+});
+
+test("what an ability gave its own user goes back with a refund", async () => {
+  setting();
+  const { refundAbilityUse } = await import("../module/chat-refund.mjs");
+  const actor = creature({ system: HERO });
+  await actor.update({ "system.ap.value": 4, "system.hp.value": 20 });
+  const [accel] = give(actor, [ALL.get("ability--secret-art-double-accel")]);
+  let record = null;
+  accel._attachRefund = async (_message, value) => { record = value; };
+  await use(accel);
+  assert.equal(actor.system.ap.value, 8);
+  assert.equal(record.undo.changes["ap.value"], 4);
+  known.set(actor.uuid, actor); known.set(accel.uuid, accel);
+  const message = { getFlag: () => record, setFlag: async (_scope, _flag, value) => { record = value; } };
+  await refundAbilityUse(message);
+  assert.equal(actor.system.ap.value, 4);
+  assert.equal(actor.system.encounter.secretArtUsed, false);
+  assert.equal(actor.system.boosts.length, 0);
+});
+
+test("a window is only opened when the ability can be paid and is not used up", async () => {
+  setting();
+  const actor = creature({ system: HERO });
+  const [drill] = give(actor, [ALL.get("ability--aqua-drill")]);
+  await actor.update({ "system.ap.value": 0, "system.rp.value": 0 });
+  let asked = 0;
+  globalThis.foundry.applications.api.DialogV2 = { prompt: async () => { asked += 1; return null; } };
+  globalThis.ui.notifications.warn = () => {};
+  assert.equal((await use(drill)).reason, "payment");
+  assert.equal(asked, 0);
+  await actor.update({ "system.rp.value": 1 });
+  assert.equal((await use(drill)).reason, "cancelled", "the RP way can be paid");
+  assert.equal(asked, 1);
+  noWindow();
+});
+
+test("a healer's player may help a friend through the GM, and only help", async () => {
+  setting();
+  const [healer, friend] = [creature({ system: HERO, name: "Healer" }), creature({ system: HERO, name: "Friend" })];
+  const [cure, bolt] = give(healer, [ALL.get("ability--cure-touch"), ALL.get("ability--shatter") ?? ALL.get("ability--magic-missile")]);
+  know(healer, friend, cure, bolt);
+  assert.equal(isHelpful(abilityEffect(cure)), true);
+  assert.equal(isHelpful(abilityEffect(bolt)), false);
+  assert.equal(isHelpful(ABILITY_EFFECTS["monster-action--full-petrify"]), false);
+  const player = { id: "p1" };
+  healer.testUserPermission = (user) => user === player;
+  friend.getFlag = () => ({});
+  known.set("Token.f", { actor: friend, uuid: "Token.f" });
+  await friend.update({ "system.hp.value": 10 });
+  const card = (author, extra = {}) => ({ author: { id: author }, flags: { "lyrian-chronicles": {
+    ability: { itemUuid: cure.uuid, use: {}, rolled: { heal: 999 }, targets: ["Token.f"] }, ...extra } } });
+  globalThis.game.messages = new Map([["m", card("p1")], ["other", card("p2")], ["refunded", card("p1", { refund: { refunded: true } })]]);
+  assert.equal((await carryOutHelp({ messageId: "other", actorUuid: friend.uuid }, player)).ok, undefined);
+  assert.equal((await carryOutHelp({ messageId: "refunded", actorUuid: friend.uuid }, player)).ok, undefined);
+  assert.equal((await carryOutHelp({ messageId: "m", actorUuid: healer.uuid }, player)).ok, undefined, "not a target of the card");
+  assert.equal(friend.system.hp.value, 10);
+  assert.equal((await carryOutHelp({ messageId: "m", actorUuid: friend.uuid }, player)).ok, true);
+  assert.equal(friend.system.hp.value, 10 + 11 + 2 * 4, "never more than it can heal");
+});
+
+test("a monster's trait keeps a condition away, and sets what its attacks do", async () => {
+  setting();
+  const { immunity, naturalCrit, naturalDamageType } = await import("../module/rules/monster-traits.mjs");
+  const trait = (id) => ALL.get(`monster-ability--${id}`);
+  const slime = creature({ type: "npc", name: "Slime", system: MONSTERS[0].system, items: [trait("fire-type-ii"), trait("superboss-resistance"), trait("mindless")] });
+  assert.equal(await slime.addCondition("burning", { value: 9 }), false);
+  assert.equal(await slime.addCondition("stunned"), false);
+  assert.equal(await slime.addCondition("slowed"), true);
+  assert.ok(immunity(slime, "charmed", { system: { rawKeywords: "Mind Affecting" } }));
+  const efreet = creature({ type: "npc", name: "Efreet", system: MONSTERS[0].system, items: [trait("creature-of-fire"), trait("keen-ii")] });
+  assert.equal(naturalDamageType(efreet), "fire");
+  assert.equal(naturalCrit(efreet), 18);
+});
+
+test("the stunned do nothing, and the dead don't heal", async () => {
+  setting();
+  const actor = creature({ system: HERO });
+  await actor.update({ "system.ap.temp": 2 });
+  await actor.addCondition("stunned");
+  globalThis.ui.notifications.warn = () => {};
+  assert.equal(await actor.spendResources({ ap: 1 }), false);
+  const grunt = creature({ type: "npc", name: "Grunt", system: MONSTERS[0].system });
+  await grunt.update({ "system.hp.value": 1 });
+  grunt.system.diesWhenDropped = true;
+  await grunt.addCondition("bleeding");
+  await grunt.addCondition("regrowth", { value: 20 });
+  grunt.statuses.add("dead");
+  await grunt.refreshTurn();
+  assert.equal(grunt.system.hp.value, 1);
+});
+
+test("a fight's effects end on those who left it, and on bystanders", async () => {
+  setting();
+  const [caster, gone, bystander] = ["C", "G", "B"].map((name) => creature({ system: HERO, name }));
+  know(caster, gone, bystander);
+  globalThis.fromUuidSync = (uuid) => known.get(uuid) ?? null;
+  globalThis.game.actors = [caster, gone, bystander];
+  await gone.addCondition("shaken", { until: "encounter" });
+  await bystander.addCondition("slowed", { until: "sourceTurnStart", source: caster });
+  await bystander.addCondition("shaken", { until: "encounter" });
+  const combat = new LyrianCombat();
+  Object.assign(combat, { round: 1, combatants: [{ actor: caster }], getFlag: (_, key) => (key === "joined" ? [caster.uuid, gone.uuid] : undefined) });
+  await combat._onStartTurn({ actor: caster }, {});
+  assert.equal(bystander.statuses.has("slowed"), false);
+  combat._onDelete({}, "gm");
+  await new Promise((resolve) => { setTimeout(resolve, 20); });
+  assert.equal(gone.statuses.has("shaken"), false);
+  assert.equal(bystander.statuses.has("shaken"), true, "nothing to do with this fight");
+  delete globalThis.game.actors;
+});
+
+test("a condition that stacks adds up, and a weaker effect leaves the stronger", async () => {
+  setting();
+  const { useAutomated } = await import("../module/documents/ability-use.mjs");
+  const basilisk = creature({ type: "npc", name: "Basilisk", system: MONSTERS[0].system });
+  const [gaze] = give(basilisk, [ALL.get("monster-action--focused-gaze")]);
+  const victim = creature({ system: HERO, name: "V" });
+  know(basilisk, gaze, victim);
+  const effect = abilityEffect(gaze);
+  for (let time = 0; time < 3; time += 1) {
+    await applyAbilityTo(victim, { item: gaze, effect, use: {}, source: basilisk, data: gaze.getRollData() });
+  }
+  assert.equal(victim.system.stats.agility.total, 0);
+  await victim.addBoost({ key: "k", name: "k", until: "encounter", changes: { accuracy: -6 } });
+  assert.equal(await victim.addBoost({ key: "k", name: "k", until: "encounter", changes: { accuracy: -2 } }), false);
+  assert.ok(useAutomated);
+});
+
+test("Shielding Fist blocks better with a hand free, and not behind a shield", () => {
+  const fist = ALL.get("key-ability--shielding-fist");
+  assert.ok(fist);
+  const plain = creature({ system: HERO });
+  const trained = creature({ system: HERO, items: [fist] });
+  assert.equal(trained.system.blockGuard, plain.system.blockGuard + 4);
+});
+
+test("Magic Blast offers the elements the caster has mastered", async () => {
+  const { damageTypeOptions } = await import("../module/rules/ability-effects.mjs");
+  const actor = creature({ system: HERO });
+  const [blast] = give(actor, [ALL.get("ability--magic-blast")]);
+  assert.deepEqual(damageTypeOptions(blast, abilityEffect(blast), actor), ["arcane"]);
+  actor.system.elements = ["fire"];
+  assert.deepEqual(damageTypeOptions(blast, abilityEffect(blast), actor), ["arcane", "fire"]);
+});
+
+/* ---- Found in the 0.6.72 review ------------------------------------------- */
+
+test("two Stuns from two enemies give the RP back once", async () => {
+  setting();
+  const [one, two] = [creature({ system: HERO, name: "One" }), creature({ system: HERO, name: "Two" })];
+  const actor = creature({ system: HERO });
+  await actor.update({ "system.rp.value": 3 });
+  await actor.addCondition("stunned", { until: "encounter", source: one });
+  await actor.addCondition("stunned", { until: "encounter", source: two });
+  await actor.endBoosts("encounter");
+  assert.equal(actor.system.rp.value, 3);
+  // Saved by 0.6.71, under its old key.
+  await actor.update({ "system.boosts": [{ key: "condition--slowed", condition: "slowed", value: 0, until: "manual", source: "", name: "Slowed", changes: {} }] });
+  await actor.addCondition("slowed");
+  assert.equal(actor.system.boosts.length, 1);
+});
+
+test("stacks of one condition are one row", async () => {
+  setting();
+  const actor = creature({ system: HERO });
+  const agility = actor.system.stats.agility.total;
+  for (const value of [1, 2, 3]) await actor.addCondition("calcification", { value, stack: true });
+  assert.equal(actor.system.boosts.length, 1);
+  assert.equal(actor.system.stats.agility.total, agility - 3);
+});
+
+test("ending one fight leaves somebody alone who is in another", async () => {
+  setting();
+  const [caster, traveller] = ["C2", "T2"].map((name) => creature({ system: HERO, name }));
+  know(caster, traveller);
+  globalThis.fromUuidSync = (uuid) => known.get(uuid) ?? null;
+  await traveller.addCondition("shaken", { until: "encounter" });
+  const first = new LyrianCombat();
+  Object.assign(first, { round: 1, combatants: [{ actor: caster }], getFlag: (_, key) => (key === "joined" ? [caster.uuid, traveller.uuid] : undefined) });
+  const second = new LyrianCombat();
+  Object.assign(second, { round: 1, combatants: [{ actor: traveller }] });
+  globalThis.game.combats = [first, second];
+  first._onDelete({}, "gm");
+  await new Promise((resolve) => { setTimeout(resolve, 20); });
+  assert.equal(traveller.statuses.has("shaken"), true);
+  delete globalThis.game.combats;
+});
+
+test("what a GM has selected never decides whom a player's request heals", async () => {
+  setting();
+  const [healer, victim] = [creature({ system: HERO, name: "H3" }), creature({ system: HERO, name: "V3" })];
+  const [cure] = give(healer, [ALL.get("ability--cure-touch")]);
+  know(healer, victim, cure);
+  const player = { id: "p1" };
+  healer.testUserPermission = () => true;
+  const message = (targets) => ({ author: { id: "p1" }, flags: { "lyrian-chronicles": { ability: { itemUuid: cure.uuid, use: {}, rolled: { heal: 10 }, targets } } } });
+  globalThis.game.messages = new Map([["none", message([])], ["gone", message(["Token.deleted"])]]);
+  globalThis.canvas = { tokens: { controlled: [{ document: { actor: victim, uuid: "Token.v" } }] } };
+  for (const id of ["none", "gone"]) {
+    assert.equal((await carryOutHelp({ messageId: id, actorUuid: victim.uuid }, player)).ok, undefined);
+  }
+  delete globalThis.canvas;
+});
+
+test("a refund on the first card counts for all cards of that use", async () => {
+  const { isRefunded } = await import("../module/documents/ability-cards.mjs");
+  const flags = (value) => ({ flags: { "lyrian-chronicles": value } });
+  globalThis.game.messages = new Map([["first", flags({ refund: { refunded: true } })]]);
+  assert.equal(isRefunded(flags({ refundCard: "first" })), true);
+  assert.equal(isRefunded(flags({})), false);
+});
+
+test("a refund leaves everything as it was before, for every ability with a part for its user", async () => {
+  setting();
+  const { refundAbilityUse } = await import("../module/chat-refund.mjs");
+  const numbers = (actor) => ({
+    ...Object.fromEntries(["hp", "ap", "rp", "mana"].flatMap((pool) => [[`${pool}`, actor.system[pool].value], [`${pool}Temp`, actor.system[pool].temp], [`${pool}Max`, actor.system[pool].max]])),
+    guard: actor.system.guard, evasion: actor.system.evasion, boosts: Array.from(actor.system.boosts, (boost) => boost.key).sort().join(),
+    statuses: [...actor.statuses].sort().join(), secret: actor.system.encounter.secretArtUsed, downed: actor.system.encounter.downedThisEncounter
+  });
+  noWindow();
+  globalThis.ui.notifications.warn = () => {};
+  let checked = 0;
+  for (const [id, effect] of Object.entries(ABILITY_EFFECTS)) {
+    const own = effect.selfDamage || ["heal", "tempHp", "gain"].some((key) => effect[key] && effect[key].who !== "target") || effect.effects?.some((entry) => entry.who === "self");
+    if (!own || id.startsWith("monster") || effect.attack?.count === "@x") continue;
+    for (const start of [{}, { "system.hp.value": 5, "system.ap.value": 4, "system.rp.value": 5, "system.mana.value": 8 }]) {
+      const actor = creature({ system: HERO });
+      actor.source.ap.value = actor.system.ap.max; actor.source.rp.value = actor.system.rp.max; actor.source.mana.value = actor.system.mana.max;
+      actor.prepare();
+      await actor.update(start);
+      await actor.addBoost({ key: "old", name: "old", until: "encounter", changes: {}, tempHp: 3, tempBefore: 0 });
+      await actor.update({ "system.hp.temp": 3 });
+      const [item] = give(actor, [ALL.get(id)]);
+      let record = null;
+      item._attachRefund = async (_message, value) => { record = value; };
+      const before = numbers(actor);
+      const result = await use(item);
+      if (result.ok === false || result.reason) continue;
+      known.set(actor.uuid, actor); known.set(item.uuid, item);
+      await refundAbilityUse({ getFlag: () => record, setFlag: async (_scope, _flag, value) => { record = value; } });
+      assert.deepEqual(numbers(actor), before, id);
+      checked += 1;
+    }
+  }
+  assert.ok(checked > 50, String(checked));
+});
+
+test("a hand-made formula with a dotted name still passes the damage check", async () => {
+  setting();
+  const actor = creature({ system: HERO });
+  const data = structuredClone(ALL.get("ability--magic-missile"));
+  Object.assign(data.system, { hasAttack: true, damageFormula: "2d6 + @stats.power.total", stableId: "" });
+  const [item] = give(actor, [data]);
+  know(actor, item);
+  const verified = await legitimateAttackProfile({ attack: { actorUuid: actor.uuid, sourceUuid: item.uuid, sourceKind: "item", attackType: "light" }, RollClass: TestRoll });
+  assert.equal(verified.ceiling, 16);
 });
