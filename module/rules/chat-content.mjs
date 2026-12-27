@@ -67,3 +67,18 @@ export function applyChatMode(messageData, mode, ChatMessageClass = globalThis.C
   apply?.call(ChatMessageClass, messageData, mode);
   return messageData;
 }
+
+/**
+ * How the user has chosen to send rolls. v14 calls the setting "messageMode"
+ * and keeps the old name only for now. "In character" is a way of speaking,
+ * not of hiding, so for a card it is public.
+ */
+export function currentChatMode(settings = globalThis.game?.settings) {
+  for (const key of ["messageMode", "rollMode"]) {
+    try {
+      const mode = settings.get("core", key);
+      if (typeof mode === "string" && mode) return mode === "ic" ? "public" : mode;
+    } catch { /* This core has the other name. */ }
+  }
+  return "publicroll";
+}

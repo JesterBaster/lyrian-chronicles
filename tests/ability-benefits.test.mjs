@@ -80,8 +80,11 @@ test("only the keywords with real machinery behind them are enforced", () => {
 /* Use limits -------------------------------------------------------------- */
 
 test("once per round is enforced, and Rapid is exempt", () => {
+  const refusal = itemDocument.slice(itemDocument.indexOf("  _refusal(effect) {"), itemDocument.indexOf("async _prepareUse("));
+  assert.match(refusal, /"enforceOncePerRound"\) && !sys\.isRapid && usedThisRound\(this, actor\.items\)/);
   const body = itemDocument.slice(itemDocument.indexOf("async _rollAbility"));
-  assert.match(body, /enforceOncePerRound && !sys\.isRapid && usedThisRound\(this, actor\.items\)/);
+  // Before anybody is asked anything, and again under the lock.
+  assert.match(body, /const reason = this\._refusal\(effect\);/);
   // The same condition marks the ability used; it is named so the use can
   // record that it was the one to set it, for a refund to clear.
   assert.match(body, /const markedUsedThisRound = Boolean\(enforceOncePerRound && !sys\.isRapid\)/);
@@ -90,8 +93,8 @@ test("once per round is enforced, and Rapid is exempt", () => {
 });
 
 test("a Secret Art is spent for the whole encounter", () => {
+  assert.match(itemDocument.slice(itemDocument.indexOf("  _refusal(effect) {"), itemDocument.indexOf("async _prepareUse(")), /sys\.isSecretArt && actor\.system\.encounter\?\.secretArtUsed/);
   const body = itemDocument.slice(itemDocument.indexOf("async _rollAbility"));
-  assert.match(body, /sys\.isSecretArt && actor\.system\.encounter\?\.secretArtUsed/);
   assert.match(body, /"system\.encounter\.secretArtUsed": true/);
   // Set by keyword or by timing, so either way of authoring one works.
   assert.match(itemModel, /has\("secretArt"\).*\|\|.*timing === "secretArt"/s);

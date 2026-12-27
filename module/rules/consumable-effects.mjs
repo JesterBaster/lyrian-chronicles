@@ -153,17 +153,17 @@ export function withBoost(boosts = [], boost) {
   return [...Array.from(boosts ?? []).filter((entry) => entry.key !== boost.key), boost];
 }
 
-/** From the shortest to the longest. */
-const LASTS = ["sourceTurnEnd", "turnEnd", "turnStart", "sourceTurnStart", "nextTurnEnd", "sourceNextTurnEnd", "encounter", "rest", "manual"];
+const size = (boost) => Object.values(boost?.changes ?? {}).reduce((sum, value) => sum + Math.abs(Number(value) || 0), 0);
 
 /**
- * Whether a condition changes anything for somebody who has it with the same
- * number: not when theirs lasts longer. One with another number stays beside
- * it, and the higher of them counts while both last.
+ * Whether an effect does anything for somebody who has the same one already.
+ * "Only apply the highest value": a weaker one leaves the stronger alone. A
+ * condition with another number, end or cause has a key of its own, so it
+ * stays beside the first and the highest of them counts while they last.
  */
 export function outranks(boost, boosts = []) {
   const had = Array.from(boosts ?? []).find((entry) => entry.key === boost.key);
-  return !boost.condition || !had || LASTS.indexOf(boost.until) >= LASTS.indexOf(had.until);
+  return !had || Boolean(boost.condition) || size(boost) >= size(had);
 }
 
 /** The conditions that act on a turn: of several with one name only the highest. */
@@ -191,6 +191,8 @@ const ENDS = Object.freeze({
   turnStart: ["turnStart", "turnEnd"], turnEnd: ["turnEnd"],
   sourceTurnStart: ["sourceTurnStart", "sourceTurnEnd"], sourceTurnEnd: ["sourceTurnEnd"],
   // The one who caused it left the fight, so their next turn never comes.
+  sourceEncounter: [...TURNS, "encounter"],
+  sourceMortal: [...TURNS, "encounter", "rest", "manual"],
   sourceGone: ["sourceTurnStart", "sourceTurnEnd", "sourceNextTurnEnd"],
   encounter: [...TURNS, "encounter"], rest: [...TURNS, "encounter", "rest"],
   mortalWound: [...TURNS, "encounter", "rest", "manual"]

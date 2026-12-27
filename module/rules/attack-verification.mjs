@@ -166,7 +166,7 @@ export async function legitimateAttackProfile({
       const effect = abilityEffect(source);
       if (effect?.attack) {
         // The choices of that use come from the card, so only real ones count.
-        const use = normalizeUse(effect, { ...attack.use, type: attackType }, actor);
+        const use = normalizeUse(effect, { ...attack.use, type: attackType }, actor, source);
         if (use.type !== attackType) return null;
         const strike = abilityStrike({ item: source, actor, weapon, use });
         formula = strike?.formula;
@@ -188,7 +188,7 @@ export async function legitimateAttackProfile({
   }
 
   if (!formula || !LYRIAN.attackTypes[attackType]) return null;
-  const roll = await new RollClass(formula, rollData).evaluate({ maximize: true });
+  const roll = await new RollClass(formula.replace(/@[\w.]+/g, "($&)"), rollData).evaluate({ maximize: true, allowInteractive: false });
   const ceiling = finiteNonNegative(roll.total);
   return {
     formula,

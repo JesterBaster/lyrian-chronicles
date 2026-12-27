@@ -1,3 +1,4 @@
+import { immunity, naturalCrit, naturalDamageType } from "../rules/monster-traits.mjs";
 import { CONDITIONS, conditionLabel } from "../rules/conditions.mjs";
 import {
   advanceBoosts, boostRecord, consumableEffect, consumableKey, endBoosts, outranks, strongestConditions, withBoost
@@ -79,7 +80,7 @@ import {
 import { craftValue } from "../rules/craft-value.mjs";
 import { convertOfficialEquipment } from "../rules/equipment-import.mjs";
 import { resolveDamageType } from "../rules/damage-types.mjs";
-import { applyChatMode } from "../rules/chat-content.mjs";
+import { applyChatMode, currentChatMode } from "../rules/chat-content.mjs";
 
 /**
  * The Actor document for Lyrian Chronicles.
@@ -103,6 +104,10 @@ function withSchemaDefaults(data) {
     return data;
   }
 }
+
+/** Of the conditions that hold RP down, the one that holds it lowest. */
+const tightest = (boosts) => boosts.filter((boost) => CONDITIONS[boost.condition]?.caps)
+  .sort((a, b) => CONDITIONS[a.condition].caps.rp - CONDITIONS[b.condition].caps.rp)[0] ?? null;
 
 export class LyrianActor extends Actor {
   /** @type {Promise<void>|null} Prevent concurrent feature synchronization. */
@@ -1153,7 +1158,7 @@ export class LyrianActor extends Actor {
       content,
       flags: { "lyrian-chronicles": { craft: craftData } }
     };
-    applyChatMode(messageData, game.settings.get("core", "rollMode"));
+    applyChatMode(messageData, currentChatMode());
     const message = await ChatMessage.create(messageData);
 
     Hooks.callAll("lyrianCraft", craftData);
@@ -1183,7 +1188,7 @@ export class LyrianActor extends Actor {
       content,
       rolls: roll ? [roll] : []
     };
-    applyChatMode(messageData, game.settings.get("core", "rollMode"));
+    applyChatMode(messageData, currentChatMode());
     const message = await ChatMessage.create(messageData);
     return message;
   }
@@ -1389,7 +1394,7 @@ export class LyrianActor extends Actor {
       sourceKind: "universal",
       sourceProfile: "unarmed",
       attackType,
-      damageType: resolveDamageType(this.system.universalDamageType, LYRIAN.damageTypes),
+      damageType: resolveDamageType(naturalDamageType(this), LYRIAN.damageTypes),
       attackRoll,
       damageRoll,
       isCrit,
@@ -1443,7 +1448,7 @@ export class LyrianActor extends Actor {
     // roll plain damage and tell the card nothing, so a monster on its official
     // statblock never critted at all.
     const natural = attackRoll.dice[0]?.total ?? 0;
-    const isCrit = isCriticalHit(natural);
+    const isCrit = isCriticalHit(natural, naturalCrit(this));
     const damageRoll = await new Roll(profile.damageFormula).evaluate({ maximize: isCrit });
     const legacyMonsterAttack = {
       actorUuid: this.uuid,
@@ -1459,7 +1464,7 @@ export class LyrianActor extends Actor {
       sourceKind: "monsterProfile",
       sourceProfile: profileText,
       attackType,
-      damageType: resolveDamageType(this.system.universalDamageType, LYRIAN.damageTypes),
+      damageType: resolveDamageType(naturalDamageType(this), LYRIAN.damageTypes),
       attackRoll,
       damageRoll,
       isCrit,
@@ -1503,7 +1508,7 @@ export class LyrianActor extends Actor {
     };
     // Rendering our own card bypasses Roll#toMessage, which is what would
     // normally honour a blind or whispered roll mode — so apply it by hand.
-    applyChatMode(messageData, game.settings.get("core", "rollMode"));
+    applyChatMode(messageData, currentChatMode());
     await ChatMessage.create(messageData);
     return roll;
   }
@@ -1565,8 +1570,10 @@ export class LyrianActor extends Actor {
       }
 
       const shortfalls = [];
-      if (costs.ap > s.ap.total) shortfalls.push(`${costs.ap} AP`);
-      if (costs.rp > s.rp.total) shortfalls.push(`${costs.rp} RP`);
+      // Stunned: temporary points can't be used either.
+      const none = (pool) => costs[pool] > 0 && s.boost?.caps?.[pool] === 0;
+      if (costs.ap > s.ap.total || none("ap")) shortfalls.push(`${costs.ap} AP`);
+      if (costs.rp > s.rp.total || none("rp")) shortfalls.push(`${costs.rp} RP`);
       if (costs.mana > s.mana.total) shortfalls.push(`${costs.mana} Mana`);
 
       if (shortfalls.length) {
@@ -1625,7 +1632,7 @@ export class LyrianActor extends Actor {
       } : {})
     });
     // Axolotl Elixir: "regain HP equal to your Toughness at the start of your turn".
-    if ((this.system.boosts ?? []).some((boost) => boost.regen)) await this.applyHealing(this.system.stats.toughness.total);
+    if (!this.statuses?.has?.("dead") && (this.system.boosts ?? []).some((boost) => boost.regen)) await this.applyHealing(this.system.stats.toughness.total);
     Hooks.callAll("lyrianTurnStart", this);
     // Once-per-round ability locks reset when your turn comes round again.
     await this.clearRoundLocks();
@@ -1639,8 +1646,9 @@ export class LyrianActor extends Actor {
 
   /** Damage or healing a condition brings at the start or end of a turn. */
   async tickBoosts(at) {
-    if (this.statuses?.has?.("dead")) return;
     for (const boost of strongestConditions(this.system.boosts)) {
+      // Also when the bleeding before this one was what killed it.
+      if (this.statuses?.has?.("dead")) return;
       const tick = CONDITIONS[boost.condition]?.tick;
       if (tick?.at !== at) continue;
       const formula = (tick.heal ?? tick.formula).replace("@value", String(Number(boost.value) || 0));
@@ -1675,23 +1683,34 @@ export class LyrianActor extends Actor {
       const again = boosts.some((entry) => (boost.condition ? entry.condition === boost.condition : entry.key === boost.key));
       const update = {};
       const [ap, rp] = [Number(this.system.ap.value) || 0, Number(this.system.rp.value) || 0];
+      if (boost.condition && immunity(this, boost.condition)) return false;
       if (boost.condition === "dazed") {
         // "A dazed target becomes immune to Daze until the end of their next turn."
         if (again) return false;
-        if (ap > 0) update["system.ap.value"] = ap - 1;
+        const temp = Number(this.system.ap.temp) || 0;
+        if (temp > 0) update["system.ap.temp"] = temp - 1;
+        else if (ap > 0) update["system.ap.value"] = ap - 1;
         else boost = { ...boost, owesAp: true };
         boost = { ...boost, until: "nextTurnEnd" };
       }
+      // The very same condition again starts over. One saved by an older version
+      // has another key; one that stacks takes the place of the lower count.
+      const { stack = false, ...rest } = boost;
+      boost = rest;
+      const same = (entry) => entry.key === boost.key || (boost.condition && entry.condition === boost.condition
+        && (stack || ((Number(entry.value) || 0) === (Number(boost.value) || 0) && entry.until === boost.until
+          && (entry.source ?? "") === (boost.source ?? ""))));
+      const had = boosts.find(same);
       const caps = CONDITIONS[boost.condition]?.caps;
-      if (caps && !again) {
+      if (caps && !had) {
         // "When it ends, you regain any unused RP lost from this effect."
-        boost = { ...boost, lostRp: Math.max(0, rp - caps.rp) };
+        boost = { ...boost, lostRp: Math.max(0, rp - caps.rp), rpMax: this.system.rp.uncapped ?? this.system.rp.max };
         update["system.ap.value"] = Math.min(ap, caps.ap);
         update["system.rp.value"] = Math.min(rp, caps.rp);
-      } else if (caps) boost = { ...boost, lostRp: boosts.find((entry) => entry.condition === boost.condition)?.lostRp ?? 0 };
+      } else if (caps) boost = { ...boost, lostRp: had.lostRp ?? 0, rpMax: had.rpMax };
       await this.update({ ...update, "system.boosts": withBoost(
         // Higher temporary HP takes the place of a shield, and its end with it.
-        boost.tempHp ? boosts.filter((entry) => !entry.tempHp) : boosts, boost
+        boosts.filter((entry) => !(boost.tempHp && entry.tempHp) && !same(entry)), boost
       ) });
       if (boost.condition) await this.toggleStatusEffect(boost.condition, { active: true });
       return true;
@@ -1706,13 +1725,14 @@ export class LyrianActor extends Actor {
    * @param {string} [options.until]   When it ends.
    * @param {object} [options.source]  The Actor that caused it.
    * @param {string} [options.from]    The ability or item it came from.
+   * @param {boolean} [options.stack]  `value` counts the ones there already, which it replaces.
    */
-  async addCondition(condition, { value = 0, until = "manual", source = null, from = "" } = {}) {
+  async addCondition(condition, { value = 0, until = "manual", source = null, from = "", stack = false } = {}) {
     if (!CONDITIONS[condition]) return false;
     return this.addBoost({
-      key: `condition--${condition}${Number(value) ? `--${Number(value)}` : ""}`, condition, value: Number(value) || 0, until, from,
+      key: ["condition", condition, Number(value) || 0, until, source?.uuid ?? ""].join("--"), condition, value: Number(value) || 0, until, from,
       name: game.i18n.localize(conditionLabel(condition)), img: CONDITIONS[condition].img,
-      source: source?.uuid ?? "", sourceName: source?.name ?? "", changes: {}
+      source: source?.uuid ?? "", sourceName: source?.name ?? "", changes: {}, stack
     });
   }
 
@@ -1760,13 +1780,16 @@ export class LyrianActor extends Actor {
       const lower = Object.fromEntries(["hp", "mana", "rp"].filter((pool) =>
         this.system[pool].max < before[pool] && this.system[pool].value > this.system[pool].max &&
         this.system[pool].value <= before[pool]).map((pool) => [`system.${pool}.value`, this.system[pool].max]));
-      const lostRp = ended.reduce((sum, boost) => sum + (Number(boost.lostRp) || 0), 0);
+      let lostRp = ended.reduce((sum, boost) => sum + (Number(boost.lostRp) || 0), 0);
+      // A raised maximum that ended meanwhile takes its room with it.
+      const room = Math.max(0, ...ended.map((boost) => Number(boost.rpMax) || 0)) - (this.system.rp.uncapped ?? this.system.rp.max);
+      if (room > 0) lostRp = Math.max(0, lostRp - room);
       if (lostRp) {
         const now = Number(this.system.rp.value) || 0;
-        const back = Math.min(lostRp, Math.max(0, this.system.rp.max - now));
-        lower["system.rp.value"] = now + back;
         // Another condition still holds RP down: the rest comes back with that one.
-        const holder = kept.find((boost) => CONDITIONS[boost.condition]?.caps);
+        const holder = tightest(kept);
+        const back = holder ? Math.min(lostRp, Math.max(0, this.system.rp.max - now)) : lostRp;
+        lower["system.rp.value"] = now + back;
         if (holder && lostRp > back) {
           lower["system.boosts"] = kept.map((boost) =>
             (boost === holder ? { ...boost, lostRp: (Number(boost.lostRp) || 0) + lostRp - back } : boost));
@@ -1810,6 +1833,7 @@ export class LyrianActor extends Actor {
       "system.ap.value": this.system.ap.max,
       "system.rp.value": this.system.rp.max,
       "system.encounter.secretArtUsed": false,
+      "system.encounter.circuitUsed": false,
       "system.turn.dualWieldOpenerId": "",
       "system.turn.dualWieldUsed": false
     };
@@ -1817,6 +1841,15 @@ export class LyrianActor extends Actor {
       update["system.encounter.encounterStartUsed"] = false;
       update["system.encounter.conclusionUsed"] = false;
       update["system.encounter.downedThisEncounter"] = 0;
+    }
+    // Everybody starts with full RP. What Stunned or Weakened holds back of it
+    // comes when that ends.
+    const held = Math.max(0, (this.system.rp.uncapped ?? this.system.rp.max) - this.system.rp.max);
+    const boosts = Array.from(this.system.boosts ?? []);
+    const holder = tightest(boosts);
+    if (holder) {
+      update["system.boosts"] = boosts.map((boost) => (CONDITIONS[boost.condition]?.caps
+        ? { ...boost, lostRp: boost === holder ? held : 0, rpMax: this.system.rp.uncapped ?? this.system.rp.max } : boost));
     }
     await this.update(update);
     await this.clearRoundLocks();

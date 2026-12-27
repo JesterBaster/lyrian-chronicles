@@ -1,5 +1,6 @@
 import { CONDITIONS, conditionLabel } from "./rules/conditions.mjs";
-import { applyAbilityTo, applyHitTo, cardAbility, untilText } from "./documents/ability-use.mjs";
+import { applyHitTo, untilText } from "./documents/ability-use.mjs";
+import { applyAbilityFromCard, initializeAbilityRequests, isRefunded } from "./documents/ability-cards.mjs";
 import { CONSUMABLE_EFFECTS, boostRecord } from "./rules/consumable-effects.mjs";
 import { isConsumable } from "./rules/consumables.mjs";
 import { BUILD_VERSION, isStaleBuild } from "./build.mjs";
@@ -111,6 +112,9 @@ Hooks.once("init", function () {
   };
 
   // Custom conditions on top of the core set.
+  // Core's own "Stunned" is only an icon, and would sit beside ours.
+  const doubled = CONFIG.statusEffects.findIndex?.((status) => status.id === "stun") ?? -1;
+  if (doubled >= 0) CONFIG.statusEffects.splice(doubled, 1);
   for (const status of LYRIAN.statusEffects) {
     if (!CONFIG.statusEffects.find((s) => s.id === status.id)) {
       CONFIG.statusEffects.push(status);
@@ -413,42 +417,6 @@ async function applyHealingFromCard(healing, messageId) {
 }
 
 /**
- * What an ability does to others: whoever was targeted when it was used, or
- * the tokens selected now. What it does comes from the rules table, and the
- * numbers on the card are kept within what the ability can roll.
- */
-async function applyAbilityFromCard(flags, defence, messageId) {
-  const ability = await cardAbility(flags);
-  if (!ability) return ui.notifications.warn(game.i18n.localize("LYRIAN.Ability.Gone"));
-  const targets = Array.from(flags.targets ?? []);
-  const tokens = targets.length ? (await Promise.all(targets.map((uuid) => fromUuid(uuid)))).filter(Boolean)
-    : canvas.tokens.controlled.map((token) => token.document);
-  const actors = [...new Map(tokens.filter((token) => token.actor).map((token) => [token.actor.uuid, token.actor])).values()];
-  if (!actors.length) return ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.NoTargetSelected"));
-
-  const { damage } = ability.effect;
-  const block = defence === "block" && damage && !damage.trueDamage && !damage.fullPierce;
-  for (const actor of actors) {
-    if (!game.user.isGM && !actor.isOwner) {
-      ui.notifications.warn(game.i18n.format("LYRIAN.Warn.NotOwner", { name: actor.name }));
-      continue;
-    }
-    const action = await runExclusiveActorAction(actor, async () => {
-      const resolved = actor.getFlag(SYSTEM_ID, "resolvedAttacks") ?? {};
-      if (resolved[messageId]) return { duplicate: true };
-      if (block && !(await actor.spendResources({ rp: 1 }))) return { cancelled: true };
-      await actor.update(resolvedAttackFlagUpdate({
-        systemId: SYSTEM_ID, resolved, messageId, value: { ability: ability.item.uuid, at: Date.now() }
-      }));
-      await applyAbilityTo(actor, ability, flags.rolled ?? {}, block ? "block" : "none");
-      return { resolved: true };
-    });
-    if (!action.started) ui.notifications.warn(game.i18n.localize(actionLockWarningKey(action.reason)));
-    else if (action.value?.duplicate) ui.notifications.warn(game.i18n.format("LYRIAN.Warn.AttackResolved", { name: actor.name }));
-  }
-}
-
-/**
  * What a thrown flask does to those it hit: the tokens targeted when it was
  * used, or the ones selected now. The numbers come from the rules table, never
  * from the card.
@@ -542,7 +510,11 @@ async function onChatAction(event, message) {
   if (action === "openShop") {
     return openShopWindow({ shop: await fromUuid(flags.shop ?? ""), actor: game.user.character });
   }
-  if (action === "applyAbility") return applyAbilityFromCard(flags.ability ?? {}, button.dataset.defence, message.id);
+  // The cost went back, so what it paid for doesn't happen any more.
+  if (["applyAbility", "applyHealing", "applyDamage"].includes(action) && isRefunded(message)) {
+    return ui.notifications.warn(game.i18n.localize("LYRIAN.Refund.CardRefunded"));
+  }
+  if (action === "applyAbility") return applyAbilityFromCard(message, button.dataset.defence);
   if (action === "applyConsumable") return applyConsumableFromCard(flags.consumable ?? {}, button.dataset.defence, message.id);
   if (action !== "applyDamage") return;
 
@@ -608,7 +580,10 @@ async function onChatAction(event, message) {
       const downed = againstDowned({
         downed: Boolean(actor.statuses?.has?.("downed")),
         sureHit: attack.sureHit,
-        hit: target.hit
+        // Lockstep and Offstep always reach the base Evasion, also for somebody
+        // selected after the roll. Full cover still wins.
+        hit: target.hit || Boolean(actor.statuses?.has?.("offstep"))
+          || Array.from(attack.keywords ?? []).some((key) => /^lockstep$/i.test(key))
       });
       const outcome = resolveDefence({
         defence,
@@ -644,7 +619,7 @@ async function onChatAction(event, message) {
 
       if (!outcome.hits) {
         await postResultCard({
-          actor, outcome: attackOutcome({ ...outcome, defence }), source: attackLabel(attack), rpCost: outcome.rpCost
+          actor, from: message, outcome: attackOutcome({ ...outcome, defence }), source: attackLabel(attack), rpCost: outcome.rpCost
         });
         return { resolved: true };
       }
@@ -662,7 +637,11 @@ async function onChatAction(event, message) {
         const bounded = boundedDamage({ claimed: claimedDamage, ceiling: verifiedAttack.ceiling });
         damage = bounded.amount;
         pierce = verifiedAttack.pierce;
-        if (bounded.clamped) {
+        // Honest, but the attacker's bonus ended before this was answered: a
+        // GM's own card keeps its number, and otherwise the table is told.
+        if (bounded.clamped && message.author?.isGM) damage = claimedDamage;
+        else if (bounded.clamped) {
+          ui.notifications.info(game.i18n.format("LYRIAN.Warn.DamageLowered", { claimed: claimedDamage, damage: bounded.amount }));
           console.warn("Lyrian Chronicles | Rejected forged attack damage", {
             messageId: message.id,
             actorUuid: attack.actorUuid,
@@ -700,7 +679,7 @@ async function onChatAction(event, message) {
       // dice, and a 3D dice module had nothing to animate because the message
       // carried no roll. Attaching it fixes both.
       await postResultCard({
-        actor,
+        actor, from: message,
         outcome: attackOutcome({ ...outcome, defence }),
         source: attackLabel(attack),
         amount: result.dealt,
@@ -710,10 +689,10 @@ async function onChatAction(event, message) {
         critBlocked: Boolean(blockRoll),
         rolls: blockRoll ? [blockRoll] : []
       });
-      if (result.fallen) await postResultCard({ actor, ...result.fallen });
+      if (result.fallen) await postResultCard({ actor, from: message, ...result.fallen });
       if (result.dealt > 0) await usePoison(attack);
       // Conditions and the rest an ability's attack brings.
-      if (attack.use) await applyHitTo(actor, attack, result.dealt);
+      if (attack.use) await applyHitTo(actor, attack, result.dealt, message);
       return { resolved: true };
     });
 
@@ -813,6 +792,7 @@ Hooks.once("ready", async function () {
   Hooks.on("userConnected", () => noteActionAuthority());
   initializeTrading();
   initializeShops();
+  initializeAbilityRequests();
   if (isStaleBuild(game.system.version)) {
     const text = game.i18n.format("LYRIAN.Warn.StaleBuild", { running: BUILD_VERSION, installed: game.system.version });
     console.error(`Lyrian Chronicles | ${text}`);

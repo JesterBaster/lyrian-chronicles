@@ -77,7 +77,7 @@ test("the check card honours roll mode and ships its template", () => {
   // applies a blind or whispered roll mode. Named by intent rather than by
   // the core method, which was renamed in v14 — tests/chat-mode.test.mjs
   // covers the helper that absorbs that.
-  assert.match(source, /applyChatMode\(messageData, game\.settings\.get\("core", "rollMode"\)\)/);
+  assert.match(source, /applyChatMode\(messageData, currentChatMode\(\)\)/);
   assert.match(source, /templates\/chat\/check-card\.hbs/);
 
   const boot = readFileSync("module/lyrian.mjs", "utf8");

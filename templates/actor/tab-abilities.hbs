@@ -31,11 +31,11 @@
   {{/inline}}
 
   {{#*inline "grantRow"}}
-    <li class="lyr-feature-row" data-item-id="{{item.id}}">
+    <li class="lyr-feature-row {{#if (lookup @root.spentAbilities item.id)}}lyr-row--spent{{/if}}" data-item-id="{{item.id}}" data-drag-item>
       {{#if requiredLevel}}<span class="lyr-level-badge">{{localize "LYRIAN.UI.LevelShort"}} {{requiredLevel}}</span>{{else}}<span class="lyr-level-badge"><i class="fa-solid fa-star"></i></span>{{/if}}
       <img class="lyr-row__icon" src="{{item.img}}" alt="" />
       <button type="button" class="lyr-feature-name" data-action="{{#if usable}}useItem{{else}}editItem{{/if}}">{{item.name}}</button>
-      <em class="lyr-feature-role">{{role}}</em>
+      <em class="lyr-feature-role">{{role}}{{#if usable}} · {{item.system.costLabel}}{{/if}}</em>
       <button type="button" class="lyr-icon" data-action="postItem" title="{{localize "LYRIAN.Action.ShowInChat"}}"><i class="fa-solid fa-comment"></i></button>
       <button type="button" class="lyr-icon" data-action="editItem" title="{{localize "LYRIAN.Action.Open"}}"><i class="fa-solid fa-pen"></i></button>
     </li>

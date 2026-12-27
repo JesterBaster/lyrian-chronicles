@@ -1,3 +1,5 @@
+import { abilityEffect } from "./rules/ability-effects.mjs";
+import { cheapestCost, missingFor } from "./documents/ability-use.mjs";
 import { usedThisRound } from "./rules/ability-sections.mjs";
 import { LYRIAN } from "./config.mjs";
 import { parseMonsterAttackProfile } from "./rules/monster-attack.mjs";
@@ -107,11 +109,9 @@ export const LyrianAPI = {
         timing: a.system.timing,
         keywords: Array.from(a.system.keywords ?? []),
         cost: { ap: a.system.apCost, rp: a.system.rpCost, mana: a.system.manaCost },
-        available: a.system.isRapid || !usedThisRound(a, actor.items),
-        affordable:
-          actor.system.ap.total >= a.system.apCost &&
-          actor.system.rp.total >= a.system.rpCost &&
-          actor.system.mana.total >= a.system.manaCost
+        available: (a.system.isRapid || !usedThisRound(a, actor.items))
+          && !(a.system.isSecretArt && actor.system.encounter?.secretArtUsed),
+        affordable: !missingFor(actor, cheapestCost(a, abilityEffect(a)))
       })),
       skills: Object.keys(LYRIAN.skills).map((key) => ({
         key,

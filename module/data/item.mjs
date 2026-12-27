@@ -190,7 +190,11 @@ export class LyrianWeapon extends LyrianItemBase {
 
     // Improvised weapons, and any the wielder isn't trained in, use a reduced
     // table.
-    if (this.isImprovised || this.isUntrained) {
+    // Tavern Brawler's Improvised Weaponry: they "deal the same damage as
+    // normal weapons would".
+    const brawler = this.isImprovised && Array.from(this.parent?.actor?.items ?? [])
+      .some((item) => item.system?.stableId === "key-ability--improvised-weaponry");
+    if ((this.isImprovised || this.isUntrained) && !brawler) {
       const imp = LYRIAN.improvisedDamage[attackType];
       const flat = power * imp.powerMultiplier + damageBonus;
       return { formula: imp.formula, flat };
@@ -344,7 +348,9 @@ export class LyrianAbility extends LyrianItemBase {
     // player knows the X, and the original cost line keeps the X. Read from
     // that, a variable pool reads "X AP" rather than vanishing as if free.
     // Copies taken from compendiums built before 0.6.50 still read "-1 AP".
-    const variable = (pool) => VARIABLE_COST[pool].test(this.rawCost ?? "");
+    const printed = this.rawCost || String(this.description ?? "").replace(/<[^>]*>|&nbsp;/g, " ").replace(/\s+/g, " ")
+      .split(/ KEYWORDS /).slice(1).join(" ").replace(/\bX MP\b/g, "X Mana");
+    const variable = (pool) => VARIABLE_COST[pool].test(printed);
     const label = (amount, pool) => {
       if (amount) return `${amount} ${pool}`;
       return variable(pool) ? `X ${pool}` : null;

@@ -126,7 +126,7 @@ test("the rolled attack uses the chosen type", () => {
   // picker necessary, so neither may go back to a literal.
   const actor = readFileSync(new URL("../module/documents/actor.mjs", import.meta.url), "utf8");
   assert.equal(
-    (actor.match(/damageType: resolveDamageType\(this\.system\.universalDamageType/g) ?? []).length,
+    (actor.match(/damageType: resolveDamageType\(naturalDamageType\(this\)/g) ?? []).length,
     2
   );
   assert.doesNotMatch(actor, /damageType: "physical"/);

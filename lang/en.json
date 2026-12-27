@@ -1520,5 +1520,12 @@
   "LYRIAN.Ability.PayWith": "Pay with",
   "LYRIAN.Consumable.Cap.block": "Block Guard becomes {value}",
   "LYRIAN.Ability.WithWeapon": "Weapon",
-  "LYRIAN.Ability.NoWeapon": "No weapon in hand: {name} is rolled as an unarmed attack."
+  "LYRIAN.Ability.NoWeapon": "No weapon in hand: {name} is rolled as an unarmed attack.",
+  "LYRIAN.Ability.Stance": "In this stance",
+  "LYRIAN.Ability.Refused.NotYours": "{name}'s player or the GM has to press this.",
+  "LYRIAN.Ability.Refused.NoGM": "No GM answered. {name}'s player can press this instead.",
+  "LYRIAN.Refund.CardRefunded": "This use was refunded, so its card no longer does anything.",
+  "LYRIAN.Warn.DamageLowered": "The attacker's bonuses have ended: {damage} damage instead of {claimed}.",
+  "LYRIAN.Ability.Immune": "{effect}: immune ({trait})",
+  "LYRIAN.Ability.WeaponGone": "The weapon you chose is no longer in hand. {name} was not used."
 }

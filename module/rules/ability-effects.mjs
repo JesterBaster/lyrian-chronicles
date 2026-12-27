@@ -1,3 +1,5 @@
+import { naturalCrit } from "./monster-traits.mjs";
+import { collectWorshipBenefits } from "./worship.mjs";
 import { LYRIAN } from "../config.mjs";
 import { ABILITY_EFFECTS } from "./ability-effects-table.mjs";
 import { MAX_ABILITY_ATTACKS, abilityAttackCount } from "./ability-attack.mjs";
@@ -24,17 +26,63 @@ export function rulebookEffect(item) {
   return Object.hasOwn(ABILITY_EFFECTS, id) ? ABILITY_EFFECTS[id] : null;
 }
 
+const has = (item, keyword) => Array.from(item?.system?.keywords ?? [])
+  .some((key) => String(key).replace(/[^a-z]/gi, "").toLowerCase() === keyword);
+
+/**
+ * The damage types an ability can deal in these hands. "If you have an element
+ * mastered, you may change the damage to that element", and the Divine keyword:
+ * "this ability's damage type becomes your chosen divine's damage type instead
+ * of Holy".
+ */
+export function damageTypeOptions(item, effect, actor) {
+  const { damageType = "weapon", mastered = false } = effect?.attack ?? {};
+  const own = [damageType].flat();
+  const types = mastered ? [...own, ...actor?.system?.elements ?? []] : own;
+  return [...new Set(types.map((type) => divineType(item, actor, type)))]
+    .filter((type) => type === "weapon" || LYRIAN.damageTypes[type]);
+}
+
+function divineType(item, actor, type) {
+  if (type !== "holy" || !has(item, "divine")) return type;
+  const { active, damageType } = collectWorshipBenefits(actor);
+  const key = active ? String(damageType).toLowerCase() : "";
+  return LYRIAN.damageTypes[key] ? key : type;
+}
+
+/** The type of the damage an ability deals without an attack. */
+export const plainDamageType = (item, effect, actor) => divineType(item, actor, effect?.damage?.type);
+
+/** "The first time each combat you use an ability with this keyword, the mana cost is reduced by 1." */
+export function circuitReady(item, actor, inCombat) {
+  return Boolean(inCombat && has(item, "circuit") && !actor?.system?.encounter?.circuitUsed);
+}
+
+/** Whether what it does to others only helps them, so nobody has to defend. */
+export function isHelpful(effect) {
+  if (!effect || effect.attack || effect.damage || effect.save || !hasTargetPart(effect)) return false;
+  if (effect.helpful) return true;
+  return (effect.effects ?? []).filter((entry) => entry.who === "target").every((entry) =>
+    (!entry.condition || HELPFUL.has(entry.condition)) && !entry.caps
+    && Object.values(entry.changes ?? {}).every((change) => !String(change).trim().startsWith("-")));
+}
+const HELPFUL = new Set(["regrowth", "immovable", "hiding"]);
+
 const whole = (value, max) => Math.min(max, Math.max(0, Math.floor(Number(value) || 0)));
 
+/** How far Haste and the like can lift a pool over its maximum. */
+const MOST_OVER = 6;
+
 /** The choices made on one use, with anything impossible taken out. */
-export function normalizeUse(effect, use = {}, actor = null) {
+export function normalizeUse(effect, use = {}, actor = null, item = null) {
   const attack = effect?.attack;
   const types = attack?.types ?? [];
-  const damageTypes = [attack?.damageType ?? "weapon"].flat();
+  const damageTypes = damageTypeOptions(item, effect, actor);
   // X and the extras are paid for, so never more than somebody can have.
   const purse = Object.fromEntries(["ap", "rp", "mana"].map((key) => {
     const { max = 0, uncapped = 0, value = 0, temp = 0 } = actor?.system?.[key] ?? {};
-    return [key, actor ? Math.max(max, uncapped, value) + temp : Infinity];
+    // What the card says was paid counts too: Haste can lift AP for a moment.
+    return [key, actor ? Math.max(max, uncapped, value, whole(use?.paid?.[key], Math.max(max, uncapped) + MOST_OVER)) + temp : Infinity];
   }));
   const pools = Math.min(effect?.maxX ?? Infinity, purse.ap + purse.rp + purse.mana);
   return {
@@ -49,7 +97,7 @@ export function normalizeUse(effect, use = {}, actor = null) {
       .filter((index, place, all) => {
         const before = all.slice(0, place).filter((other) => other === index).length;
         if (before >= repeats(effect.options[index])) return false;
-        const cost = Object.entries(effect.options[index].cost ?? {});
+        const cost = Object.entries(effect.options[index].cost ?? {}).filter(([, amount]) => amount > 0);
         if (cost.some(([pool, amount]) => amount > purse[pool])) return false;
         for (const [pool, amount] of cost) purse[pool] -= amount;
         return true;
@@ -76,7 +124,7 @@ export function typeCost(effect, type) {
 }
 
 /** What one use costs, by pool, before the X the player adds. */
-export function abilityCost(item, effect, use) {
+export function abilityCost(item, effect, use, { circuit = false } = {}) {
   const { apCost = 0, rpCost = 0, manaCost = 0 } = item.system;
   const cost = { ap: apCost, rp: rpCost, mana: manaCost };
   Object.assign(cost, typeCost(effect, use.type));
@@ -88,7 +136,8 @@ export function abilityCost(item, effect, use) {
   for (const option of effect ? chosen(effect, use) : []) {
     for (const pool of Object.keys(cost)) cost[pool] += Number(option.cost?.[pool]) || 0;
   }
-  return cost;
+  if (circuit) cost.mana -= 1;
+  return Object.fromEntries(Object.entries(cost).map(([pool, amount]) => [pool, Math.max(0, amount)]));
 }
 
 /** How many strikes, before the formula in it is worked out. */
@@ -127,7 +176,7 @@ export function abilityStrike({ item, actor, weapon = null, use = {} }) {
   const strike = {
     type: use.type, profile, weapon: held, critThreshold: 20, weaponGroup: null, ranged: null, accuracy, formula: "",
     keywords: new Set([...item.system.keywords ?? [], ...spec.keywords ?? []]),
-    maximize: Boolean(spec.maximize), pinpoint: false
+    maximize: Boolean(spec.maximize), crit: Boolean(spec.crit), pinpoint: false
   };
   const printed = actor.type === "character" ? null : printedAttack(system, use.type);
   const damageBonus = Number(system.boost?.damage) || 0;
@@ -142,7 +191,10 @@ export function abilityStrike({ item, actor, weapon = null, use = {} }) {
     strike.critThreshold = held.system.effectiveCrit ?? 20;
     strike.weaponGroup = held.system.group ?? null;
     strike.ranged = Boolean(held.system.isRanged);
-  } else if (printed) strike.formula = printed.damageFormula;
+  } else if (printed) {
+    strike.formula = printed.damageFormula;
+    strike.critThreshold = naturalCrit(actor);
+  }
   else if (spec.with === "spell" || actor.type !== "character") {
     strike.formula = plus(profile.damage, power * profile.powerMultiplier + damageBonus);
   } else {

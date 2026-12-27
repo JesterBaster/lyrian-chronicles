@@ -1,3 +1,5 @@
+import { damageTraits } from "./monster-traits.mjs";
+import { applyChatMode, currentChatMode } from "./chat-content.mjs";
 import { LYRIAN } from "../config.mjs";
 
 const SYSTEM_ID = "lyrian-chronicles";
@@ -123,6 +125,7 @@ export async function renderAttackCard({
   text = "",
   legacyMonsterAttack = null
 } = {}) {
+  const lockstep = Array.from(keywords ?? []).some((key) => /^lockstep$/i.test(key));
   const targets = Array.from(targetTokens ?? game.user.targets).filter((token) => token.actor).map((token) => {
     const target = token.actor;
     const cover = token.document?.getFlag(SYSTEM_ID, "cover") ?? "none";
@@ -130,7 +133,10 @@ export async function renderAttackCard({
     // A downed target is hit automatically (Sure Hit).
     const hit = defence.untargetable
       ? false
-      : sureHit || Boolean(defence.downed) || (attackRoll?.total ?? 0) >= defence.evasion;
+      : sureHit || Boolean(defence.downed) ||
+      // "This attack always matches the target's base evasion", and Offstep:
+      // "attacks against you always meet your base evasion". Dodge still works.
+        lockstep || Boolean(target.statuses?.has?.("offstep")) || (attackRoll?.total ?? 0) >= defence.evasion;
     return {
       uuid: target.uuid,
       tokenUuid: token.document?.uuid ?? null,
@@ -142,7 +148,7 @@ export async function renderAttackCard({
       coverNotes: defence.notes.join(", "),
       // Mod text the defender still has to apply by hand (Turbulent Air
       // Layer, Porcupine Hide, a Frame's elemental weakness).
-      modNotes: target.modReminders?.("defence") ?? [],
+      modNotes: [...target.modReminders?.("defence") ?? [], ...damageTraits(target)],
       untargetable: defence.untargetable,
       hit
     };
@@ -216,12 +222,13 @@ export async function renderAttackCard({
   };
   if (legacyMonsterAttack) systemFlags.monsterAttack = legacyMonsterAttack;
 
-  const message = await ChatMessage.create({
+  // A GM rolling in private keeps the attack private too.
+  const message = await ChatMessage.create(applyChatMode({
     speaker: ChatMessage.getSpeaker({ actor }),
     content,
     rolls: [attackRoll, damageRoll].filter(Boolean),
     flags: { [SYSTEM_ID]: systemFlags }
-  });
+  }, currentChatMode()));
 
   Hooks.callAll("lyrianAttack", payload, message);
   return message;

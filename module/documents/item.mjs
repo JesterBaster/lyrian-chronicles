@@ -1,6 +1,6 @@
 import { conditionLabel } from "../rules/conditions.mjs";
-import { abilityCost, abilityEffect } from "../rules/ability-effects.mjs";
-import { askUse, poisonNotes, useAutomated } from "./ability-use.mjs";
+import { abilityCost, abilityEffect, circuitReady, plainDamageType } from "../rules/ability-effects.mjs";
+import { askUse, cheapestCost, missingFor, poisonNotes, useAutomated, weaponStillHeld } from "./ability-use.mjs";
 import { isConsumable } from "../rules/consumables.mjs";
 import { CONSUMABLE_EFFECTS } from "../rules/consumable-effects.mjs";
 import { usedThisRound } from "../rules/ability-sections.mjs";
@@ -23,21 +23,36 @@ import {
 import { abilityRefused, abilitySucceeded } from "../rules/ability-result.mjs";
 import { spentSummary, REFUND_FLAG, refundRecord, refundWindow } from "../rules/ability-refund.mjs";
 import { isHeldWeapon } from "../rules/weapon-slots.mjs";
-import { applyChatMode, prepareItemChatContent } from "../rules/chat-content.mjs";
+import { applyChatMode, currentChatMode, prepareItemChatContent } from "../rules/chat-content.mjs";
 import { itemChatKeywords, itemChatStats } from "../rules/item-summary.mjs";
 import { dualWieldFollowUp, dualWieldHands } from "../rules/dual-wield.mjs";
 import { resolveDamageType } from "../rules/damage-types.mjs";
 import { buildHealingPayload } from "../rules/healing.mjs";
 import { armorBurdenForCategoryChange } from "../rules/armor.mjs";
 
+/** One use, several cards: the others point to the one a refund is written on. */
+async function linkToRefund(messages = []) {
+  const [first, ...others] = messages;
+  if (!first?.id) return;
+  for (const message of others) {
+    try {
+      await message?.setFlag?.("lyrian-chronicles", "refundCard", first.id);
+    } catch (error) {
+      console.warn("Lyrian Chronicles | could not link a card to its refund", error);
+    }
+  }
+}
+
 /** What an ability's card can do to others, and its buttons. */
-function abilityPart(item, { rolled }) {
+function abilityPart(item, { rolled, targets = [] }) {
   const effect = abilityEffect(item);
   const others = (part) => part && !part.when && part.who !== "self";
   const { damage } = effect;
   return {
-    damage: damage ? rolled.damage : 0,
-    damageType: damage ? game.i18n.localize(LYRIAN.damageTypes[damage.type]?.label ?? "") : "",
+    // Scatter rolls for each target when it is applied.
+    damage: damage ? rolled.damage || (damage.scatter ? damage.formula.replace(/@(\w)(\w*)/g, (_, a, b) => a.toUpperCase() + b) : 0) : 0,
+    damageType: damage ? game.i18n.localize(LYRIAN.damageTypes[plainDamageType(item, effect, item.actor)]?.label ?? "") : "",
+    names: targets.map((uuid) => globalThis.fromUuidSync?.(uuid)?.name).filter(Boolean).join(", "),
     fullPierce: Boolean(damage?.fullPierce), halfPierce: Boolean(damage?.halfPierce), trueDamage: Boolean(damage?.trueDamage),
     heal: others(effect.heal) ? rolled.heal : 0,
     tempHp: others(effect.tempHp) ? rolled.tempHp : 0,
@@ -239,8 +254,15 @@ export class LyrianItem extends Item {
       return abilityRefused("no-actor");
     }
     if (!requireActorActionPermission(actor)) return abilityRefused("forbidden");
+    // Always on: there is nothing to use.
+    if (this.system.timing === "passive" && !this.system.hasAttack && !this.system.hasHealing) return this.postToChat();
 
-    const action = await runExclusiveActorAction(actor, () => this._rollAbility(options));
+    // Everything that asks the player comes before the lock. While they think,
+    // others can still damage and heal them, and they can still Block.
+    const prepared = await this._prepareUse(options);
+    if (prepared.refused) return prepared.refused;
+
+    const action = await runExclusiveActorAction(actor, () => this._rollAbility({ ...options, prepared }));
     if (!action.started) {
       ui.notifications.warn(game.i18n.localize(actionLockWarningKey(action.reason)));
       return abilityRefused(action.reason ?? "busy");
@@ -252,58 +274,92 @@ export class LyrianItem extends Item {
     return action.value;
   }
 
-  async _rollAbility(options) {
-    const actor = this.actor;
-    const sys = this.system;
-
-    if (!options.ignoreRequirements || !game.user.isGM) {
-      const allowed = await confirmItemRequirements(actor, this, options);
-      if (!allowed) return abilityRefused("requirements");
-    }
-
+  /**
+   * Why this can't be used now, or "": already used, or an allowance spent.
+   * Said aloud.
+   */
+  _refusal(effect) {
+    const { actor, system: sys } = this;
     // Once per round, unless Rapid.
-    const enforceOncePerRound = game.settings.get("lyrian-chronicles", "enforceOncePerRound");
-    if (enforceOncePerRound && !sys.isRapid && usedThisRound(this, actor.items)) {
-      ui.notifications.warn(
-        game.i18n.format("LYRIAN.Warn.AlreadyUsed", { name: this.name })
-      );
-      return abilityRefused("already-used");
+    if (game.settings.get("lyrian-chronicles", "enforceOncePerRound") && !sys.isRapid && usedThisRound(this, actor.items)) {
+      ui.notifications.warn(game.i18n.format("LYRIAN.Warn.AlreadyUsed", { name: this.name }));
+      return "already-used";
     }
 
-    // One Secret Art per encounter.
-    if (sys.isSecretArt && actor.system.encounter?.secretArtUsed) {
+    // One Secret Art per encounter, except one whose own stance allows it again.
+    const again = effect?.reuse && Array.from(actor.system.boosts ?? []).some((boost) => boost.key?.startsWith(`${sys.stableId}--`));
+    if (sys.isSecretArt && actor.system.encounter?.secretArtUsed && !again) {
       ui.notifications.warn(game.i18n.localize("LYRIAN.Warn.SecretArtSpent"));
-      return abilityRefused("secret-art-spent");
+      return "secret-art-spent";
     }
 
     // "You cannot use this ability if you have already made a dual wield
     // attack this turn." The turn's free off-hand swing and an ability with
     // this keyword are the same allowance, so each has to see the other —
     // otherwise a player takes both and attacks twice for free.
-    if (sys.isDualWield && actor.system.turn?.dualWieldUsed) {
-      ui.notifications.warn(
-        game.i18n.format("LYRIAN.Warn.DualWieldSpent", { name: this.name })
-      );
-      return abilityRefused("dual-wield-spent");
+    if (sys.isDualWield && actor.system.turn?.dualWieldUsed && !(effect?.attack?.without ?? []).includes("dualWield")) {
+      ui.notifications.warn(game.i18n.format("LYRIAN.Warn.DualWieldSpent", { name: this.name }));
+      return "dual-wield-spent";
     }
 
     // A formula with a typing mistake would take the cost, throw, and leave no
     // card to give it back.
-    const effect = abilityEffect(this);
     const broken = [sys.hasAttack && sys.damageFormula, sys.hasHealing && sys.healingFormula]
       .find((formula) => formula && Roll.validate?.(formula) === false);
     if (broken) {
       ui.notifications.warn(game.i18n.format("LYRIAN.Warn.BadFormula", { name: this.name, formula: broken }));
-      return abilityRefused("formula");
+      return "formula";
+    }
+    return "";
+  }
+
+  /**
+   * Ask what has to be asked: requirements the sheet can't check, and which
+   * attack, which extras, how much "X Mana". Only once nothing else can refuse
+   * the use, and before anything is paid.
+   * @returns {Promise<{refused?: object, use?: object}>}
+   */
+  async _prepareUse(options) {
+    const { actor } = this;
+    const effect = abilityEffect(this);
+    const reason = this._refusal(effect);
+    if (reason) return { refused: abilityRefused(reason) };
+    // Not even the cheapest way to use it can be paid: say so before asking.
+    if (!options.free) {
+      const missing = missingFor(actor, cheapestCost(this, effect));
+      if (missing) {
+        ui.notifications.warn(game.i18n.format("LYRIAN.Warn.NotEnoughResources", { name: actor.name, cost: missing }));
+        return { refused: abilityRefused("payment") };
+      }
+    }
+    if (!options.ignoreRequirements || !game.user.isGM) {
+      const allowed = await confirmItemRequirements(actor, this, options);
+      if (!allowed) return { refused: abilityRefused("requirements") };
+    }
+    const use = effect || !options.free ? await askUse(this, effect) : null;
+    if (!use && (effect || !options.free)) return { refused: abilityRefused("cancelled") };
+    return { use };
+  }
+
+  async _rollAbility(options) {
+    const actor = this.actor;
+    const sys = this.system;
+    const effect = abilityEffect(this);
+    const { use, refused } = options.prepared ?? await this._prepareUse(options);
+    if (refused) return refused;
+    // Again, now that nothing can come in between.
+    const reason = this._refusal(effect);
+    if (reason) return abilityRefused(reason);
+    // Put away while the window was open: not struck with something else.
+    if (!weaponStillHeld(effect, use, actor)) {
+      ui.notifications.warn(game.i18n.format("LYRIAN.Ability.WeaponGone", { name: this.name }));
+      return abilityRefused("weapon-gone");
     }
 
     let spent = null;
-    // Which attack, which extras, how much "X Mana": only the player knows.
-    // Asked once nothing else can refuse the use, and before anything is paid.
-    const use = effect || !options.free ? await askUse(this, effect) : null;
-    if (!use && (effect || !options.free)) return abilityRefused("cancelled");
+    const circuit = !options.free && circuitReady(this, actor, Boolean(game.combat?.started));
     if (!options.free) {
-      const cost = abilityCost(this, effect, use);
+      const cost = abilityCost(this, effect, use, { circuit });
       const paid = await actor.spendResources({
         ap: cost.ap + (use.variable.ap ?? 0),
         rp: cost.rp + (use.variable.rp ?? 0),
@@ -312,12 +368,15 @@ export class LyrianItem extends Item {
       if (!paid) return abilityRefused("payment");
       spent = paid;
     }
+    if (circuit) await actor.update({ "system.encounter.circuitUsed": true });
 
+    const enforceOncePerRound = game.settings.get("lyrian-chronicles", "enforceOncePerRound");
     // Each mark is only recorded as this use's when this use set it. All three
     // were refused above if already set, so here they are always fresh.
     const markedUsedThisRound = Boolean(enforceOncePerRound && !sys.isRapid);
-    const markedDualWield = Boolean(sys.isDualWield && !actor.system.turn?.dualWieldUsed);
-    const markedSecretArt = Boolean(sys.isSecretArt);
+    const markedDualWield = Boolean(sys.isDualWield && !actor.system.turn?.dualWieldUsed
+      && !(effect?.attack?.without ?? []).includes("dualWield"));
+    const markedSecretArt = Boolean(sys.isSecretArt && !actor.system.encounter?.secretArtUsed);
 
     const updates = {};
     if (markedUsedThisRound) updates["system.usedThisRound"] = true;
@@ -333,7 +392,7 @@ export class LyrianItem extends Item {
       await actor.update({ "system.encounter.secretArtUsed": true });
     }
 
-    const refund = refundRecord({
+    const record = (undo = null) => refundRecord({
       actorUuid: actor.uuid,
       itemUuid: this.uuid,
       itemName: this.name,
@@ -341,13 +400,16 @@ export class LyrianItem extends Item {
       markedUsedThisRound,
       markedSecretArt,
       markedDualWield,
+      markedCircuit: circuit,
+      undo,
       window: refundWindow(game.combat)
     });
 
     // What the rulebook says it does, unless this copy is set up by hand.
     if (effect) {
       const outcome = await useAutomated(this, effect, use, { spent });
-      await this._attachRefund(outcome.message, refund);
+      await this._attachRefund(outcome.message, record(outcome.undo));
+      await linkToRefund(outcome.messages);
       return abilitySucceeded(outcome);
     }
 
@@ -361,7 +423,7 @@ export class LyrianItem extends Item {
       const message = healingRoll
         ? await this.postHealingCard(healingRoll)
         : await this.postToChat({ used: true, spent });
-      await this._attachRefund(message, refund);
+      await this._attachRefund(message, record());
       return abilitySucceeded({ healingRoll, message });
     }
 
@@ -378,7 +440,8 @@ export class LyrianItem extends Item {
 
     // On the first card only: one use, one refund, however many strikes.
     const [first] = attacks;
-    await this._attachRefund(first?.message, refund);
+    await this._attachRefund(first?.message, record());
+    await linkToRefund(attacks.map((attack) => attack.message));
 
     // The first strike's fields keep their old names, for anything reading
     // them; `attacks` carries every strike.
@@ -465,8 +528,8 @@ export class LyrianItem extends Item {
   async chatText() {
     const { enrichedDescription } = await prepareItemChatContent({
       description: this.system.description, requirement: "",
-      enrichHTML: foundry.applications.ux.TextEditor.implementation.enrichHTML,
-      cleanHTML: foundry.utils.cleanHTML,
+      enrichHTML: (html, options) => foundry.applications.ux.TextEditor.implementation.enrichHTML(html, options),
+      cleanHTML: (html) => foundry.utils.cleanHTML(html),
       enrichOptions: { relativeTo: this, rollData: this.getRollData() }
     });
     return enrichedDescription;
@@ -488,13 +551,13 @@ export class LyrianItem extends Item {
    */
   async postToChat({ rollMode, used = false, spent = null, results = [], consumable = null, ability = null, note = "", rolls = [] } = {}) {
     if (!requireActorActionPermission(this.actor)) return null;
-    const enrichHTML = foundry.applications.ux.TextEditor.implementation.enrichHTML;
+    const enrichHTML = (html, options) => foundry.applications.ux.TextEditor.implementation.enrichHTML(html, options);
     const enrichOptions = { relativeTo: this, rollData: this.getRollData() };
     const { enrichedDescription, enrichedRequirement } = await prepareItemChatContent({
       description: this.system.description,
       requirement: requirementText(this.system.requirements ?? this.system.requirement),
       enrichHTML,
-      cleanHTML: foundry.utils.cleanHTML,
+      cleanHTML: (html) => foundry.utils.cleanHTML(html),
       enrichOptions
     });
     const localizeKey = (table, key) => {
@@ -536,7 +599,7 @@ export class LyrianItem extends Item {
     };
     // Honour the user's current whisper setting so a GM can show one player a
     // monster ability without the rest of the table reading it.
-    applyChatMode(messageData, rollMode ?? game.settings.get("core", "rollMode"));
+    applyChatMode(messageData, rollMode ?? currentChatMode());
     return ChatMessage.create(messageData);
   }
 
@@ -563,12 +626,12 @@ export class LyrianItem extends Item {
       }
     );
 
-    const message = await ChatMessage.create({
+    const message = await ChatMessage.create(applyChatMode({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
       content,
       rolls: [roll],
       flags: { "lyrian-chronicles": { healing } }
-    });
+    }, currentChatMode()));
     Hooks.callAll("lyrianHealingRolled", healing);
     return message;
   }
