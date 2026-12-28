@@ -329,3 +329,50 @@ test("the shop window shows a player the shelf and the GM the prices", async () 
     Object.assign(game, saved);
   }
 });
+
+test("a percentage saved while the shop window opens still reaches its prices", async () => {
+  const saved = Object.fromEntries(["Hooks", "document"].map((key) => [key, globalThis[key]]));
+  const listeners = [];
+  globalThis.Hooks = { on: (name, handler) => { listeners.push([name, handler]); return handler; }, off() {}, callAll() {} };
+  globalThis.document = { activeElement: null };
+  const { debounce } = foundry.utils;
+  foundry.utils.debounce = (handler) => () => setTimeout(handler, 1);
+  try {
+    const { LyrianShop } = await import("../module/apps/shop.mjs");
+    const shop = {
+      uuid: "Actor.s", name: "S", type: "npc", items: [], system: { clim: 0, shop: { ...OPEN, sellPercent: 100 } }
+    };
+    game.actors = [shop];
+    const app = new LyrianShop({ shop });
+    Object.defineProperty(app, "rendered", { get: () => true });
+    app.element = { contains: () => false, addEventListener() {} };
+    let drawn = 0;
+    app.render = () => { drawn += 1; };
+    await app._prepareContext();
+    app._onFirstRender({}, {});
+    await new Promise((resolve) => { setTimeout(resolve, 10); });
+    assert.equal(drawn, 0, "nothing changed meanwhile");
+    // Read the prices, then the change arrives, and only then it starts to listen.
+    await app._prepareContext();
+    shop.system.shop.sellPercent = 150;
+    app._onFirstRender({}, {});
+    await new Promise((resolve) => { setTimeout(resolve, 10); });
+    assert.equal(drawn, 1);
+    // From then on every change is followed.
+    listeners.filter(([name]) => name === "updateActor").at(-1)[1](shop, { system: { shop: { sellPercent: 120 } } });
+    await new Promise((resolve) => { setTimeout(resolve, 10); });
+    assert.equal(drawn, 2);
+  } finally {
+    foundry.utils.debounce = debounce;
+    Object.assign(globalThis, saved);
+  }
+});
+
+test("the GM is told when a percentage can't do what it says", async () => {
+  const { LyrianShop } = await import("../module/apps/shop.mjs");
+  const shop = { uuid: "Actor.s", name: "S", type: "npc", items: [], system: { clim: 0, shop: { ...OPEN, sellPercent: 100, buyPercent: 120 } } };
+  game.actors = [shop];
+  assert.equal((await new LyrianShop({ shop })._prepareContext()).buyCapped, true);
+  shop.system.shop.buyPercent = 100;
+  assert.equal((await new LyrianShop({ shop })._prepareContext()).buyCapped, false);
+});

@@ -46,6 +46,12 @@ export class LyrianShop extends HandlebarsApplicationMixin(ApplicationV2) {
     return mine.sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  /** What the prices on screen depend on. */
+  #basis() {
+    return JSON.stringify([this.shop.system.shop, this.shop.system.clim, this.actor?.system.clim,
+      Array.from(this.shop.items ?? []).length, Array.from(this.actor?.items ?? []).length]);
+  }
+
   async _prepareContext() {
     const customers = this.#customers();
     if (!this.actor || !customers.includes(this.actor)) {
@@ -55,6 +61,7 @@ export class LyrianShop extends HandlebarsApplicationMixin(ApplicationV2) {
     // The one on screen stays in the list if it closes meanwhile.
     if (!shops.includes(this.shop)) shops.unshift(this.shop);
     const settings = this.shop.system.shop;
+    this.#drawn = this.#basis();
     // One that doesn't buy only sells: the buttons have to know it too.
     if (!settings.buys) this.side = "buy";
     const selling = this.side === "sell";
@@ -79,6 +86,8 @@ export class LyrianShop extends HandlebarsApplicationMixin(ApplicationV2) {
       settings,
       isGM: game.user.isGM,
       canPrice: game.user.isGM && !selling,
+      // Never more than it asks, or a purchase could be sold back at a profit.
+      buyCapped: settings.buys && settings.buyPercent > settings.sellPercent,
       query: this.query,
       hasPurse: !settings.unlimited,
       shopClim: Number(this.shop.system.clim) || 0,
@@ -96,6 +105,7 @@ export class LyrianShop extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #hooks = [];
   #stale = false;
+  #drawn = "";
 
   /** @override Follow the shelf and the purse while the window is open. */
   _onFirstRender(context, options) {
@@ -118,6 +128,9 @@ export class LyrianShop extends HandlebarsApplicationMixin(ApplicationV2) {
         if (changed === this.shop || changed === this.actor || opened) refresh();
       })]);
     }
+    // Something was still being saved when the prices were read: a percentage
+    // changed on the NPC's sheet, and then this window opened straight away.
+    if (this.#drawn !== this.#basis()) refresh();
   }
 
   /** @override */
@@ -147,6 +160,15 @@ export class LyrianShop extends HandlebarsApplicationMixin(ApplicationV2) {
       const item = this.shop.items.get(itemId);
       if (text === "") await item?.unsetFlag(SYSTEM_ID, "shopPrice");
       else await item?.setFlag(SYSTEM_ID, "shopPrice", Math.max(0, Math.trunc(Number(text) || 0)));
+    });
+    on("[data-shop-percent]", async (event) => {
+      if (!game.user.isGM) return;
+      const { shopPercent: key } = event.currentTarget.dataset;
+      const text = event.currentTarget.value.trim();
+      const standard = this.shop.system.schema?.fields?.shop?.fields?.[key]?.initial ?? this.shop.system.shop[key];
+      await this.shop.update({ [`system.shop.${key}`]: text === "" ? standard : Math.max(0, Math.trunc(Number(text) || 0)) });
+      // At once, also when Enter left the cursor in the box.
+      this.render();
     });
     on("[data-shop-quantity]", (event) => {
       this.counts.set(event.currentTarget.closest("[data-item-id]").dataset.itemId, Number(event.currentTarget.value) || 1);

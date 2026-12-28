@@ -29,6 +29,13 @@
     {{/if}}
     <input type="search" id="lyr-shop-search" data-shop-search value="{{query}}" placeholder="{{localize "LYRIAN.Shop.Search"}}" aria-label="{{localize "LYRIAN.Shop.Search"}}" />
   </div>
+  {{#if isGM}}
+    <div class="lyr-shop__percents">
+      <label>{{localize "LYRIAN.Shop.SellPercent"}} <input type="number" id="lyr-shop-sell-percent" data-shop-percent="sellPercent" value="{{settings.sellPercent}}" min="0" step="1" /></label>
+      {{#if settings.buys}}<label>{{localize "LYRIAN.Shop.BuyPercent"}} <input type="number" id="lyr-shop-buy-percent" data-shop-percent="buyPercent" value="{{settings.buyPercent}}" min="0" step="1" /></label>{{/if}}
+    </div>
+    {{#if buyCapped}}<p class="lyr-warn">{{localize "LYRIAN.Shop.BuyCapped" percent=settings.sellPercent}}</p>{{/if}}
+  {{/if}}
   {{#if canPrice}}<p class="lyr-note">{{localize "LYRIAN.Shop.PriceHint"}}</p>{{/if}}
 
   <ul class="lyr-list lyr-shop__list">
@@ -39,6 +46,7 @@
           <span class="lyr-row__name">{{row.name}}</span>
           <span class="lyr-row__meta">
             {{#if row.price}}<strong class="lyr-shop__price">{{row.price}} {{localize "LYRIAN.UI.Clim"}}</strong>{{else}}<em class="lyr-warn">{{localize "LYRIAN.Shop.NeedsPrice"}}</em>{{/if}}
+            {{#if ../canPrice}}{{#unless (eq row.ownPrice "")}} · <em>{{localize "LYRIAN.Shop.OwnPriceSet"}}</em>{{/unless}}{{/if}}
             {{#if row.stock}} · {{#if ../selling}}{{localize "LYRIAN.Shop.YouHave" count=row.stock}}{{else}}{{localize "LYRIAN.Shop.InStock" count=row.stock}}{{/if}}{{/if}}
             {{#if row.mods}} · {{localize "LYRIAN.Shop.WithMods" count=row.mods}}{{/if}}
             {{#if row.hidden}} · {{localize "LYRIAN.Shop.Hidden"}}{{/if}}
