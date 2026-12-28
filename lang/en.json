@@ -1527,5 +1527,7 @@
   "LYRIAN.Refund.CardRefunded": "This use was refunded, so its card no longer does anything.",
   "LYRIAN.Warn.DamageLowered": "The attacker's bonuses have ended: {damage} damage instead of {claimed}.",
   "LYRIAN.Ability.Immune": "{effect}: immune ({trait})",
-  "LYRIAN.Ability.WeaponGone": "The weapon you chose is no longer in hand. {name} was not used."
+  "LYRIAN.Ability.WeaponGone": "The weapon you chose is no longer in hand. {name} was not used.",
+  "LYRIAN.Shop.BuyCapped": "A shop never pays more than it asks, or players could sell things back at a profit. It buys at {percent}%.",
+  "LYRIAN.Shop.OwnPriceSet": "your own price, so the percentage doesn't change it"
 }

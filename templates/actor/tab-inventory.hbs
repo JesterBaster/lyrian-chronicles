@@ -36,8 +36,8 @@
           <div class="lyr-field-grid">
             <label class="lyr-check"><input type="checkbox" name="system.shop.unlimited" {{checked system.shop.unlimited}} /> {{localize "LYRIAN.Shop.Unlimited"}}</label>
             <label class="lyr-check"><input type="checkbox" name="system.shop.buys" {{checked system.shop.buys}} /> {{localize "LYRIAN.Shop.Buys"}}</label>
-            <label>{{localize "LYRIAN.Shop.SellPercent"}} <input type="number" name="system.shop.sellPercent" value="{{system.shop.sellPercent}}" min="0" step="5" /></label>
-            <label>{{localize "LYRIAN.Shop.BuyPercent"}} <input type="number" name="system.shop.buyPercent" value="{{system.shop.buyPercent}}" min="0" step="5" /></label>
+            <label>{{localize "LYRIAN.Shop.SellPercent"}} <input type="number" name="system.shop.sellPercent" value="{{system.shop.sellPercent}}" min="0" step="1" /></label>
+            <label>{{localize "LYRIAN.Shop.BuyPercent"}} <input type="number" name="system.shop.buyPercent" value="{{system.shop.buyPercent}}" min="0" step="1" /></label>
           </div>
           {{#unless system.shop.unlimited}}<p class="lyr-note">{{localize "LYRIAN.Shop.PurseHint" clim=system.clim}}</p>{{/unless}}
           <button type="button" data-action="openShop"><i class="fa-solid fa-store"></i> {{localize "LYRIAN.Shop.Manage"}}</button>
