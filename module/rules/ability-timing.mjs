@@ -53,7 +53,8 @@ const plain = (html) => String(html ?? "").replace(/<[^>]*>|&nbsp;/g, " ").repla
  * picked by hand stays, and so does an ability somebody gave an attack.
  */
 export function correctedTiming(system = {}) {
-  if (system.timing !== "action") return "";
+  // None of the wrong ones had a cost filled in, so that was done by hand too.
+  if (system.timing !== "action" || system.apCost > 0 || system.rpCost > 0) return "";
   if (alwaysOn(system.stableId)) return system.hasAttack || system.hasHealing ? "" : "passive";
   // Copies from before 0.6.50 wrote "X RP" as "-1 RP". A monster's cost is
   // only in its text.

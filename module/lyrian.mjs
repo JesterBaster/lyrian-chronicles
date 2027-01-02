@@ -8,7 +8,7 @@ import { initializeShops, openShopWindow } from "./trade/shop-service.mjs";
 import { attackOutcome, postResultCard } from "./rules/result-card.mjs";
 import { hasStrayHouseAbilities, missingBreakthroughAbilities } from "./rules/breakthrough-effects.mjs";
 import { missingKeyAbilities } from "./rules/key-ability-grants.mjs";
-import { canBlockPetrified, isPetrified } from "./rules/conditions.mjs";
+import { isPetrified, petrifiedCannot } from "./rules/conditions.mjs";
 import { LYRIAN } from "./config.mjs";
 import { LyrianCharacter, LyrianNPC } from "./data/actor.mjs";
 import {
@@ -442,6 +442,7 @@ async function applyConsumableFromCard({ key = "", name = "", targets = [], acto
       const resolved = actor.getFlag(SYSTEM_ID, "resolvedAttacks") ?? {};
       // Fire and webs catch the same creature again on a later turn.
       if (!effect.later && resolved[messageId]) return { duplicate: true };
+      if (block && petrifiedCannot(actor, "block")) return { cancelled: true };
       if (block && !(await actor.spendResources({ rp: 1 }))) return { cancelled: true };
       await actor.update(resolvedAttackFlagUpdate({
         systemId: SYSTEM_ID, resolved, messageId, value: { consumable: key, at: Date.now() }
@@ -579,10 +580,7 @@ async function onChatAction(event, message) {
 
       // "All attacks against you automatically hit and you cannot take any actions."
       const petrified = isPetrified(actor);
-      if (petrified && defence !== "none" && !(defence === "block" && canBlockPetrified(actor))) {
-        ui.notifications.warn(game.i18n.format("LYRIAN.Warn.Petrified", { name: actor.name }));
-        return { cancelled: true };
-      }
+      if (petrifiedCannot(actor, defence)) return { cancelled: true };
 
       // Checked now, not when the card was rolled: the target may have gone
       // down since. Full cover still wins; a downed target behind it is unseen.
@@ -625,7 +623,7 @@ async function onChatAction(event, message) {
         systemId: SYSTEM_ID,
         resolved,
         messageId: message.id,
-        value: { defence, at: Date.now(), ...(attack.salvo ? { salvo: attack.salvo } : {}) }
+        value: { defence, at: Date.now(), ...(attack.salvo && !target.untargetable ? { salvo: attack.salvo } : {}) }
       }));
 
       if (!outcome.hits) {

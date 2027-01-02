@@ -239,12 +239,12 @@ async function notMoved(offer, card) {
 }
 
 async function exchange(offer, from, to) {
-
-  const plan = planTrade({
+  const planNow = () => planTrade({
     offer,
     from: { items: from.items, clim: from.system.clim },
     to: { items: to.items, clim: to.system.clim }
   });
+  const plan = planNow();
 
   if (!plan.ok) {
     const shortage = plan.shortages[0];
@@ -271,47 +271,51 @@ async function exchange(offer, from, to) {
     take: describeSide(to, offer.take)
   };
 
-  // Both sides' copies first: if one can't be made, the others are taken back
-  // and nobody has given anything.
-  const made = [];
+  // All of it or none of it: every step leaves behind how to undo it. Both
+  // sides' copies come first, so nobody gives anything before they all exist.
+  const undo = [];
   try {
-    made.push([to, await createGoods(to, plan.fromSide.hosts)]);
-    made.push([from, await createGoods(from, plan.toSide.hosts)]);
+    for (const [receiver, side] of [[to, plan.fromSide], [from, plan.toSide]]) {
+      const ids = await createGoods(receiver, side.hosts);
+      undo.push(() => takeBack(receiver, ids));
+    }
+    // An item can be deleted from a sheet while the copies are being made.
+    if (!planNow().ok) throw new Error("What was offered is no longer there");
+
+    const purses = settleClim({
+      fromClim: from.system.clim,
+      toClim: to.system.clim,
+      give: plan.fromSide.clim,
+      take: plan.toSide.clim
+    });
+    for (const [owner, clim] of [[from, purses.from], [to, purses.to]]) {
+      if (clim === undefined) continue;
+      const before = owner.system.clim;
+      await owner.update({ "system.clim": clim });
+      undo.push(() => owner.update({ "system.clim": before }));
+    }
+    await removeGoods(from, plan.fromSide, undo);
+    await removeGoods(to, plan.toSide, undo);
   } catch (error) {
     console.error("Lyrian Chronicles | A trade could not be settled", error);
-    for (const [receiver, ids] of made) await takeBack(receiver, ids);
+    for (const step of undo.reverse()) {
+      await step().catch((problem) => console.error("Lyrian Chronicles | Part of a trade could not be undone", problem));
+    }
     return notMoved(offer, card);
   }
-  await removeGoods(from, plan.fromSide);
-  await removeGoods(to, plan.toSide);
-
-  const purses = settleClim({
-    fromClim: from.system.clim,
-    toClim: to.system.clim,
-    give: plan.fromSide.clim,
-    take: plan.toSide.clim
-  });
-  if (purses.from !== undefined) await from.update({ "system.clim": purses.from });
-  if (purses.to !== undefined) await to.update({ "system.clim": purses.to });
 
   await postTradeCard({ ...card, settled: true });
   Hooks.callAll("lyrianTrade", { offer, settled: true });
   return offer;
 }
 
-/** Create the receiver's copies, then remove the giver's originals. */
-export async function moveGoods(giver, receiver, side) {
-  await createGoods(receiver, side.hosts);
-  await removeGoods(giver, side);
-}
-
 async function takeBack(receiver, ids) {
-  const left = ids.filter((id) => receiver.items.has(id));
+  const left = ids.filter((id) => receiver.items.get(id));
   if (left.length) await receiver.deleteEmbeddedDocuments("Item", left);
 }
 
 /** The receiver's copies, all of them or none. Returns their ids. */
-async function createGoods(receiver, hosts) {
+export async function createGoods(receiver, hosts) {
   const ids = [];
   const create = async (data) => {
     const created = await receiver.createEmbeddedDocuments("Item", data) ?? [];
@@ -344,13 +348,24 @@ async function createHost(receiver, host, create) {
   await create(host.mods.map((mod) => repointInstalledMod(mod, created.id, created.name)));
 }
 
-async function removeGoods(giver, side) {
-  // Removed only once the copies exist, so a failure loses nothing.
+/** Take the originals away, adding to `undo` how to give them back. */
+async function removeGoods(giver, side, undo) {
   if (side.sourceUpdates.length) {
+    const before = side.sourceUpdates.map(({ _id }) => (
+      { _id, "system.quantity": giver.items.get(_id).system.quantity }));
     await giver.updateEmbeddedDocuments("Item", side.sourceUpdates);
+    undo.push(() => giver.updateEmbeddedDocuments("Item", before));
   }
   if (side.sourceDeletes.length) {
-    await giver.deleteEmbeddedDocuments("Item", [...new Set(side.sourceDeletes)]);
+    const ids = [...new Set(side.sourceDeletes)];
+    const kept = ids.map((id) => giver.items.get(id).toObject());
+    undo.push(async () => {
+      const lost = kept.filter((item) => !giver.items.get(item._id));
+      if (lost.length) await giver.createEmbeddedDocuments("Item", lost, { keepId: true });
+    });
+    await giver.deleteEmbeddedDocuments("Item", ids);
+    // A module can refuse that too without an error.
+    if (ids.some((id) => giver.items.get(id))) throw new Error(`${giver.name} still has what was traded`);
   }
 }
 

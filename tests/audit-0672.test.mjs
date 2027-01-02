@@ -5,8 +5,9 @@ import test from "node:test";
 import { harness } from "./fixtures/creation-harness.mjs";
 import { KEY_ABILITY_GRANTS, keyAbilityGrant, missingKeyAbilities } from "../module/rules/key-ability-grants.mjs";
 import { alwaysOn, correctedTiming, paidWithRp } from "../module/rules/ability-timing.mjs";
+import { CHARACTER_FILE_UPGRADES } from "../module/rules/character-transfer.mjs";
 import { coveredBySalvo } from "../module/rules/resolved-attacks.mjs";
-import { canBlockPetrified, isPetrified } from "../module/rules/conditions.mjs";
+import { canBlockPetrified, isPetrified, petrifiedCannot } from "../module/rules/conditions.mjs";
 import { convertOfficialEquipment } from "../module/rules/equipment-import.mjs";
 
 const { LyrianActor, PACKS, evaluateItemRequirements } = await harness();
@@ -55,10 +56,17 @@ test("a class on the sheet gives the ability its key ability names, once", async
     await dragoon.actor.syncProgressionFeatures();
     assert.equal(dragoon.given("ability--jump").length, 1);
 
-    // Three classes give Glide.
+    // Three classes give Glide. When one goes, the same copy passes to another.
     const mages = classOwner(["Aeromancer", "Windbringer"]);
     await mages.actor.syncProgressionFeatures();
+    const [glide] = mages.given("ability--glide");
     assert.equal(mages.given("ability--glide").length, 1);
+    await mages.actor.deleteEmbeddedDocuments("Item", [Array.from(mages.actor.items).find((item) => item.name === "Aeromancer").id]);
+    await mages.actor.syncProgressionFeatures();
+    assert.deepEqual(mages.given("ability--glide").map((item) => item.id), [glide.id]);
+    await mages.actor.deleteEmbeddedDocuments("Item", [Array.from(mages.actor.items).find((item) => item.name === "Windbringer").id]);
+    await mages.actor.syncProgressionFeatures();
+    assert.equal(mages.given("ability--glide").length, 0);
   } finally {
     globalThis.fromUuid = saved;
   }
@@ -95,11 +103,12 @@ test("plural weapons, any melee weapon, and forms and stances are read right", a
 
 /* 3 and 4: trades ------------------------------------------------------- */
 
-async function table({ refuse = [], lose = [] } = {}) {
+async function table({ refuse = [], lose = [], keep = [], vanish = [], broke = [] } = {}) {
   const actors = {};
   const cards = [];
   const actor = (id, clim, items, owner) => {
-    const list = items.map((item) => structuredClone(item));
+    const live = (item) => Object.assign(structuredClone(item), { toObject() { const { toObject, id: _id, ...data } = this; return { _id, ...structuredClone(data) }; } });
+    const list = items.map(live);
     let made = 0;
     actors[id] = {
       uuid: id, id, name: id, type: "character", system: { clim }, isOwner: true,
@@ -107,16 +116,19 @@ async function table({ refuse = [], lose = [] } = {}) {
       items: Object.assign(list, {
         get: (key) => list.find((item) => item.id === key), has: (key) => list.some((item) => item.id === key)
       }),
-      async update(changes) { if ("system.clim" in changes) this.system.clim = changes["system.clim"]; },
-      async createEmbeddedDocuments(_type, data) {
+      async update(changes) { if (broke.includes(id)) throw new Error("no"); if ("system.clim" in changes) this.system.clim = changes["system.clim"]; },
+      async createEmbeddedDocuments(_type, data, { keepId } = {}) {
+        // Somebody deletes their own side from the sheet meanwhile.
+        for (const giver of vanish) actors[giver].items.length = 0;
         if (refuse.includes(id)) throw new Error("no");
         if (lose.includes(id)) return [];
-        const created = data.map((entry) => ({ ...structuredClone(entry), id: `${id}-new-${made += 1}` }));
+        const created = data.map((entry) => live({ ...structuredClone(entry), id: keepId ? entry._id : `${id}-new-${made += 1}` }));
         list.push(...created);
         return created;
       },
       async updateEmbeddedDocuments() {},
       async deleteEmbeddedDocuments(_type, ids) {
+        if (keep.includes(id) && ids.every((key) => !key.includes("new"))) return;
         for (const key of ids) list.splice(list.findIndex((item) => item.id === key), 1);
       }
     };
@@ -167,7 +179,8 @@ test("only what was accepted is settled", async () => {
 
 test("a trade that can't be finished leaves both sides as they were", async () => {
   // Bob's copy is made first, then Ann's fails, with an error or in silence.
-  for (const problem of [{ refuse: ["Ann"] }, { lose: ["Ann"] }, { lose: ["Bob"] }]) {
+  for (const problem of [{ refuse: ["Ann"] }, { lose: ["Ann"] }, { lose: ["Bob"] },
+    { keep: ["Ann"] }, { keep: ["Bob"] }, { broke: ["Ann"] }, { broke: ["Bob"] }]) {
     const t = await table(problem);
     t.actor("Ann", 50, [gear("s", "Sword")], "ann");
     t.actor("Bob", 50, [gear("p", "Potion")], "bob");
@@ -178,6 +191,16 @@ test("a trade that can't be finished leaves both sides as they were", async () =
     assert.deepEqual([t.actors.Ann.system.clim, t.actors.Bob.system.clim], [50, 50]);
     assert.deepEqual([t.cards.at(-1).settled, t.cards.at(-1).retry], [false, true]);
   }
+});
+
+test("goods deleted from a sheet mid-trade don't leave the other side with both", async () => {
+  const t = await table({ vanish: ["Ann"] });
+  t.actor("Ann", 0, [gear("s", "Sword")], "ann");
+  t.actor("Bob", 0, [gear("p", "Potion")], "bob");
+  const { error } = console;
+  console.error = () => {};
+  try { await t.service.settleTrade(offer(line("s"), line("p"))); } finally { console.error = error; }
+  assert.deepEqual([t.names("Ann"), t.names("Bob")], [[], ["Potion"]]);
 });
 
 test("a trade waits for somebody in the middle of an action", async () => {
@@ -255,6 +278,8 @@ test("copies already on sheets are corrected to what the compendium says now", (
   // Set by hand, or given an attack by hand: left alone.
   assert.equal(correctedTiming({ stableId: "ability--hover", timing: "encounterStart" }), "");
   assert.equal(correctedTiming({ stableId: "ability--hover", timing: "action", hasAttack: true }), "");
+  assert.equal(correctedTiming({ stableId: "ability--parry", timing: "action", rawCost: "1 RP", apCost: 1 }), "");
+  for (const items of [[null], {}, undefined]) CHARACTER_FILE_UPGRADES["0.6.73"]({ items });
 });
 
 test("the 0.6.73 migration goes on past a sheet that can't be written", async () => {
@@ -308,6 +333,10 @@ test("a petrified target is always hit and can't react, except to Block in Statu
   actor.system.boosts.push({ key: "ability--statue-form--0" });
   assert.equal(canBlockPetrified(actor), true);
   const main = read("module/lyrian.mjs");
-  assert.ok(main.indexOf("LYRIAN.Warn.Petrified") < main.indexOf("actor.spendResources({ rp: outcome.rpCost })"), "nothing is paid first");
+  assert.deepEqual(["none", "dodge", "block"].map((defence) => petrifiedCannot(actor, defence)), [false, true, false]);
+  actor.system.boosts = [];
+  assert.equal(petrifiedCannot(actor, "block"), true);
+  assert.match(read("module/documents/ability-cards.mjs"), /petrifiedCannot\(actor, "block"\)/);
+  assert.ok(main.indexOf("petrifiedCannot(actor, defence)") < main.indexOf("actor.spendResources({ rp: outcome.rpCost })"), "nothing is paid first");
   assert.match(main, /hit: target\.hit \|\| petrified/);
 });

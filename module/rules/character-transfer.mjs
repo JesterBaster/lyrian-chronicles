@@ -36,8 +36,8 @@ export const CHARACTER_FILE_UPGRADES = Object.freeze({
   "0.6.67": () => {},
   // Always-on abilities and "0 RP" reactions were saved as actions.
   "0.6.73": (data) => {
-    for (const item of data.items ?? []) {
-      const timing = item.type === "ability" ? correctedTiming(item.system) : "";
+    for (const item of Array.isArray(data.items) ? data.items : []) {
+      const timing = item?.type === "ability" ? correctedTiming(item.system) : "";
       if (timing) item.system.timing = timing;
     }
   }

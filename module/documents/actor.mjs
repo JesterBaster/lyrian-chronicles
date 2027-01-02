@@ -369,11 +369,12 @@ export class LyrianActor extends Actor {
     for (const [key, grant] of expected) {
       if (generatedByKey.has(key)) continue;
 
-      // A hand-added ability taken over by a source that has gone (a race the
-      // wizard replaced) passes to the new one instead of gaining a twin.
+      // An ability whose source has gone (a race the wizard replaced, one of
+      // two classes that give it) passes to the new one, with whatever the
+      // player changed on it, instead of being swapped for a fresh copy.
       const orphan = generated.find((item) => {
         const source = item.getFlag("lyrian-chronicles", "featureSource");
-        return source?.adopted && source.stableId === grant.stableId && !moved.has(item.id) &&
+        return source.stableId === grant.stableId && !moved.has(item.id) &&
           !duplicateIds.has(item.id) && !expected.has(featureSourceKey(source));
       });
       if (orphan) moved.add(orphan.id);
@@ -392,7 +393,7 @@ export class LyrianActor extends Actor {
         requiredLevel: grant.requiredLevel,
         role: grant.role,
         // Was on the sheet before this source: it stays when the source goes.
-        ...(owned ? { adopted: true } : {})
+        ...(owned && (!orphan || orphan.getFlag("lyrian-chronicles", "featureSource").adopted) ? { adopted: true } : {})
       };
       if (owned) {
         update.push({

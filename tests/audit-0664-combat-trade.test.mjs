@@ -95,7 +95,8 @@ test("a strike is checked against the weapon that made it, held or not", async (
 async function table() {
   const actors = {};
   const actor = (id, clim, items = [], owners = []) => {
-    const list = [...items];
+    const live = (item) => ({ ...item, toObject: () => ({ ...structuredClone(item), _id: item.id }) });
+    const list = items.map(live);
     actors[id] = {
       uuid: id, id, name: id, type: "character", system: { clim }, isOwner: true,
       testUserPermission: (user) => user.isGM || owners.includes(user.id),

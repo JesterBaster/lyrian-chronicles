@@ -149,6 +149,11 @@
   footer .wrap { padding-block: 2.25rem; display: grid; gap: 0.75rem; }
   footer p { max-width: 46rem; }
 
+  /* Room for text enlarged in the browser */
+  .rolls, .meters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+  .target__buttons { grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.2rem), 1fr)); }
+  h1, h2, dt, dd { overflow-wrap: anywhere; }
+
   @media (max-width: 860px) {
     .hero__body { grid-template-columns: minmax(0, 1fr); gap: 3rem; padding-block: 2rem 3.5rem; }
     .example { justify-self: start; max-width: 30rem; }
@@ -202,7 +207,7 @@
         <p class="card__sub">Heavy Attack</p>
         <div class="rolls">
           <div class="roll">Accuracy <b>16</b> <small>1d20 + 4</small></div>
-          <div class="roll roll--damage">Damage <b>25</b> <small>4d6 + 10</small></div>
+          <div class="roll roll--damage">Damage <b>25</b> <small>5d6 + 10</small></div>
         </div>
         <div class="target" id="target">
           <p class="target__name">Your character</p>
@@ -264,7 +269,7 @@
 
   <section id="contents">
     <h2>In the compendiums</h2>
-    <p class="intro">Ready to drag onto a sheet as soon as the world opens, with links back to the official rulebook.</p>
+    <p class="intro">Ready to drag onto a sheet as soon as the world opens, each linked to its source.</p>
     <dl class="index">
       <div><dt>Abilities</dt><dd>973</dd></div>
       <div><dt>Key abilities</dt><dd>182</dd></div>
@@ -288,9 +293,9 @@
     <div>
       <h2>Works with your modules</h2>
       <ul>
-        <li><strong>Token Action HUD Core</strong> gets a full HUD, with nothing else to install.</li>
+        <li><strong>Token Action HUD Core</strong> gets a full HUD, with no companion module to add. It needs socketlib, as it always does.</li>
         <li><strong>Drag Ruler</strong> colours a move by the AP it costs.</li>
-        <li><strong>Dice So Nice!</strong> rolls every die, in Lyrian gold.</li>
+        <li><strong>Dice So Nice!</strong> rolls every die, in Lyrian gold unless you pick a colour.</li>
         <li><strong>Sequencer</strong> can draw effects from the attacker to each target.</li>
         <li><strong>Others</strong> that work on scenes, tokens or chat are fine. Modules made for another game, such as D&amp;D 5e, are not.</li>
       </ul>
@@ -301,7 +306,7 @@
         <li>Stealth, and how hard a grapple is to escape</li>
         <li>Mounted combat</li>
         <li>Where gathering spots are and when they run out</li>
-        <li>Interludes and housing</li>
+        <li>Handing out interlude points, and housing</li>
         <li>Abilities that need a ruling. Their card shows the rules text.</li>
       </ul>
     </div>

@@ -1,7 +1,7 @@
 import { runExclusiveActorAction } from "../rules/action-transactions.mjs";
 import { canOfferFrom, selectTradeAuthority } from "../rules/trade-routing.mjs";
 import { matchingStack, planPurchase, planSale } from "../rules/shop.mjs";
-import { moveGoods, runSettlement } from "./trade-service.mjs";
+import { createGoods, runSettlement } from "./trade-service.mjs";
 
 const SYSTEM_ID = "lyrian-chronicles";
 const SOCKET_NAMESPACE = `system.${SYSTEM_ID}`;
@@ -92,7 +92,7 @@ async function settle(request, shop, actor) {
   if (buying) {
     await pay(actor, -plan.total);
     try {
-      await deliver(actor, shop, plan);
+      await deliver(actor, plan);
     } catch (error) {
       await pay(actor, plan.total);
       throw error;
@@ -100,13 +100,11 @@ async function settle(request, shop, actor) {
     await takeAway(shop, plan);
     if (!unlimited) await pay(shop, plan.total);
   } else {
+    // A shop that never runs out doesn't fill up either.
+    if (!unlimited) await deliver(shop, plan);
     await takeAway(actor, plan);
     await pay(actor, plan.total);
-    // A shop that never runs out doesn't fill up either.
-    if (!unlimited) {
-      await deliver(shop, actor, plan);
-      await pay(shop, -plan.total);
-    }
+    if (!unlimited) await pay(shop, -plan.total);
   }
   await postReceipt({ buying, actor, shop, plan });
   Hooks.callAll("lyrianShop", { ...request, name: plan.name, quantity: plan.count, total: plan.total });
@@ -114,10 +112,10 @@ async function settle(request, shop, actor) {
 }
 
 /** Hand the goods over: onto a stack of the same thing, or as new items. */
-async function deliver(receiver, giver, { hosts }) {
+async function deliver(receiver, { hosts }) {
   const [host] = hosts;
   const stack = host.mods.length ? null : matchingStack(host.data, receiver.items);
-  if (!stack) return moveGoods(giver, receiver, { hosts, sourceUpdates: [], sourceDeletes: [] });
+  if (!stack) return createGoods(receiver, hosts);
   return stack.update({ "system.quantity": (Number(stack.system.quantity) || 0) + host.data.system.quantity });
 }
 
