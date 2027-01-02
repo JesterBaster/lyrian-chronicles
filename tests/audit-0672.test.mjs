@@ -203,6 +203,23 @@ test("goods deleted from a sheet mid-trade don't leave the other side with both"
   assert.deepEqual([t.names("Ann"), t.names("Bob")], [[], ["Potion"]]);
 });
 
+test("if a trade can't be undone either, nobody's item is lost", async () => {
+  const t = await table({ keep: ["Bob"], refuse: [] });
+  const ann = t.actor("Ann", 0, [gear("s", "Sword")], "ann");
+  t.actor("Bob", 0, [gear("p", "Potion")], "bob");
+  const create = ann.createEmbeddedDocuments;
+  ann.createEmbeddedDocuments = (type, data, options = {}) => {
+    if (options.keepId) throw new Error("no");
+    return create.call(ann, type, data, options);
+  };
+  const { error } = console;
+  console.error = () => {};
+  try { await t.service.settleTrade(offer(line("s"), line("p"))); } finally { console.error = error; }
+  assert.ok(t.names("Bob").includes("Sword"));
+  assert.ok(t.names("Bob").includes("Potion"));
+  assert.deepEqual([t.cards.at(-1).settled, t.cards.at(-1).retry], [false, false]);
+});
+
 test("a trade waits for somebody in the middle of an action", async () => {
   const { runExclusiveActorAction } = await import("../module/rules/action-transactions.mjs");
   const t = await table();

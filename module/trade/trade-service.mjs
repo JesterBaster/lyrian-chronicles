@@ -279,8 +279,11 @@ async function exchange(offer, from, to) {
       const ids = await createGoods(receiver, side.hosts);
       undo.push(() => takeBack(receiver, ids));
     }
-    // An item can be deleted from a sheet while the copies are being made.
-    if (!planNow().ok) throw new Error("What was offered is no longer there");
+    // An item can be deleted or used up while the copies are being made.
+    const now = planNow();
+    const originals = ({ fromSide, toSide }) => JSON.stringify(
+      [fromSide, toSide].map((side) => [side.sourceUpdates, side.sourceDeletes]));
+    if (!now.ok || originals(now) !== originals(plan)) throw new Error("What was offered is no longer there");
 
     const purses = settleClim({
       fromClim: from.system.clim,
@@ -292,14 +295,22 @@ async function exchange(offer, from, to) {
       if (clim === undefined) continue;
       const before = owner.system.clim;
       await owner.update({ "system.clim": clim });
+      if (owner.system.clim !== clim) throw new Error(`${owner.name}'s Clim could not be changed`);
       undo.push(() => owner.update({ "system.clim": before }));
     }
     await removeGoods(from, plan.fromSide, undo);
     await removeGoods(to, plan.toSide, undo);
   } catch (error) {
     console.error("Lyrian Chronicles | A trade could not be settled", error);
-    for (const step of undo.reverse()) {
-      await step().catch((problem) => console.error("Lyrian Chronicles | Part of a trade could not be undone", problem));
+    try {
+      for (const step of undo.reverse()) await step();
+    } catch (problem) {
+      // Stops here, before the copies are taken back: if somebody's own item
+      // can't be returned, its copy is the only one left.
+      console.error("Lyrian Chronicles | A trade could not be undone", problem);
+      ui.notifications.error(game.i18n.localize("LYRIAN.Trade.HalfDone"), { permanent: true });
+      await postTradeCard({ ...card, settled: false });
+      return null;
     }
     return notMoved(offer, card);
   }
@@ -349,12 +360,15 @@ async function createHost(receiver, host, create) {
 }
 
 /** Take the originals away, adding to `undo` how to give them back. */
-async function removeGoods(giver, side, undo) {
+export async function removeGoods(giver, side, undo) {
   if (side.sourceUpdates.length) {
     const before = side.sourceUpdates.map(({ _id }) => (
       { _id, "system.quantity": giver.items.get(_id).system.quantity }));
     await giver.updateEmbeddedDocuments("Item", side.sourceUpdates);
     undo.push(() => giver.updateEmbeddedDocuments("Item", before));
+    if (side.sourceUpdates.some((change) => giver.items.get(change._id).system.quantity !== change["system.quantity"])) {
+      throw new Error(`${giver.name} still has what was handed over`);
+    }
   }
   if (side.sourceDeletes.length) {
     const ids = [...new Set(side.sourceDeletes)];
@@ -365,7 +379,7 @@ async function removeGoods(giver, side, undo) {
     });
     await giver.deleteEmbeddedDocuments("Item", ids);
     // A module can refuse that too without an error.
-    if (ids.some((id) => giver.items.get(id))) throw new Error(`${giver.name} still has what was traded`);
+    if (ids.some((id) => giver.items.get(id))) throw new Error(`${giver.name} still has what was handed over`);
   }
 }
 

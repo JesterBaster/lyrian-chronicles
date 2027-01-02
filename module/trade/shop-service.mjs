@@ -1,7 +1,7 @@
 import { runExclusiveActorAction } from "../rules/action-transactions.mjs";
 import { canOfferFrom, selectTradeAuthority } from "../rules/trade-routing.mjs";
 import { matchingStack, planPurchase, planSale } from "../rules/shop.mjs";
-import { createGoods, runSettlement } from "./trade-service.mjs";
+import { createGoods, removeGoods, runSettlement } from "./trade-service.mjs";
 
 const SYSTEM_ID = "lyrian-chronicles";
 const SOCKET_NAMESPACE = `system.${SYSTEM_ID}`;
@@ -100,9 +100,15 @@ async function settle(request, shop, actor) {
     await takeAway(shop, plan);
     if (!unlimited) await pay(shop, plan.total);
   } else {
-    // A shop that never runs out doesn't fill up either.
-    if (!unlimited) await deliver(shop, plan);
-    await takeAway(actor, plan);
+    const undo = [];
+    try {
+      await removeGoods(actor, plan, undo);
+      // A shop that never runs out doesn't fill up either.
+      if (!unlimited) await deliver(shop, plan);
+    } catch (error) {
+      for (const step of undo.reverse()) await step();
+      throw error;
+    }
     await pay(actor, plan.total);
     if (!unlimited) await pay(shop, -plan.total);
   }

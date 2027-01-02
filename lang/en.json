@@ -1532,5 +1532,6 @@
   "LYRIAN.Shop.OwnPriceSet": "your own price, so the percentage doesn't change it",
   "LYRIAN.Trade.CardRetry": "Not settled, and nothing was moved. Make the offer again.",
   "LYRIAN.Warn.Petrified": "{name} is petrified and can't do that.",
-  "LYRIAN.Requirement.AnyMelee": "any melee weapon"
+  "LYRIAN.Requirement.AnyMelee": "any melee weapon",
+  "LYRIAN.Trade.HalfDone": "A trade stopped half way and could not be undone. Check both characters' items and Clim."
 }
