@@ -299,7 +299,7 @@ test("the card is written from what the giver still holds", () => {
   // Described after the move, every name would fall back to a raw id, because
   // the giver no longer has the item to look up.
   assert.ok(
-    body.indexOf("describeSide(from") < body.indexOf("moveGoods(from"),
+    body.lastIndexOf("describeSide(from") < body.indexOf("removeGoods(from"),
     "both sides must be described before anything moves"
   );
 });
@@ -323,15 +323,15 @@ test("exactly one client settles an accepted offer", () => {
 test("settling creates before it deletes", () => {
   const service = readFileSync(
     new URL("../module/trade/trade-service.mjs", import.meta.url), "utf8");
-  const move = service.slice(service.indexOf("async function moveGoods"));
-  const body = move.slice(0, move.indexOf("\nasync function"));
+  const move = service.slice(service.indexOf("async function exchange"));
+  const body = move.slice(0, move.indexOf("\n}\n"));
   assert.ok(
-    body.indexOf("createEmbeddedDocuments") < body.indexOf("deleteEmbeddedDocuments"),
+    body.lastIndexOf("createGoods(") < body.indexOf("removeGoods("),
     "deleting first would destroy the goods if the copy then failed"
   );
   // Both sides are validated before either moves.
   assert.ok(
-    service.indexOf("planTrade({") < service.indexOf("moveGoods(from"),
+    body.indexOf("planTrade({") < body.indexOf("createGoods("),
     "the plan must be complete before anything is written"
   );
 });

@@ -343,7 +343,7 @@ export class LyrianAbility extends LyrianItemBase {
     this.isSecretArt = (this.keywords?.has("secretArt") ?? false) || this.timing === "secretArt" || esotericArt;
     // "This ability counts as your dual wield attack for the turn."
     this.isDualWield = this.keywords?.has("dualWield") ?? false;
-    this.isReaction = this.rpCost > 0 && this.apCost === 0;
+    this.isReaction = this.timing === "reaction" || (this.rpCost > 0 && this.apCost === 0);
     // A variable cost ("spend up to 4 AP") is stored as 0, since only the
     // player knows the X, and the original cost line keeps the X. Read from
     // that, a variable pool reads "X AP" rather than vanishing as if free.

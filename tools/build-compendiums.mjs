@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { alwaysOn, paidWithRp } from "../module/rules/ability-timing.mjs";
 import { fileURLToPath } from "node:url";
 import {
   raceAmbitionExp,
@@ -16,8 +17,10 @@ const CONTENT_BUILD = "0.5.0";
 const RACE_CONTENT_BUILD = "0.5.1";
 // Raise a category's build when the builder's output changes but the upstream
 // source hash does not: the seeder only rewrites a document when one differs.
-const MONSTER_CONTENT_BUILD = "0.6.63";
+const MONSTER_CONTENT_BUILD = "0.6.73";
+const ABILITY_CONTENT_BUILD = "0.6.73";
 const CONTENT_BUILDS = {
+  "player-abilities": ABILITY_CONTENT_BUILD,
   races: RACE_CONTENT_BUILD,
   monsters: MONSTER_CONTENT_BUILD,
   "monster-abilities": MONSTER_CONTENT_BUILD
@@ -160,12 +163,12 @@ function keywords(value) {
     });
 }
 
-function timingFor(data, kind = "ability") {
+function timingFor(data, kind = "ability", stableId = "") {
   const lowered = terms(data.keywords).map((item) => item.toLowerCase());
-  if (kind === "passive" || lowered.includes("passive")) return "passive";
+  if (kind === "passive" || alwaysOn(stableId) || lowered.includes("passive")) return "passive";
   if (lowered.some((item) => item.includes("encounter start"))) return "encounterStart";
   if (lowered.some((item) => item.includes("encounter conclusion"))) return "encounterConclusion";
-  if (number(data.rpCost) > 0 && number(data.apCost) === 0) return "reaction";
+  if (paidWithRp(data) || (number(data.rpCost) > 0 && number(data.apCost) === 0)) return "reaction";
   return "action";
 }
 
@@ -365,7 +368,7 @@ function buildAbility(entry) {
     rpCost: rp.amount,
     manaCost: mana.amount,
     upkeep: 0,
-    timing: timingFor(data),
+    timing: timingFor(data, "ability", entry.stable_id),
     keywords: keywords(data.keywords),
     rawKeywords: String(data.keywords ?? ""),
     rawCost: [

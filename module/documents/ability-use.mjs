@@ -4,7 +4,7 @@ import {
   abilityCost, abilityEffect, abilityStrike, abilityWeapons, circuitReady, damageTypeOptions, effectsAt, hasTargetPart, normalizeUse, repeats, strikeCount, typeCost, withOptions
 } from "../rules/ability-effects.mjs";
 import { isCriticalHit } from "../rules/ability-attack.mjs";
-import { renderAttackCard } from "../rules/attack-card.mjs";
+import { renderAttackCard, salvoId } from "../rules/attack-card.mjs";
 import { CONDITIONS, conditionLabel } from "../rules/conditions.mjs";
 import { consumableEffect } from "../rules/consumable-effects.mjs";
 import { resolveDamageType } from "../rules/damage-types.mjs";
@@ -317,7 +317,7 @@ function selfChanges(before, after) {
 }
 
 /** One strike and its card. */
-async function rollStrike(item, effect, use, { data, targets, note, text, damageType }) {
+async function rollStrike(item, effect, use, { data, targets, note, text, damageType, salvo }) {
   const actor = item.actor;
   const strike = abilityStrike({ item, actor, weapon: strikeWeapon(effect, use, actor), use });
   const sureHit = strike.keywords.has("sureHit");
@@ -341,7 +341,7 @@ async function rollStrike(item, effect, use, { data, targets, note, text, damage
     modNotes: actor.modReminders?.("attack", { weapon: strike.weapon }) ?? [],
     poisonNotes: poisonNotes(strike.weapon),
     use: cardUse(use),
-    targetTokens: targets, note, text
+    salvo, targetTokens: targets, note, text
   });
   return { attackRoll, damageRoll, isCrit, message, weapon: strike.weapon };
 }
@@ -394,10 +394,11 @@ export async function useAutomated(item, effect, choice, { spent = null } = {}) 
     // "7 light attacks, doing Arcane, Fire, Water ... respectively".
     const each = effect.attack.each ? [...effect.attack.damageType, ...(use.options ?? []).flatMap((index) => effect.options[index].damageTypes ?? [])] : [];
     const text = cards.length ? "" : await item.chatText();
+    const salvo = salvoId(item);
     for (let strike = 0; strike < count; strike += 1) {
       for (const targets of groups) {
         attacks.push(await rollStrike(item, effect, use, {
-          data, targets, text, damageType: each[strike], note: cards.length || strike ? "" : effect.note ?? ""
+          data, targets, text, salvo, damageType: each[strike], note: cards.length || strike ? "" : effect.note ?? ""
         }));
       }
     }

@@ -120,7 +120,7 @@ export class LyrianItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   async #enrich(content, item) {
     if (!content) return "";
     const html = /<\/?[a-z][\s\S]*>/i.test(content)
-      ? content
+      ? foundry.utils.cleanHTML(String(content))
       : `<p>${this.#escape(String(content))}</p>`;
     return foundry.applications.ux.TextEditor.implementation.enrichHTML(html, {
       relativeTo: item,
@@ -197,7 +197,7 @@ export class LyrianItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const links = item.system.relationships?._links ?? [];
     if (!links.length) return "";
     return foundry.applications.ux.TextEditor.implementation.enrichHTML(
-      `<p>${links.map((link) => `@UUID[${link.uuid}]{${link.name}}`).join(" · ")}</p>`,
+      `<p>${links.map((link) => `@UUID[${this.#escape(String(link.uuid ?? ""))}]{${this.#escape(String(link.name ?? ""))}}`).join(" · ")}</p>`,
       { relativeTo: item }
     );
   }

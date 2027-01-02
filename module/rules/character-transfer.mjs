@@ -7,6 +7,7 @@
  * which folder it sits in, and the attack cards it has already answered.
  */
 
+import { correctedTiming } from "./ability-timing.mjs";
 import { compareVersions } from "./versioning.mjs";
 import { raceAmbitionExp } from "./progression.mjs";
 
@@ -32,7 +33,14 @@ export const OLDEST_CHARACTER_FILE = "0.6.40";
  */
 export const CHARACTER_FILE_UPGRADES = Object.freeze({
   // Links a character's tokens in the world. A file's token settings are not used.
-  "0.6.67": () => {}
+  "0.6.67": () => {},
+  // Always-on abilities and "0 RP" reactions were saved as actions.
+  "0.6.73": (data) => {
+    for (const item of data.items ?? []) {
+      const timing = item.type === "ability" ? correctedTiming(item.system) : "";
+      if (timing) item.system.timing = timing;
+    }
+  }
 });
 
 /** Bring a file's data forward from the version it was written by. */

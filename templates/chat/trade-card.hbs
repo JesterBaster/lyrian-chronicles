@@ -13,6 +13,6 @@
     {{#if take.clim}}<li><span>{{offer.toName}}</span> <strong>{{localize "LYRIAN.UI.Clim"}} {{take.clim}}</strong></li>{{/if}}
   </ul>
   <p class="lyrian-card__line">
-    {{#if settled}}{{localize "LYRIAN.Trade.CardSettled"}}{{else}}<em class="lyr-warn">{{localize "LYRIAN.Trade.CardFailed"}}</em>{{/if}}
+    {{#if settled}}{{localize "LYRIAN.Trade.CardSettled"}}{{else}}<em class="lyr-warn">{{#if retry}}{{localize "LYRIAN.Trade.CardRetry"}}{{else}}{{localize "LYRIAN.Trade.CardFailed"}}{{/if}}</em>{{/if}}
   </p>
 </div>

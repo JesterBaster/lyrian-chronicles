@@ -8,6 +8,7 @@ import { postResultCard } from "../rules/result-card.mjs";
 import { houseAbilityIds, houseStartingClass, startingClasses } from "../rules/race-traits.mjs";
 import { dualWieldApSaved } from "../rules/dual-wield.mjs";
 import { abilitiesLostToBreakthroughs, breakthroughAbilityGrants, mixedHouse } from "../rules/breakthrough-effects.mjs";
+import { keyAbilityGrant } from "../rules/key-ability-grants.mjs";
 import { LYRIAN } from "../config.mjs";
 import { printedAttack } from "../rules/monster-attack.mjs";
 import { isCriticalHit } from "../rules/ability-attack.mjs";
@@ -321,6 +322,21 @@ export class LyrianActor extends Actor {
       for (const grant of classFeatureGrants(classItem.system, classItem.system.abilitiesUnlocked)) {
         addExpected(classItem, grant, "class");
       }
+    }
+
+    // The ability a key ability names ("Jump" for the Dragoon). Once, however
+    // many classes or races give it.
+    for (const classItem of this.items.filter((item) => item.type === "class")) {
+      const grant = keyAbilityGrant(classItem.system);
+      if (!grant || [...expected.values()].some((entry) => entry.stableId === grant.stableId)) continue;
+      expected.set(featureSourceKey({ sourceItemId: classItem.id, stableId: grant.stableId }), {
+        ...grant,
+        role: "Key Ability",
+        requiredLevel: 1,
+        kind: "class",
+        sourceItemId: classItem.id,
+        sourceName: classItem.name
+      });
     }
 
     // Last, so a breakthrough never adds a second copy of an ability the

@@ -317,7 +317,9 @@ export function installFoundryStub({ settings = {} } = {}) {
       deepClone: (value) => structuredClone(value),
       mergeObject: (target, source) => Object.assign(target, source),
       getProperty: (object, path) => String(path).split(".").reduce((o, k) => o?.[k], object),
-      escapeHTML: (value) => String(value)
+      escapeHTML: (value) => String(value),
+      cleanHTML: (value) => String(value),
+      randomID: () => Math.random().toString(36).slice(2, 18)
     },
     applications: {
       api: { ApplicationV2, DocumentSheetV2, HandlebarsApplicationMixin, DialogV2: class {} },

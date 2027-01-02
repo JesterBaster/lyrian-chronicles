@@ -1,3 +1,4 @@
+import { runExclusiveActorAction } from "../rules/action-transactions.mjs";
 import { requiredProficiency } from "../rules/equipment-import.mjs";
 import {
   isEmptyOffer,
@@ -27,6 +28,9 @@ const reviews = new Map();
 const settledOffers = new Set();
 /** Settlements run one after another: two may want the same item. */
 let settling = Promise.resolve();
+
+/** Every offer id seen here. An id belongs to the first offer that came with it. */
+const seenOffers = new Set();
 
 /** The offer is over, however it ended. */
 function forgetOffer(id) {
@@ -100,6 +104,10 @@ export async function proposeTrade(offer) {
 
 async function receiveOffer(message) {
   const offer = normalizeTradeOffer(message.offer);
+  // Before anything is awaited: a second offer under the same id would take
+  // the place of the one being looked at.
+  if (!offer.id || seenOffers.has(offer.id) || openOffers.has(offer.id) || settledOffers.has(offer.id)) return;
+  seenOffers.add(offer.id);
   const to = await fromUuid(offer.toUuid);
   if (!to) return;
   if (!canRespond({ user: game.user, target: to, initiatorUserId: message.userId })) return;
@@ -189,13 +197,48 @@ export function runSettlement(operation) {
   return run;
 }
 
-async function performSettlement(offer) {
+/** How long a trade waits for somebody in the middle of an action. */
+const LOCK_TRIES = 20;
+const LOCK_WAIT = 250;
 
+/**
+ * Hold both actors, the way every action holds its own: a potion being drunk
+ * can't be traded as well. Always in the same order, so two trades between the
+ * same two never wait for each other.
+ */
+async function withBoth(from, to, operation) {
+  const [first, second] = [from, to].sort((a, b) => String(a.uuid) < String(b.uuid) ? -1 : 1);
+  for (let attempt = 1; ; attempt += 1) {
+    const outer = await runExclusiveActorAction(first, () => first === second
+      ? operation().then((value) => ({ started: true, value }))
+      : runExclusiveActorAction(second, operation));
+    if (outer.started && outer.value.started) return outer.value;
+    if (attempt >= LOCK_TRIES) return { started: false };
+    await new Promise((resolve) => { setTimeout(resolve, LOCK_WAIT); });
+  }
+}
+
+async function performSettlement(offer) {
   const from = await fromUuid(offer.fromUuid);
   const to = await fromUuid(offer.toUuid);
   if (!from || !to) {
     return ui.notifications.warn(game.i18n.localize("LYRIAN.Trade.MissingActor"));
   }
+  const action = await withBoth(from, to, () => exchange(offer, from, to));
+  if (action.started) return action.value;
+  return notMoved(offer, {
+    give: describeSide(from, offer.give), take: describeSide(to, offer.take)
+  });
+}
+
+/** Said on a card, so both players know to make the offer again. */
+async function notMoved(offer, card) {
+  ui.notifications.warn(game.i18n.localize("LYRIAN.Trade.Refused"));
+  await postTradeCard({ ...card, offer, settled: false, retry: true });
+  return null;
+}
+
+async function exchange(offer, from, to) {
 
   const plan = planTrade({
     offer,
@@ -228,8 +271,19 @@ async function performSettlement(offer) {
     take: describeSide(to, offer.take)
   };
 
-  await moveGoods(from, to, plan.fromSide);
-  await moveGoods(to, from, plan.toSide);
+  // Both sides' copies first: if one can't be made, the others are taken back
+  // and nobody has given anything.
+  const made = [];
+  try {
+    made.push([to, await createGoods(to, plan.fromSide.hosts)]);
+    made.push([from, await createGoods(from, plan.toSide.hosts)]);
+  } catch (error) {
+    console.error("Lyrian Chronicles | A trade could not be settled", error);
+    for (const [receiver, ids] of made) await takeBack(receiver, ids);
+    return notMoved(offer, card);
+  }
+  await removeGoods(from, plan.fromSide);
+  await removeGoods(to, plan.toSide);
 
   const purses = settleClim({
     fromClim: from.system.clim,
@@ -247,24 +301,50 @@ async function performSettlement(offer) {
 
 /** Create the receiver's copies, then remove the giver's originals. */
 export async function moveGoods(giver, receiver, side) {
-  if (!side.hosts.length && !side.sourceDeletes.length && !side.sourceUpdates.length) return;
+  await createGoods(receiver, side.hosts);
+  await removeGoods(giver, side);
+}
 
-  for (const host of side.hosts) {
-    // Only a character's proficiency is worked out from their sheet; anyone
-    // else is taken to know how to use what they are handed.
-    if (receiver.type !== "character" && host.data.system && "proficient" in host.data.system) {
-      host.data.system.proficient = true;
-    } else if (receiver.type === "character" && requiredProficiency(host.data)) {
-      // The seller's training doesn't come with the sword.
-      host.data.system.proficient = false;
-    }
-    const [created] = await receiver.createEmbeddedDocuments("Item", [host.data]);
-    if (!created || !host.mods.length) continue;
-    // The Mod names its host by id, and the copy has a new one.
-    await receiver.createEmbeddedDocuments("Item", host.mods.map(
-      (mod) => repointInstalledMod(mod, created.id, created.name)));
+async function takeBack(receiver, ids) {
+  const left = ids.filter((id) => receiver.items.has(id));
+  if (left.length) await receiver.deleteEmbeddedDocuments("Item", left);
+}
+
+/** The receiver's copies, all of them or none. Returns their ids. */
+async function createGoods(receiver, hosts) {
+  const ids = [];
+  const create = async (data) => {
+    const created = await receiver.createEmbeddedDocuments("Item", data) ?? [];
+    ids.push(...created.map((item) => item.id));
+    // A module can refuse a new item without an error.
+    if (created.length < data.length) throw new Error(`${receiver.name} could not be given ${data[0].name}`);
+    return created;
+  };
+  try {
+    for (const host of hosts) await createHost(receiver, host, create);
+  } catch (error) {
+    await takeBack(receiver, ids);
+    throw error;
   }
+  return ids;
+}
 
+async function createHost(receiver, host, create) {
+  // Only a character's proficiency is worked out from their sheet; anyone
+  // else is taken to know how to use what they are handed.
+  if (receiver.type !== "character" && host.data.system && "proficient" in host.data.system) {
+    host.data.system.proficient = true;
+  } else if (receiver.type === "character" && requiredProficiency(host.data)) {
+    // The seller's training doesn't come with the sword.
+    host.data.system.proficient = false;
+  }
+  const [created] = await create([host.data]);
+  if (!host.mods.length) return;
+  // The Mod names its host by id, and the copy has a new one.
+  await create(host.mods.map((mod) => repointInstalledMod(mod, created.id, created.name)));
+}
+
+async function removeGoods(giver, side) {
   // Removed only once the copies exist, so a failure loses nothing.
   if (side.sourceUpdates.length) {
     await giver.updateEmbeddedDocuments("Item", side.sourceUpdates);
@@ -274,10 +354,10 @@ export async function moveGoods(giver, receiver, side) {
   }
 }
 
-async function postTradeCard({ offer, settled, reason = "", give, take }) {
+async function postTradeCard({ offer, settled, reason = "", retry = false, give, take }) {
   const content = await foundry.applications.handlebars.renderTemplate(
     `systems/${SYSTEM_ID}/templates/chat/trade-card.hbs`,
-    { offer, settled, reason, give, take }
+    { offer, settled, reason, retry, give, take }
   );
   return ChatMessage.create({ content });
 }
@@ -353,7 +433,10 @@ async function verifiedSettlement(message) {
   const [from, to] = await Promise.all([fromUuid(offer.fromUuid), fromUuid(offer.toUuid)]);
   const proposer = game.users.get(original.userId);
   const responder = game.users.get(message.userId);
-  if (!canOfferFrom({ user: proposer, actor: from }) ||
+  // What was accepted has to be what this GM is about to settle.
+  const terms = ({ fromUuid: giver, toUuid: taker, give, take }) => JSON.stringify([giver, taker, give, take]);
+  if (terms(normalizeTradeOffer(message.offer)) !== terms(offer) ||
+      !canOfferFrom({ user: proposer, actor: from }) ||
       !canRespond({ user: responder, target: to, initiatorUserId: original.userId })) {
     console.warn("Lyrian Chronicles | Refused a trade settlement that did not match its offer", {
       offerId: offer.id, requestedBy: message.userId

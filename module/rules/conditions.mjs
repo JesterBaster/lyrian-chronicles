@@ -46,4 +46,10 @@ export const CONDITIONS = Object.freeze({
   weakened: { img: "icons/svg/downgrade.svg", caps: { ap: 2, rp: 1 } }
 });
 
+export const isPetrified = (actor) => Boolean(actor?.statuses?.has?.("petrified"));
+
+/** Statue Form: "cannot take any actions except Block". */
+export const canBlockPetrified = (actor) => Array.from(actor?.system?.boosts ?? [])
+  .some((boost) => boost.key?.startsWith("ability--statue-form--"));
+
 export const conditionLabel = (id) => `LYRIAN.Status.${id.charAt(0).toUpperCase()}${id.slice(1)}`;

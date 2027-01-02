@@ -6,7 +6,7 @@ import { CONSUMABLE_EFFECTS } from "../rules/consumable-effects.mjs";
 import { usedThisRound } from "../rules/ability-sections.mjs";
 import { attackPinpoint } from "../rules/attack-verification.mjs";
 import { LYRIAN } from "../config.mjs";
-import { renderAttackCard } from "../rules/attack-card.mjs";
+import { renderAttackCard, salvoId } from "../rules/attack-card.mjs";
 import {
   actionLockWarningKey,
   runExclusiveActorAction
@@ -432,8 +432,9 @@ export class LyrianItem extends Item {
     // a target can react to each and the damage check verifies each.
     const count = abilityAttackCount(sys.attackCount);
     const attacks = [];
+    const salvo = salvoId(this);
     for (let strike = 0; strike < count; strike += 1) {
-      attacks.push(await this._rollAbilityStrike(actor, sys));
+      attacks.push(await this._rollAbilityStrike(actor, sys, salvo));
     }
 
     if (healingRoll) await this.postHealingCard(healingRoll);
@@ -467,7 +468,7 @@ export class LyrianItem extends Item {
    * One strike of an ability's attack: accuracy, crit, damage and its card.
    * @returns {Promise<{attackRoll: Roll|null, damageRoll: Roll|null, isCrit: boolean, message: ChatMessage}>}
    */
-  async _rollAbilityStrike(actor, sys) {
+  async _rollAbilityStrike(actor, sys, salvo = "") {
     const profile = LYRIAN.attackTypes[sys.attackType];
     const weaponContext = abilityWeaponAttackContext({
       ability: sys,
@@ -513,6 +514,7 @@ export class LyrianItem extends Item {
       ranged: weaponContext.ranged,
       sureHit,
       keywords: sys.keywords,
+      salvo,
       modNotes: actor.modReminders?.("attack", { weapon: weaponContext.weapon }) ?? [],
       poisonNotes: poisonNotes(weaponContext.weapon)
     });
