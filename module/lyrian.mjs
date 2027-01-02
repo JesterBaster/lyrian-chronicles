@@ -7,6 +7,8 @@ import { BUILD_VERSION, isStaleBuild } from "./build.mjs";
 import { initializeShops, openShopWindow } from "./trade/shop-service.mjs";
 import { attackOutcome, postResultCard } from "./rules/result-card.mjs";
 import { hasStrayHouseAbilities, missingBreakthroughAbilities } from "./rules/breakthrough-effects.mjs";
+import { missingKeyAbilities } from "./rules/key-ability-grants.mjs";
+import { isPetrified, petrifiedCannot } from "./rules/conditions.mjs";
 import { LYRIAN } from "./config.mjs";
 import { LyrianCharacter, LyrianNPC } from "./data/actor.mjs";
 import {
@@ -35,7 +37,7 @@ import { runCharacterCreation } from "./apps/character-creation.mjs";
 import { registerIntegrations } from "./integrations/index.mjs";
 import { registerChatRefund } from "./chat-refund.mjs";
 import { resolveDefence } from "./rules/defence-resolution.mjs";
-import { resolvedAttackFlagUpdate } from "./rules/resolved-attacks.mjs";
+import { coveredBySalvo, resolvedAttackFlagUpdate } from "./rules/resolved-attacks.mjs";
 import { boundedDamage, legitimateAttackProfile } from "./rules/attack-verification.mjs";
 import { actorHeaderNeedsRefresh } from "./rules/sheet-refresh.mjs";
 import { normalizeHealingAmount } from "./rules/healing.mjs";
@@ -440,6 +442,7 @@ async function applyConsumableFromCard({ key = "", name = "", targets = [], acto
       const resolved = actor.getFlag(SYSTEM_ID, "resolvedAttacks") ?? {};
       // Fire and webs catch the same creature again on a later turn.
       if (!effect.later && resolved[messageId]) return { duplicate: true };
+      if (block && petrifiedCannot(actor, "block")) return { cancelled: true };
       if (block && !(await actor.spendResources({ rp: 1 }))) return { cancelled: true };
       await actor.update(resolvedAttackFlagUpdate({
         systemId: SYSTEM_ID, resolved, messageId, value: { consumable: key, at: Date.now() }
@@ -575,6 +578,10 @@ async function onChatAction(event, message) {
       const resolved = actor.getFlag(SYSTEM_ID, "resolvedAttacks") ?? {};
       if (resolved[message.id]) return { duplicate: true };
 
+      // "All attacks against you automatically hit and you cannot take any actions."
+      const petrified = isPetrified(actor);
+      if (petrifiedCannot(actor, defence)) return { cancelled: true };
+
       // Checked now, not when the card was rolled: the target may have gone
       // down since. Full cover still wins; a downed target behind it is unseen.
       const downed = againstDowned({
@@ -582,7 +589,7 @@ async function onChatAction(event, message) {
         sureHit: attack.sureHit,
         // Lockstep and Offstep always reach the base Evasion, also for somebody
         // selected after the roll. Full cover still wins.
-        hit: target.hit || Boolean(actor.statuses?.has?.("offstep"))
+        hit: target.hit || petrified || Boolean(actor.statuses?.has?.("offstep"))
           || Array.from(attack.keywords ?? []).some((key) => /^lockstep$/i.test(key))
       });
       const outcome = resolveDefence({
@@ -596,6 +603,8 @@ async function onChatAction(event, message) {
         lockOn: attack.keywords?.includes?.("lockOn"),
         trickAttack: attack.keywords?.includes?.("trickAttack")
       });
+      // Salvo: the reaction paid for against one attack covers the others.
+      if (coveredBySalvo({ resolved, salvo: attack.salvo, defence })) outcome.rpCost = 0;
       const verifiedAttack = outcome.hits
         ? await legitimateAttackProfile({ attack })
         : null;
@@ -614,7 +623,7 @@ async function onChatAction(event, message) {
         systemId: SYSTEM_ID,
         resolved,
         messageId: message.id,
-        value: { defence, at: Date.now() }
+        value: { defence, at: Date.now(), ...(attack.salvo && !target.untargetable ? { salvo: attack.salvo } : {}) }
       }));
 
       if (!outcome.hits) {
@@ -840,12 +849,12 @@ Hooks.once("ready", async function () {
   // already is skipped.
   Hooks.on("userConnected", (user, connected) => { if (!connected) return prepareWorld(); });
 
-  // Breakthroughs bought before they taught their abilities, and Demons given
-  // every house's: catch up once.
+  // Breakthroughs and classes taken before they gave their abilities, and
+  // Demons given every house's: catch up once.
   if (game.users.activeGM?.id === game.user.id) {
     for (const actor of game.actors) {
       if (actor.type !== "character" || !(
-        missingBreakthroughAbilities(actor.items) || hasStrayHouseAbilities(actor.items))) continue;
+        missingBreakthroughAbilities(actor.items) || missingKeyAbilities(actor.items) || hasStrayHouseAbilities(actor.items))) continue;
       try {
         await actor.syncProgressionFeatures();
       } catch (err) {

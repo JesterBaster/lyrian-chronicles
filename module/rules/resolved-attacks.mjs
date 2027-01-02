@@ -17,3 +17,13 @@ export function resolvedAttackFlagUpdate({
   }
   return update;
 }
+
+/**
+ * "An enemy reacting to 1 of the attacks with a basic Dodge or Block may use
+ * that same reaction against the other attacks in the salvo at no additional
+ * cost." True once the same reaction answered another attack of the salvo.
+ */
+export function coveredBySalvo({ resolved = {}, salvo = "", defence = "none" } = {}) {
+  if (!salvo || !["dodge", "block"].includes(defence)) return false;
+  return Object.values(resolved).some((entry) => entry?.salvo === salvo && entry.defence === defence);
+}

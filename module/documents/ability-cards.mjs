@@ -1,4 +1,5 @@
 import { runExclusiveActorAction, actionLockWarningKey } from "../rules/action-transactions.mjs";
+import { petrifiedCannot } from "../rules/conditions.mjs";
 import { isHelpful } from "../rules/ability-effects.mjs";
 import { resolvedAttackFlagUpdate } from "../rules/resolved-attacks.mjs";
 import { selectTradeAuthority } from "../rules/trade-routing.mjs";
@@ -72,6 +73,7 @@ export async function applyAbilityFromCard(message, defence) {
   const { damage } = ability.effect;
   const block = Boolean(defence === "block" && damage && !damage.trueDamage && !damage.fullPierce);
   for (const actor of actors) {
+    if (block && (game.user.isGM || actor.isOwner) && petrifiedCannot(actor, "block")) continue;
     if (game.user.isGM || actor.isOwner) say(actor, await applyOnce(actor, ability, flags, message, block));
     else if (isHelpful(ability.effect) && ability.source.isOwner) say(actor, await requestHelp(message, actor));
     else say(actor, { reason: "NotYours" });

@@ -1,8 +1,14 @@
 import { damageTraits } from "./monster-traits.mjs";
 import { applyChatMode, currentChatMode } from "./chat-content.mjs";
+import { isPetrified } from "./conditions.mjs";
 import { LYRIAN } from "../config.mjs";
 
 const SYSTEM_ID = "lyrian-chronicles";
+
+/** One id for all the attacks of a Salvo, or "" for anything else. */
+export function salvoId(item) {
+  return Array.from(item?.system?.keywords ?? []).some((key) => /^salvo$/i.test(key)) ? foundry.utils.randomID() : "";
+}
 
 /** Build the stable, serializable payload exposed to modules and chat actions. */
 /**
@@ -38,6 +44,7 @@ export function buildAttackPayload({
   ranged = null,
   keywords = [],
   use = null,
+  salvo = "",
   targets = []
 } = {}) {
   return {
@@ -78,6 +85,8 @@ export function buildAttackPayload({
     keywords: Array.from(keywords ?? []),
     // The choices of an automated ability's use, so its numbers can be checked.
     ...(use ? { use } : {}),
+    // Shared by every attack of one Salvo.
+    ...(salvo ? { salvo } : {}),
     pierce: {
       pinpoint: pinpoint ?? 0,
       half: !!halfPierce,
@@ -120,6 +129,7 @@ export async function renderAttackCard({
   modNotes = [],
   poisonNotes = [],
   use = null,
+  salvo = "",
   targetTokens = null,
   note = "",
   text = "",
@@ -136,7 +146,7 @@ export async function renderAttackCard({
       : sureHit || Boolean(defence.downed) ||
       // "This attack always matches the target's base evasion", and Offstep:
       // "attacks against you always meet your base evasion". Dodge still works.
-        lockstep || Boolean(target.statuses?.has?.("offstep")) || (attackRoll?.total ?? 0) >= defence.evasion;
+        lockstep || isPetrified(target) || Boolean(target.statuses?.has?.("offstep")) || (attackRoll?.total ?? 0) >= defence.evasion;
     return {
       uuid: target.uuid,
       tokenUuid: token.document?.uuid ?? null,
@@ -209,6 +219,7 @@ export async function renderAttackCard({
     ranged,
     keywords,
     use,
+    salvo,
     targets
   });
 

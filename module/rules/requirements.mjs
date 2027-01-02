@@ -285,7 +285,9 @@ export function evaluateRequirement(requirement, context = {}) {
   }
 
   // "Have Fae Flash II" is an ability, not the Fae race.
-  const raceText = text.replace(/\b(?:Fae|Faerie) (?:Flash|Step)\b/gi, " ");
+  // "Must be in Dog Form" and "in Lone Wolf Stance" name what is active, not a race.
+  const raceText = text.replace(/\b(?:Fae|Faerie) (?:Flash|Step)\b/gi, " ")
+    .replace(/\bin (?:an? |the |your )?(?:[a-z'-]+ ){1,3}(?:form|stance)\b/gi, " ");
   const raceMentions = mentioned(raceCatalog, raceText);
   // Two names side by side, with no comma between: "Nio, Bullfolk" is a list.
   const phrases = raceText.split(/[,;.:/&]/).map((phrase) => ` ${key(phrase)} `);
@@ -409,13 +411,20 @@ export function evaluateRequirement(requirement, context = {}) {
   }
 
   const equipped = names(context.actor?.equippedWeapons);
-  const weaponOnly = mentioned(names(context.catalog?.weapons), text);
+  // "Light swords", "Heavy Blades": the rulebook writes some of them as plurals.
+  const weaponNames = names(context.catalog?.weapons).map((entry) => ({
+    ...entry, aliases: [...entry.aliases, ...entry.aliases.map((alias) => `${alias}s`)]
+  }));
+  const weaponOnly = mentioned(weaponNames, text);
+  // "A melee weapon or with a Set of Missiles": any melee weapon will do.
+  const anyMelee = /\bwith an? melee weapon or\b/i.test(text);
   if (/\b(?:only|must be using|attack with)\b/i.test(text) && weaponOnly.length) {
     recognized = true;
     addCheck(checks, `weapon:${weaponOnly.map((entry) => entry.key).join("|")}`,
       "LYRIAN.Requirement.Check.UseWeapon",
-      { names: weaponOnly.map((entry) => entry.name).join(" / ") },
-      weaponOnly.some((candidate) => ownedByName(equipped, candidate)));
+      { names: [...(anyMelee ? [game.i18n.localize("LYRIAN.Requirement.AnyMelee")] : []),
+        ...weaponOnly.map((entry) => entry.name)].join(" / ") },
+      (anyMelee && Boolean(context.actor?.hasMeleeWeapon)) || weaponOnly.some((candidate) => ownedByName(equipped, candidate)));
   }
   if (/\btwo[- ]handed weapons? only\b/i.test(text)) {
     recognized = true;
@@ -549,6 +558,7 @@ export async function actorRequirementContext(actor, options = {}) {
         weapon.system?.group,
         weapon.system?.group ? game.i18n.localize(LYRIAN.weaponGroups[weapon.system.group]?.label ?? weapon.system.group) : ""
       ].filter(Boolean)),
+      hasMeleeWeapon: (equipment.weapons ?? []).some((weapon) => !weapon.system?.isRanged),
       hasTwoHandedWeapon: (equipment.weapons ?? []).some((weapon) => weapon.system?.isTwoHanded),
       hasShield: Boolean(equipment.shield)
     }
@@ -574,13 +584,15 @@ export async function confirmItemRequirements(actor, item, options = {}) {
   const result = await evaluateItemRequirements(actor, item, options);
   if (result.status === REQUIREMENT_STATUS.PASS) return true;
 
+  // Names and requirements can be typed by anyone who may edit the item.
+  const escape = foundry.utils.escapeHTML;
   const failed = result.checks
     .filter((check) => check.status === REQUIREMENT_STATUS.FAIL)
-    .map((check) => `<li>${game.i18n.format(check.labelKey, check.labelData)}</li>`)
+    .map((check) => `<li>${escape(game.i18n.format(check.labelKey, check.labelData))}</li>`)
     .join("");
   const content = [
-    `<p><strong>${item.name}</strong></p>`,
-    `<p>${result.text}</p>`,
+    `<p><strong>${escape(item.name)}</strong></p>`,
+    `<p>${escape(result.text)}</p>`,
     failed ? `<p>${game.i18n.localize("LYRIAN.Requirement.NotMet")}</p><ul>${failed}</ul>` : "",
     result.status === REQUIREMENT_STATUS.MANUAL
       ? `<p>${game.i18n.localize("LYRIAN.Requirement.ManualPrompt")}</p>`

@@ -8,6 +8,7 @@ import { postResultCard } from "../rules/result-card.mjs";
 import { houseAbilityIds, houseStartingClass, startingClasses } from "../rules/race-traits.mjs";
 import { dualWieldApSaved } from "../rules/dual-wield.mjs";
 import { abilitiesLostToBreakthroughs, breakthroughAbilityGrants, mixedHouse } from "../rules/breakthrough-effects.mjs";
+import { keyAbilityGrant } from "../rules/key-ability-grants.mjs";
 import { LYRIAN } from "../config.mjs";
 import { printedAttack } from "../rules/monster-attack.mjs";
 import { isCriticalHit } from "../rules/ability-attack.mjs";
@@ -323,6 +324,21 @@ export class LyrianActor extends Actor {
       }
     }
 
+    // The ability a key ability names ("Jump" for the Dragoon). Once, however
+    // many classes or races give it.
+    for (const classItem of this.items.filter((item) => item.type === "class")) {
+      const grant = keyAbilityGrant(classItem.system);
+      if (!grant || [...expected.values()].some((entry) => entry.stableId === grant.stableId)) continue;
+      expected.set(featureSourceKey({ sourceItemId: classItem.id, stableId: grant.stableId }), {
+        ...grant,
+        role: "Key Ability",
+        requiredLevel: 1,
+        kind: "class",
+        sourceItemId: classItem.id,
+        sourceName: classItem.name
+      });
+    }
+
     // Last, so a breakthrough never adds a second copy of an ability the
     // character's race, class or another breakthrough already gives.
     for (const breakthrough of this.items.filter((item) => item.type === "breakthrough")) {
@@ -353,11 +369,12 @@ export class LyrianActor extends Actor {
     for (const [key, grant] of expected) {
       if (generatedByKey.has(key)) continue;
 
-      // A hand-added ability taken over by a source that has gone (a race the
-      // wizard replaced) passes to the new one instead of gaining a twin.
+      // An ability whose source has gone (a race the wizard replaced, one of
+      // two classes that give it) passes to the new one, with whatever the
+      // player changed on it, instead of being swapped for a fresh copy.
       const orphan = generated.find((item) => {
         const source = item.getFlag("lyrian-chronicles", "featureSource");
-        return source?.adopted && source.stableId === grant.stableId && !moved.has(item.id) &&
+        return source.stableId === grant.stableId && !moved.has(item.id) &&
           !duplicateIds.has(item.id) && !expected.has(featureSourceKey(source));
       });
       if (orphan) moved.add(orphan.id);
@@ -376,7 +393,7 @@ export class LyrianActor extends Actor {
         requiredLevel: grant.requiredLevel,
         role: grant.role,
         // Was on the sheet before this source: it stays when the source goes.
-        ...(owned ? { adopted: true } : {})
+        ...(owned && (!orphan || orphan.getFlag("lyrian-chronicles", "featureSource").adopted) ? { adopted: true } : {})
       };
       if (owned) {
         update.push({

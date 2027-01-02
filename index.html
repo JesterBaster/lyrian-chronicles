@@ -3,194 +3,372 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>The Lyrian Chronicles — Foundry VTT system</title>
-<meta name="description" content="An unofficial Foundry VTT game system for Angel's Sword Studios' Lyrian Chronicles." />
+<title>The Lyrian Chronicles for Foundry VTT</title>
+<meta name="description" content="A fan-made Foundry VTT v14 game system for Angel's Sword Studios' tabletop RPG, Lyrian Chronicles." />
+<meta name="theme-color" content="#090c14" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1 29 8.5v15L16 31 3 23.5v-15z' fill='%23121826' stroke='%23c9a227' stroke-width='2'/%3E%3Cpath d='m16 9 5 7-5 7-5-7z' fill='%23e6c258'/%3E%3C/svg%3E" />
 <style>
+  /* The character sheet's own palette (styles/lyrian.css). */
   :root {
-    --night: #15172a;
-    --plate: #1e2140;
-    --plate-2: #262a4d;
-    --rule: #3a3f6b;
-    --brass: #c9a227;
-    --spirit: #58e0c8;
-    --ink: #e9e7f4;
-    --ink-dim: #a3a2c4;
-    --font-display: "Palatino Linotype", Palatino, Georgia, serif;
-    --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
-    --font-num: "SFMono-Regular", "IBM Plex Mono", "Courier New", monospace;
+    color-scheme: dark;
+    --void: #090c14;
+    --night: #0d111c;
+    --plate: #121826;
+    --raised: #1e2739;
+    --gold: #c9a227;
+    --gold-bright: #e6c258;
+    --rule: rgba(201, 162, 39, 0.26);
+    --rule-soft: rgba(201, 162, 39, 0.13);
+    --hp: #d94a5a;
+    --rp: #e08a3c;
+    --guard: #5fbf7a;
+    --evasion: #5aa9e6;
+    --ink: #e6e3dc;
+    --ink-dim: #a0a7b6;
+    --display: "Cinzel", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --body: "Signika", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --num: "IBM Plex Mono", "SFMono-Regular", Consolas, "Courier New", monospace;
   }
 
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
 
   body {
     margin: 0;
-    background:
-      radial-gradient(ellipse at 50% -10%, rgba(88, 224, 200, 0.10), transparent 60%),
-      linear-gradient(180deg, var(--night), #0e1020);
+    background: var(--void);
     color: var(--ink);
-    font-family: var(--font-body);
-    line-height: 1.6;
-    min-height: 100vh;
+    font: 1rem/1.6 var(--body);
   }
 
-  .wrap { max-width: 720px; margin: 0 auto; padding: 4rem 1.25rem 5rem; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 1.5rem; }
 
-  /* The spirit core: one faceted shape, the sheet's signature, reused as the hero mark. */
-  .core {
-    width: 82px; height: 82px; margin: 0 auto 1.75rem;
-    display: grid; place-items: center;
-    background: var(--night);
-    border: 1px solid var(--spirit);
-    clip-path: polygon(50% 0%, 100% 26%, 100% 74%, 50% 100%, 0% 74%, 0% 26%);
-    box-shadow: 0 0 26px rgba(88, 224, 200, 0.28) inset;
-  }
-  .core span { font-family: var(--font-num); color: var(--spirit); font-size: 1.5rem; }
+  a { color: var(--gold-bright); text-underline-offset: 0.2em; }
+  a:hover { color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; border-radius: 2px; }
 
-  h1 {
-    font-family: var(--font-display);
-    font-size: clamp(1.9rem, 6vw, 2.9rem);
-    letter-spacing: 0.01em;
-    text-align: center;
-    margin: 0 0 0.4rem;
-  }
+  h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+  p { margin: 0; }
 
-  .tagline { text-align: center; color: var(--ink-dim); margin: 0 0 0.6rem; }
-
-  .badges { display: flex; justify-content: center; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 2.5rem; }
-  .badge {
-    font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.09em;
-    border: 1px solid var(--rule); border-radius: 999px;
-    padding: 0.15rem 0.65rem; color: var(--ink-dim);
-  }
-
-  h2 {
-    font-family: var(--font-display);
-    font-size: 1.1rem; letter-spacing: 0.09em; text-transform: uppercase;
-    color: var(--brass);
+  /* Top of the page */
+  .hero {
+    background:
+      radial-gradient(ellipse 60% 70% at 78% 45%, rgba(201, 162, 39, 0.13), transparent 70%),
+      var(--night);
     border-bottom: 1px solid var(--rule);
-    padding-bottom: 0.3rem; margin: 2.5rem 0 1rem;
   }
+  .bar { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; padding-block: 1.1rem; font-size: 0.92rem; }
+  .bar a { color: var(--ink-dim); text-decoration: none; padding-block: 0.25rem; }
+  .bar a:hover { color: var(--gold-bright); }
+  .bar a:last-child { margin-left: auto; }
 
-  .install { background: var(--plate); border: 1px solid var(--rule); border-left: 3px solid var(--brass); border-radius: 4px; padding: 1.1rem; }
-  .install p { margin: 0 0 0.7rem; font-size: 0.92rem; }
-
-  .url-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-
-  code.url {
-    flex: 1 1 18rem; min-width: 0;
-    font-family: var(--font-num); font-size: 0.78rem;
-    background: var(--night); border: 1px solid var(--rule); border-radius: 3px;
-    padding: 0.6rem 0.7rem; overflow-x: auto; white-space: nowrap;
+  .hero__body {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 3.5rem; align-items: center;
+    padding-block: 3.5rem 5rem;
   }
+  h1 { font-size: clamp(2.3rem, 5.6vw, 3.9rem); line-height: 1.06; font-weight: 600; }
+  h1 span { display: block; color: var(--gold-bright); }
+  .lead { margin-top: 1.25rem; max-width: 34rem; font-size: 1.1rem; }
+  .facts { margin-top: 0.75rem; color: var(--ink-dim); font-size: 0.95rem; }
 
-  button {
-    font: inherit; font-size: 0.82rem;
-    background: var(--plate-2); color: var(--ink);
-    border: 1px solid var(--rule); border-radius: 3px;
-    padding: 0.5rem 1rem; cursor: pointer;
-    transition: border-color 140ms ease, color 140ms ease;
+  .install { margin-top: 2rem; max-width: 34rem; }
+  .install label { display: block; margin-bottom: 0.6rem; }
+  .install__row { display: flex; }
+  .install input {
+    flex: 1; min-width: 0; height: 2.9rem; padding: 0 0.9rem;
+    font: 0.82rem var(--num); color: var(--ink); text-overflow: ellipsis;
+    background: var(--void); border: 1px solid var(--rule); border-right: 0; border-radius: 4px 0 0 4px;
   }
-  button:hover { border-color: var(--spirit); color: var(--spirit); }
-  button:focus-visible { outline: 2px solid var(--spirit); outline-offset: 2px; }
-  button[data-copied="true"] { border-color: var(--spirit); color: var(--spirit); }
+  .install button {
+    height: 2.9rem; min-width: 6.5rem; padding: 0 1.1rem;
+    font: 600 0.95rem var(--body); color: var(--void); cursor: pointer;
+    background: var(--gold-bright); border: 0; border-radius: 0 4px 4px 0;
+  }
+  .install button:hover { background: var(--ink); }
 
-  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-  th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  th { color: var(--ink-dim); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.07em; }
-  td:first-child { color: var(--brass); white-space: nowrap; }
+  /* The example chat card, drawn the way the system draws it */
+  .example { margin: 0; max-width: 25rem; width: 100%; justify-self: end; }
+  .card {
+    background: linear-gradient(160deg, var(--plate), var(--void));
+    border: 1px solid var(--rule); border-left: 3px solid var(--gold);
+    border-radius: 4px; padding: 1.1rem;
+    box-shadow: 0 1.5rem 3.5rem rgba(0, 0, 0, 0.5);
+  }
+  .card h2 { font-size: 1.15rem; color: var(--gold-bright); }
+  .card__sub, .roll small, .target__result { color: var(--ink-dim); font-size: 0.85rem; }
+  .rolls { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-block: 0.9rem; }
+  .roll { background: var(--void); border: 1px solid var(--rule-soft); border-radius: 3px; padding: 0.6rem; text-align: center; }
+  .roll b { display: block; font: 600 2rem/1.25 var(--num); }
+  .roll--damage b { color: var(--hp); }
+  .roll small { font-family: var(--num); }
+  .target { background: var(--void); border: 1px solid var(--rule); border-left: 3px solid var(--hp); border-radius: 3px; padding: 0.8rem; }
+  .target[data-hit="false"] { border-left-color: var(--evasion); }
+  .target__name { color: var(--gold-bright); }
+  .target__buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-block: 0.7rem; }
+  .target__buttons button {
+    min-height: 2.5rem; padding: 0.3rem; font: 0.92rem var(--body); color: var(--ink); cursor: pointer;
+    background: var(--plate); border: 1px solid var(--rule); border-radius: 3px;
+  }
+  .target__buttons button:hover { border-color: var(--gold); color: var(--gold-bright); }
+  .target__buttons button[aria-pressed="true"] { background: var(--raised); border-color: var(--gold-bright); color: var(--gold-bright); }
+  .outcome { min-height: 3.2em; font-size: 0.95rem; }
+  .meters { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; margin-top: 0.7rem; font: 0.82rem var(--num); }
+  .meter { display: block; height: 5px; margin-top: 0.3rem; background: var(--raised); border-radius: 3px; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 100%; background: var(--hp); transform-origin: left; transition: transform 300ms ease-out; }
+  .meter--rp i { background: var(--rp); }
+  .example figcaption { margin-top: 0.8rem; font-size: 0.88rem; color: var(--ink-dim); }
 
-  ul { padding-left: 1.1rem; }
-  li { margin-bottom: 0.4rem; font-size: 0.92rem; }
+  /* Sections */
+  main section { padding-block: 4.5rem 0; }
+  main h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 600; line-height: 1.2; }
+  .intro { margin-top: 0.7rem; max-width: 42rem; color: var(--ink-dim); }
 
-  a { color: var(--spirit); }
+  .rules { margin-top: 2.25rem; display: grid; gap: 2.75rem; }
+  .rules > div { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0 2rem; }
+  .rules h3 { font-size: 1.15rem; color: var(--gold-bright); padding-top: 0.75rem; border-top: 1px solid var(--gold); }
+  dl { margin: 0; }
+  .rules dl > div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0.15rem 1.5rem; padding-block: 0.8rem; border-top: 1px solid var(--rule-soft); }
+  .rules dl > div:first-child { border-top-color: var(--rule); }
+  dt { font-weight: 600; }
+  dd { margin: 0; color: var(--ink-dim); }
+  dd strong { color: var(--ink); font-weight: 600; }
 
-  footer { margin-top: 3.5rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); font-size: 0.78rem; color: var(--ink-dim); }
+  /* Contents, set like the index of a rulebook */
+  .index { margin-top: 2rem; columns: 3; column-gap: 3rem; }
+  .index div { display: flex; align-items: baseline; gap: 0.5rem; padding-block: 0.4rem; break-inside: avoid; }
+  .index dt { font-weight: 400; }
+  .index div::after { content: ""; order: 1; flex: 1; border-bottom: 1px dotted var(--rule); }
+  .index dd { order: 2; font-family: var(--num); color: var(--gold-bright); }
 
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5rem; }
+  .pair ul { margin: 1.25rem 0 0; padding: 0; list-style: none; }
+  .pair li { padding-block: 0.65rem; border-top: 1px solid var(--rule-soft); color: var(--ink-dim); }
+  .pair li strong { color: var(--ink); }
+
+  footer { margin-top: 5rem; border-top: 1px solid var(--rule); background: var(--night); color: var(--ink-dim); font-size: 0.92rem; }
+  footer .wrap { padding-block: 2.25rem; display: grid; gap: 0.75rem; }
+  footer p { max-width: 46rem; }
+
+  /* Room for text enlarged in the browser */
+  .rolls, .meters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+  .target__buttons { grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.2rem), 1fr)); }
+  h1, h2, dt, dd { overflow-wrap: anywhere; }
+
+  @media (max-width: 860px) {
+    .hero__body { grid-template-columns: minmax(0, 1fr); gap: 3rem; padding-block: 2rem 3.5rem; }
+    .example { justify-self: start; max-width: 30rem; }
+    .rules > div, .pair { grid-template-columns: minmax(0, 1fr); }
+    .rules h3 { border-top: 0; padding: 0 0 0.75rem; }
+    .index { columns: 2; }
+    main section { padding-top: 3.5rem; }
+  }
+  @media (max-width: 540px) {
+    .wrap { padding-inline: 1.1rem; }
+    .rules dl > div { grid-template-columns: minmax(0, 1fr); }
+    .index { columns: 1; }
+    .bar { column-gap: 1rem; font-size: 0.86rem; }
+    .bar a { padding-block: 0.6rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .meter i { transition: none; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
 
-  <div class="core" aria-hidden="true"><span>◆</span></div>
+<header class="hero">
+  <nav class="wrap bar" aria-label="Page">
+    <a href="#rules">What it handles</a>
+    <a href="#contents">Compendiums</a>
+    <a href="#modules">Modules</a>
+    <a href="https://github.com/JesterBaster/lyrian-chronicles">GitHub</a>
+  </nav>
 
-  <h1>The Lyrian Chronicles</h1>
-  <p class="tagline">An unofficial Foundry VTT game system for Angel&rsquo;s Sword Studios&rsquo; tabletop RPG.</p>
+  <div class="wrap hero__body">
+    <div>
+      <h1>The Lyrian Chronicles <span>for Foundry VTT</span></h1>
+      <p class="lead">A fan-made game system for Angel&rsquo;s Sword Studios&rsquo; tabletop RPG. The sheets, the
+      dice and the compendiums follow the official rulebook.</p>
+      <p class="facts">Foundry v14. Rulebook 0.13.3. Free.</p>
 
-  <div class="badges">
-    <span class="badge">Foundry v13&ndash;v14</span>
-    <span class="badge">Unofficial</span>
-    <span class="badge">Work in progress</span>
-  </div>
-
-  <h2>Install</h2>
-  <div class="install">
-    <p>In Foundry: <strong>Game Systems &rarr; Install System</strong>, then paste this manifest URL.</p>
-    <div class="url-row">
-      <code class="url" id="manifest">https://github.com/JesterBaster/lyrian-chronicles/releases/latest/download/system.json</code>
-      <button type="button" id="copy" data-copied="false">Copy</button>
+      <div class="install">
+        <label for="manifest">In Foundry, open <strong>Game Systems</strong>, choose <strong>Install System</strong> and paste this link:</label>
+        <div class="install__row">
+          <input id="manifest" type="text" readonly value="https://github.com/JesterBaster/lyrian-chronicles/releases/latest/download/system.json" />
+          <button type="button" id="copy">Copy link</button>
+        </div>
+      </div>
     </div>
+
+    <figure class="example">
+      <div class="card">
+        <h2>Heavy Blade</h2>
+        <p class="card__sub">Heavy Attack</p>
+        <div class="rolls">
+          <div class="roll">Accuracy <b>16</b> <small>1d20 + 4</small></div>
+          <div class="roll roll--damage">Damage <b>25</b> <small>5d6 + 10</small></div>
+        </div>
+        <div class="target" id="target">
+          <p class="target__name">Your character</p>
+          <p class="target__result">Hits Evasion 8</p>
+          <div class="target__buttons">
+            <button type="button" data-defence="none" aria-pressed="false">Take Hit</button>
+            <button type="button" data-defence="dodge" aria-pressed="false">Dodge</button>
+            <button type="button" data-defence="block" aria-pressed="false">Block</button>
+          </div>
+          <p class="outcome" id="outcome" role="status">You are hit. What do you do?</p>
+          <div class="meters">
+            <div>HP <span id="hp">50</span>/50 <span class="meter"><i id="hp-bar"></i></span></div>
+            <div>RP <span id="rp">7</span>/7 <span class="meter meter--rp"><i id="rp-bar"></i></span></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Try it: an attack card works like this in the chat, and the sheet keeps count.</figcaption>
+    </figure>
   </div>
+</header>
 
-  <h2>What it handles</h2>
-  <table>
-    <thead><tr><th>Rule</th><th>Behaviour</th></tr></thead>
-    <tbody>
-      <tr><td>Derived stats</td><td>HP 20 + Toughness&times;10, Mana 6 + Power, RP 2 + Agility, Evasion 7 + Agility, Potency 11 + Focus</td></tr>
-      <tr><td>Attacks</td><td>Light 2d4 + Power, Heavy 4d6 + 2&times;Power (5d6 two-handed melee), Precise at doubled Focus with Pinpoint</td></tr>
-      <tr><td>Criticals</td><td>Natural 20, or 19 with Keen weapon groups: maximum damage plus Half Pierce</td></tr>
-      <tr><td>Defence</td><td>Chat card buttons for Dodge and Block; Block uses 2&times;Toughness + armour block value and can reduce damage to zero</td></tr>
-      <tr><td>Initiative</td><td>1d4 + Agility, ties resolved for players and bosses first, then heroics, then grunts</td></tr>
-      <tr><td>Action economy</td><td>4 AP and 2 + Agility RP for heroics, 2 AP and 1 RP for grunts</td></tr>
-      <tr><td>Once per round</td><td>Non-Rapid abilities lock until your next turn; one Secret Art per encounter</td></tr>
-      <tr><td>Injuries</td><td>1d10 table roll creates an Injury item on the actor</td></tr>
-    </tbody>
-  </table>
+<main class="wrap">
 
-  <h2>Left to the table</h2>
-  <p>Cover, stealth, grapple escape power, mounted combat, crafting dice pools, gathering
-  node points and interlude bookkeeping have fields on the sheet but are resolved by the GM.
-  That is deliberate &mdash; automating them before the system has seen play tends to lock in
-  the wrong assumptions.</p>
+  <section id="rules">
+    <h2>What it handles for you</h2>
+    <p class="intro">The system does the arithmetic and the bookkeeping, so the table can play.</p>
 
-  <h2>Modules</h2>
-  <p>Generic modules work: Dice So Nice, Drag Ruler, Sequencer, FXMaster, Monk&rsquo;s Token Bar,
-  Automated Animations. System-specific modules do not &mdash; a D&amp;D 5e module reads
-  <code>system.abilities.str</code> and finds nothing here. Every bonus is a real schema field
-  (<code>system.stats.power.bonus</code>, <code>system.defences.guardBonus</code>), so Active
-  Effects and the modules that drive them apply cleanly.</p>
+    <div class="rules">
+      <div>
+        <h3>Combat</h3>
+        <dl>
+          <div><dt>Attacks</dt><dd><strong>Light</strong> 2d4 + Power. <strong>Heavy</strong> 4d6 + 2&times;Power, or 5d6 with a two-handed melee weapon. <strong>Precise</strong> 2d4 + Power, with Focus counted twice and Pinpoint.</dd></div>
+          <div><dt>Critical hits</dt><dd>A natural 20, or 19 with Keen weapons: maximum damage and Half Pierce.</dd></div>
+          <div><dt>Dodge and Block</dt><dd>Buttons on the attack card. They spend the RP, check the hit again and take the damage off the sheet.</dd></div>
+          <div><dt>Turns</dt><dd>4 AP and 2 + Agility RP for heroes, 2 AP and 1 RP for grunts. AP comes back each turn and RP each encounter.</dd></div>
+          <div><dt>Once a round</dt><dd>Abilities without Rapid wait for your next turn. One Secret Art an encounter.</dd></div>
+          <div><dt>Going down</dt><dd>Downed, Prone and Mortal Wounds are marked for you, and the injury table is one click.</dd></div>
+        </dl>
+      </div>
+      <div>
+        <h3>Characters</h3>
+        <dl>
+          <div><dt>Creation</dt><dd>A step-by-step guide through race, stats, skills, classes, breakthroughs and equipment.</dd></div>
+          <div><dt>Derived stats</dt><dd>HP, Mana, RP, Evasion, Guard and Potency are worked out from your stats, armour and bonuses.</dd></div>
+          <div><dt>Progression</dt><dd>Classes and breakthroughs give their abilities as you take them. Spirit Core sets your skill caps.</dd></div>
+          <div><dt>Moving worlds</dt><dd>Export a character to a file and import it into another world, even after an update.</dd></div>
+        </dl>
+      </div>
+      <div>
+        <h3>Between fights</h3>
+        <dl>
+          <div><dt>Crafting</dt><dd>Projects with crafting points, dice, materials, tool bonuses and mods, ending in a finished item.</dd></div>
+          <div><dt>Shops and trades</dt><dd>Shops run by an NPC at prices the GM sets, and trades between characters that both sides agree to.</dd></div>
+          <div><dt>Mods and artifices</dt><dd>Install weapon and armour mods, and run an alchemy rig from the sheet.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
 
-  <footer>
-    <p>Not affiliated with or endorsed by Angel&rsquo;s Sword Studios. The Lyrian Chronicles rules,
-    setting and trademarks belong to Angel&rsquo;s Sword Studios, LLC. This system ships no rules
-    text and no art.</p>
-    <p><a href="https://github.com/JesterBaster/lyrian-chronicles">Source on GitHub</a></p>
-  </footer>
-</div>
+  <section id="contents">
+    <h2>In the compendiums</h2>
+    <p class="intro">Ready to drag onto a sheet as soon as the world opens, each linked to its source.</p>
+    <dl class="index">
+      <div><dt>Abilities</dt><dd>973</dd></div>
+      <div><dt>Key abilities</dt><dd>182</dd></div>
+      <div><dt>Classes</dt><dd>188</dd></div>
+      <div><dt>Breakthroughs</dt><dd>90</dd></div>
+      <div><dt>Races and subraces</dt><dd>49</dd></div>
+      <div><dt>Monsters</dt><dd>84</dd></div>
+      <div><dt>Monster abilities</dt><dd>307</dd></div>
+      <div><dt>Weapons</dt><dd>45</dd></div>
+      <div><dt>Armour and shields</dt><dd>9</dd></div>
+      <div><dt>Mods</dt><dd>403</dd></div>
+      <div><dt>Crafting materials</dt><dd>149</dd></div>
+      <div><dt>Consumables</dt><dd>58</dd></div>
+      <div><dt>Artifices</dt><dd>49</dd></div>
+      <div><dt>Gear and kits</dt><dd>34</dd></div>
+      <div><dt>Keywords</dt><dd>92</dd></div>
+    </dl>
+  </section>
+
+  <section id="modules" class="pair">
+    <div>
+      <h2>Works with your modules</h2>
+      <ul>
+        <li><strong>Token Action HUD Core</strong> gets a full HUD, with no companion module to add. It needs socketlib, as it always does.</li>
+        <li><strong>Drag Ruler</strong> colours a move by the AP it costs.</li>
+        <li><strong>Dice So Nice!</strong> rolls every die, in Lyrian gold unless you pick a colour.</li>
+        <li><strong>Sequencer</strong> can draw effects from the attacker to each target.</li>
+        <li><strong>Others</strong> that work on scenes, tokens or chat are fine. Modules made for another game, such as D&amp;D 5e, are not.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Left to the GM</h2>
+      <ul>
+        <li>Stealth, and how hard a grapple is to escape</li>
+        <li>Mounted combat</li>
+        <li>Where gathering spots are and when they run out</li>
+        <li>Handing out interlude points, and housing</li>
+        <li>Abilities that need a ruling. Their card shows the rules text.</li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>This is an unofficial fan project. The Lyrian Chronicles rules, setting, names and official artwork are
+    &copy; Angel&rsquo;s Sword Studios and are used with permission.
+    <a href="https://rpg.angelssword.com/game/latest/rulebook">Read the official rulebook</a>.</p>
+    <p>Crafting materials, mods and prices are adapted from Flo&rsquo;s Madness. The system is made by Jester.</p>
+    <p><a href="https://github.com/JesterBaster/lyrian-chronicles/releases">All releases</a> &nbsp; <a href="https://github.com/JesterBaster/lyrian-chronicles/issues">Report a bug</a></p>
+  </div>
+</footer>
 
 <script>
-  const button = document.getElementById("copy");
+  const copy = document.getElementById("copy");
   const manifest = document.getElementById("manifest");
-
-  button.addEventListener("click", async () => {
-    const url = manifest.textContent.trim();
+  manifest.addEventListener("focus", () => manifest.select());
+  copy.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(manifest.value);
+      copy.textContent = "Copied";
     } catch {
-      // Clipboard API needs a secure context; select the text so it can be copied by hand.
-      const range = document.createRange();
-      range.selectNodeContents(manifest);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
+      // No clipboard access here: leave the link selected, ready to copy by hand.
+      manifest.select();
+      copy.textContent = "Press Ctrl+C";
     }
-    button.textContent = "Copied";
-    button.dataset.copied = "true";
-    setTimeout(() => {
-      button.textContent = "Copy";
-      button.dataset.copied = "false";
-    }, 2000);
+    setTimeout(() => { copy.textContent = "Copy link"; }, 2000);
   });
+
+  // The rules the system uses: Dodge tests Evasion + 13, Block swaps Guard
+  // (armour + Toughness) for 2 x Toughness + the armour's block value.
+  const attack = { accuracy: 16, damage: 25 };
+  const you = { hp: 50, rp: 7, dodgeEvasion: 21, guard: 5, blockGuard: 14 };
+  const resolve = (defence) => {
+    const rp = defence === "none" ? you.rp : you.rp - 1;
+    if (defence === "dodge" && attack.accuracy < you.dodgeEvasion) {
+      return { hit: false, hp: you.hp, rp, text: `Dodged. ${attack.accuracy} doesn't reach your dodge Evasion of ${you.dodgeEvasion}. It cost 1 RP.` };
+    }
+    const guard = defence === "block" ? you.blockGuard : you.guard;
+    const taken = Math.max(defence === "block" ? 0 : 1, attack.damage - guard);
+    const text = defence === "block"
+      ? `Blocked. Your block takes off ${guard}, so ${taken} gets through. It cost 1 RP.`
+      : `Your Guard takes off ${guard}, so you lose ${taken} HP.`;
+    return { hit: true, hp: you.hp - taken, rp, text };
+  };
+  const buttons = document.querySelectorAll("[data-defence]");
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const result = resolve(button.dataset.defence);
+      for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
+      document.getElementById("target").dataset.hit = result.hit;
+      document.getElementById("outcome").textContent = result.text;
+      for (const key of ["hp", "rp"]) {
+        document.getElementById(key).textContent = result[key];
+        document.getElementById(`${key}-bar`).style.transform = `scaleX(${result[key] / you[key]})`;
+      }
+    });
+  }
 </script>
 </body>
 </html>

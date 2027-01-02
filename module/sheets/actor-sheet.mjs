@@ -1318,7 +1318,7 @@ export class LyrianActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           .map(([key, label]) => `<option value="${key}">${game.i18n.localize(label)}</option>`)
           .join("");
         const variantOptions = variants
-          .map((choice) => `<option value="${choice.key}">${choice.name}</option>`)
+          .map((choice) => `<option value="${foundry.utils.escapeHTML(String(choice.key))}">${foundry.utils.escapeHTML(String(choice.name))}</option>`)
           .join("");
         const choice = await foundry.applications.api.DialogV2.prompt({
           classes: ["lyrian"],

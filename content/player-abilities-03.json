@@ -49,7 +49,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "b299dc56277ee7c496ec6539dfac25866e114a7e87ab7266ea320210de517cc7",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -94,7 +94,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -120,7 +120,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "fa170d8cd56c0fa2187634cee2f811021c19faf0f156c5c2f52f30bf6c2a91d5",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -158,7 +158,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -184,7 +184,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "83fc505eb7447516a82c6102da7cbdc10f963461afac9f2d5104403556fc221b",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -229,7 +229,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -255,7 +255,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "b66d379f86d6068e1c755848b94047dd68bdc286295b4fce01206ce1cd435ca2",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -300,7 +300,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -326,7 +326,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "01f066b11fe5346dd6ffb7b55e88cf56773473061c6479df5d45dfd577df9e43",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -392,7 +392,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "e01b2fcb93646d6a17996f120801861527d33d40ef3a3442f4f18ef5085d8e83",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -458,7 +458,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ce3c4bfb3499bf3800bab8893f8b5b958854098ce540b6df28c827a0ff2238a4",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -526,7 +526,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ab450d1eaf461053593768d7ceddf09297fefbee7d340210f9a5ef695eb1fa12",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -595,7 +595,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "45e8bbb4fd93a064c85e4234ccbef1cfb4eaa6b5fbaee42cc4c66da1d6176dfb",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -633,7 +633,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -659,7 +659,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a457d6638a10b5711d0ea814519174b17909884add427b4da4f6d08ebbdda8cf",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -704,7 +704,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -730,7 +730,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a8fe6548f40eb46c3d3bf1458f5a3e0b6fdad66a9ec9851a00c798cb9434f009",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -796,7 +796,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a3090347a3e004d6e35517ce709b0a27ebdf8b039ec72352c8c1ff33998cc7c4",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -848,7 +848,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f6b166be0ca6205bbb798dbb4932ae34a1e09a34ef596afac36e3ac5361f6372",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -872,7 +872,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -898,7 +898,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "fa6f7c73cf8bf95ea8d7b5f9517ce1d774a78d24f8975a159f9511d98d6ee1ca",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -964,7 +964,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "e6fd9a11386f4b6006b3d56ead9defbb42f17d1ea2a9ce58ff77c9ac1f901ea5",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -1030,7 +1030,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "7f1b33f18dacd31d1af341024c5be1ee96756402dad0befb69557d6e0aeb411c",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -1082,7 +1082,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "5452e46700efb8001c247e07cf9a6174303cc3b668bef51eb115a26e0b476b17",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -1127,7 +1127,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -1153,7 +1153,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "c33dc8f1e7fb4c5f27e9ca5641be7d81d931c3624840d17a750e6e532a2a7a31",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -1198,7 +1198,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -1224,7 +1224,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "754059b8e726d9b5958586208edcd9b6242f8045ffcd1531134bee53de8b650b",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -1290,7 +1290,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "110d022b07ab3b11039ec23be62ad23194e7a16fbe75451813201b90fb3342b5",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -1355,7 +1355,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "d12449d67272a9adee661eddecbcc92d8a8869d0f8474b0c59eb99597189824a",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -1418,7 +1418,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "11b9f86e229a408c0d5d203e4e74da1a064ef62a7f89469ff8040a7d23a425ad",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -1463,7 +1463,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -1489,7 +1489,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "82ba2f3f1559a1ef417f8705ebb1e865e555fbfc388e831423b065e4bfdd95dd",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -1552,7 +1552,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "d69dcf0b1ef172c82cb7fe792a870faddfda31185d91aec5b9caf730ece76550",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -1597,7 +1597,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -1623,7 +1623,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f780f462d1f68e09b48e84bcab0717bcef9ab42c144873f9e2760997ce74a2e8",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -1660,7 +1660,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -1686,7 +1686,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "8b320637947bb31fa0064275e13819bfc3b9c69fb0d82fc92d303511e565e2b2",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -1723,7 +1723,7 @@
       "rpCost": 0,
       "manaCost": 1,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [
         "Poison",
         "Toxic"
@@ -1752,7 +1752,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f434044a0492993c949fea30f0db50a86d9b6f9cd50ade66e241d0d8b69773cb",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -1817,7 +1817,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "d1f12c9c4f90ee4063a287e0386b89e560f774391c9d074e3c4f67f67061b43a",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -1882,7 +1882,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "78ba4d21a19a0b133435453153c13121f8651152b81f7d6f6ab6ae23c431a142",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -1927,7 +1927,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -1953,7 +1953,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "dcf3b7aca62094141a8455577ef30b562002f154be3617cfbccd7dc216d0b998",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2019,7 +2019,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "3c535bd0e055919990cc053e921598709c9506b4d1e91f53cf74a5b3ac8154c9",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2082,7 +2082,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a653d5952722062752f37fcbedcddb26308c6f9ad16727eb7f874b6946fe7ebf",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2120,7 +2120,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -2146,7 +2146,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f9752740c396b532ee1d3dd09ae6df5cd1d51ca64bb881ef1f562de68a4f1da2",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2169,7 +2169,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -2195,7 +2195,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "d704c0f2150c30afad22eed8bad1f7ca517a0ef0d2b77038e428019b03c7ba5b",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2233,7 +2233,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -2259,7 +2259,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "c4d4b6a1f9737f7b09c76ca893d68896a85d6a2d5f0e24da9bbb5aa041dc9330",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2324,7 +2324,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "fc0ca96b8cb0e4c3e362c72147e49287b7249e07efbd56ea20a13ab5dfde6e5d",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2390,7 +2390,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "062e2b99972de226dbaac48680436889ab7f836d2dd4279b2a24ade9fe95b97c",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2428,7 +2428,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -2454,7 +2454,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "766a5270ea34637093bd66fbfb87a7188431c1ea93ea6dba9223a65be1f0d1cf",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2504,7 +2504,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "caa42b19b1a97d57b1ab830bcc3e5db3e7eb3e13bf0f4ed7f97a592e6ad6e6ca",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2554,7 +2554,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "262fec507cb2f86ab0c98846e4b92ede2f2c469c780c8f22893f977cbb1a6581",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2578,7 +2578,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -2604,7 +2604,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "6ea29715f0a76654e9b9a8836993a55ae3db6ce3d03658cf19cd7107b3ff87f6",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2673,7 +2673,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "1ba669b4365864a7d058e2e115dcb4d7dd91b21a3afb4acd66261c20bb1df2c3",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2736,7 +2736,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "7390cf0f9056220ddba5e6bc0ed6d122ac2b1931f88c881a172006448bebb7db",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2781,7 +2781,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -2807,7 +2807,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "b578f4d24ecd4bcecd40e1d3236a3129f8af0ef3346f0e9a7e31ab7b496fab9c",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2873,7 +2873,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "45be63ba40dbad59c5ead10b8c74f694831443768f7b12ae593b39dae8c5465e",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -2939,7 +2939,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "bd5608145848f545fcef772428899aa42cd53e6b6e4fefae19e01b2b66ac99d9",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3002,7 +3002,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "07b510b6998ed9dcb3866974fb91c7a378ffe66ad9ba1df626b2e33f67121053",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3067,7 +3067,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f03b6c6248edb4086ad66863624559c682692d23b469e170fad9d75c19a5ecfe",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3132,7 +3132,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "9a94455be294202b62b4c93ea2cf2b091855e8c886d96cbe6768c531f4eb5b4d",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3199,7 +3199,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "437e7d770b479881047b897d24e4bb7a6f89a13dfcebc009969ad21e7f1a98a6",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3244,7 +3244,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -3270,7 +3270,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "bad36a6a0e5efb9e64408e193a05635b718cb63c817fa9c55fe97ed5807e672a",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3333,7 +3333,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "d3d4adecd22f2b33d4ec80f45e14787a34617abc74c82b7009028adc39a90982",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3399,7 +3399,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "3e1ecb085d1687bfa8c80bd065d6b40a3baae5bc37737db09ada2f9947c11b97",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3464,7 +3464,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "97e8353f336444e779298718dcf7739f5156f2c01d193765e0f391ea2691cb2a",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3530,7 +3530,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "b42f38a31e2b4cf383fbe99fd04a1254ea7dd29ddd86f19ce8f961f3d25cc88d",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3596,7 +3596,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "dc08e85de37db10289ffc6d92f7d54ef1425a1fa1320cc62113d3368bba43648",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3662,7 +3662,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "bd6b261062ed0ac8b4f2f9afed2e086c1e2530fdb07a03fefb67225af436ffc1",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3727,7 +3727,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a97a284c2b1dd2ac06779f0898f5130bd57dca0cfa7cdcc2520a74366d8e640b",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3772,7 +3772,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -3798,7 +3798,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "2f21da0326bc4eabbc3d5111f3207ff000042724708ec38f820f9ca412a7c3f4",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3851,7 +3851,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a3998f03b5065a0bbde295b57d67d700050fe3662a8c0b9336ad3dc67e454d27",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3919,7 +3919,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "6616f1bd578a1f3a6dc5afe5abce47d66c4fcc3c956a21e4e9487085a978b433",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -3957,7 +3957,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -3983,7 +3983,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "6a288e19c65559e2d968d7c32d1ab8228c39120ac8c804c302e0e9d5fcef9c01",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4007,7 +4007,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -4033,7 +4033,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "2931a3f46b95ca6e5775241a28d729cede8482c180c07fb6d682a081b29d02dd",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4087,7 +4087,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "7137f576397739938640281430c6b1450beaa86984f31421c80893285f96a2df",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4132,7 +4132,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -4158,7 +4158,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a94636a05dd94d9d901dc43aa93f80cb05459c51588ea586618215af15b4141f",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4203,7 +4203,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -4229,7 +4229,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "5027957d86cc7276a513d69c1dcfb6adad7b3c9250681674ea0b633ce8e84bd3",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4266,7 +4266,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [
         "sureHit",
         "Opportunistic"
@@ -4295,7 +4295,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "0f82198facb3b2e626d3e111a545e90aae7f124a7440625eae5788d86cbde95c",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4332,7 +4332,7 @@
       "rpCost": 0,
       "manaCost": 1,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "0 RP, 1 Mana",
@@ -4358,7 +4358,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "b9fe8cf778c65cec3beb261b6c0937cfb79eb4331517daf097ec31e56a64bb2b",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4425,7 +4425,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "11a2029867fe8e04009e7f53fc9be97c0970e7c949574ed5bf5a7272cdd396cc",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4488,7 +4488,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "74649b6b5ed3d5367f7a994fe09a6f291682ef99e05275fddc34f5baf6c88324",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4526,7 +4526,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -4552,7 +4552,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "3e4e180e69cb4734b482b2c86219aa3da2a6e822554b8d33cfcfbb8da744bc97",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4607,7 +4607,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "27c4348dd5e89ed4f1e96739bdfb13e400da6e02415ed0b7d661b02871832dc9",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4670,7 +4670,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "97695739d424a65ce4f9c53d65dec5d88b20788f07be5c76451bce541c2ac8f9",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4708,7 +4708,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -4734,7 +4734,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f5caf658380cc6f27a8a2006e0183eb315f892d0c72e8e993c4a97ad286208bc",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4803,7 +4803,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "7505dc1155146302280c3c8ac8cc2e7799a30bd2bb7a54f725ef949570ce5983",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4869,7 +4869,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a0d4cc4e2e852584d2dd54a400e988907828e5079abfd4766b80b00e6a6fe6da",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4934,7 +4934,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "b3aeb3bac9e4030fbb5ddd3604f67205596e35bd252f84e7b1560d5acc4dc5a0",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -4997,7 +4997,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "75bf767fa6b7559fdd091f0f4d46295d5709145ed57c7597afbec34ac71aad7e",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5062,7 +5062,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ce61e3351e6a4ec8de280f6300301c5a0805583d43b36147ed9a897a50909062",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5099,7 +5099,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -5125,7 +5125,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "8376f3bfa8c00eb05d0b4538c2a2242e7bfe5e7487d3272ce8c1cdb70228800a",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5163,7 +5163,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -5189,7 +5189,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "02cab9c5f8d1d8c0db71eefd481c42ade0cc78ec81676762fbc524a6576f176d",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5213,7 +5213,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -5239,7 +5239,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a65154e937376c6c93612754633ba49fc47051068e6c4ddac06898548dc1f2ef",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5291,7 +5291,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "bf34ecbf064639478ebca6a9ea34889e9d2a18fb12d817fcd11978b67a692840",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5357,7 +5357,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "6bf082ddf286d68b10ba2dbb247475023f300a5e9b98770b90a1f69f904fae7a",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5407,7 +5407,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "83b6e905a59d9f5e3fe348a38ffc5fcdef33356fcd7768c722f356fa1e390540",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5459,7 +5459,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "8842fb1d67838cb676fd1ee6e7102a153caabddee416b62c6c47baa7bac91314",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5522,7 +5522,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ecd0e36775d17f2c26ef64e8fe23f25399717bde1ee823536be525bd4e0b43ac",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5587,7 +5587,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "d8ff91d9cc2894b21440d2b29a8444e26b6eba63c5b9adbfb937805fe7029933",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5654,7 +5654,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "6f90651b085510a19fc38c495ab95b6ebf57846f5edc3514019c1634208b92a3",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5707,7 +5707,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "717b4c7b4fb57db7ed99b00f5a7aa77cf12f149e9ef044bbf194802a72037155",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5752,7 +5752,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -5778,7 +5778,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "344b8d9952111da798c9f838d10658687607a497b7460249b484cf5594798dfc",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5843,7 +5843,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "d933eeb3d2e5e309346d0e213828c6b9e0ebcd6b6cb438f93cc4cc137e3ca003",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5888,7 +5888,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -5914,7 +5914,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "2a8b69ce9a9fa7f70079d11dc514820ff14e7613f9bdbb0734741e6d960b5787",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -5952,7 +5952,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -5978,7 +5978,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "8934b0adaeb77bbbdf1305f89f54eb2e4e0084df0a95f046fcf90ec207753d3b",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -6041,7 +6041,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "3553955c36b779c3f5d8a480f4fe6692a13fe7d1646bd8a2475f33569f4a8ee7",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -6106,7 +6106,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "6ce478e0c6b812bebadf7bc5b4171b7cbafb220a70f063361cd14e9ed4877ae6",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -6144,7 +6144,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -6170,7 +6170,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "fba5ef24c2c7df205fc645f5d81fb45c28a886c89ddb51117dfbe6232f6b4ca2",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -6235,7 +6235,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "55016c54f16ae1d240408d950ea6c781e0db6ab61e72b522335c53b47c08777e",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -6303,7 +6303,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "3ba035ec0230b16a154fc562fdaa9a88d01227992d7611c02feed477ce9fcad5",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -6356,7 +6356,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "8e6008385b7f46cb632a7f6de2e7c8e251e3d1b7ba74fba6bfaee10769244240",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -6406,7 +6406,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "508267e54545900e77ee640c6f7ced0126c87ce58bc50e76f4cf2bbf1ec354e0",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -6451,7 +6451,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -6477,7 +6477,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "82183024fb371a397d751e0868d4a6ae15ea5d97830aa3a9c144df4e596ebdfe",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -6543,7 +6543,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "46c52184bdbdb401d71b63db71152d0b15ab3483175fc2a9af9bec93872551eb",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -6609,7 +6609,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "5775430f15108db3faa3c17159d3fd27e9da085727209b0f697a279e1e9d5812",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -6674,7 +6674,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "498aceb15cb0d1aa75900578355c56c8ddd2e2c869957088ea861e40fe1e7270",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -6740,7 +6740,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "53e002ec0ec28d5e85ed21693cadf1016df9c5996e42225338c5a483dc3a5caf",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -6785,7 +6785,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -6811,7 +6811,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "17d09c59a8462962e539283e7336d4243426863a5494428e35c63274b21c93d5",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -6877,7 +6877,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "02c61e9df4c5b35d702ccf8a938378ac8f2e794c000b67ebaf4986f1a7fdbe1b",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -6929,7 +6929,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "e62c4d01bb138a70488a7c7634dc9d528d008ae58bd76302094c9bbd95a80511",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7000,7 +7000,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "4e5f8d4cebe41c3bac24e699c2a22d430a34af5eeae42589010dcb0d4c7fa8b5",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7065,7 +7065,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ff4cf08a0618921ed10ff2839284738ad1db649e56822c8b926cc907eca0fffd",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7103,7 +7103,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -7129,7 +7129,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "43cb37177049808be339c2251335e35f89c5aef9e6dfcc7b703c809fdfe9f84c",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7195,7 +7195,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "b364cbc7fd36c3f724c67dae0b4903a45066f0eea4aef130cbec64bcb9b269b3",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7260,7 +7260,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ed663423f50cae5d7b9bb9cb087a9fac4814418a9bcbc95607b6a1b9cc42759a",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7325,7 +7325,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "b633efe90e99ec176f9386f7ab15779c3c7518c4e8a37b501fb13410a0af3a25",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7377,7 +7377,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "44b5b6a8a7ebf4a6ab98b3deb0d2c5d50027ccf5d2f017a4c31ffa8720072edf",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7443,7 +7443,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "da4bb492706ca5e2c295ae0d4634de1f2cd4ee6d276834edbd3ee08b4fbf1e8a",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7467,7 +7467,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -7493,7 +7493,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "6c9cf3ce096a3fff307e805da483ee4b833344eb12d271ed6e1151523e91b688",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7558,7 +7558,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "2aefda7470757982349d2b374e2b7d770bf43c0dc6bf384c5a339497274f2f98",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7623,7 +7623,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "7e6a7dce4f9a7cc1f70bd8f09b329306c8be97676045a0560257fdf18c7f59d0",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7660,7 +7660,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [
         "Stacking"
       ],
@@ -7688,7 +7688,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "43197fafd83284b5c1748111a411eee89935acdfb2e697d0c0dd2fb70e2ae0a7",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7753,7 +7753,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ac6a371e6ff291da03ef57302713dca15877a91609bde55b75fe4bc0178e45ac",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7818,7 +7818,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "24b99f241ac0a2088d32d91929467d2de5a3c09a385b0d00dfb0d847c66e95c1",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7883,7 +7883,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "8605187bf152f292a673cf28aaa0915416aecc0e6bf07d1a34e7351bf20e3d0c",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -7950,7 +7950,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "755c59aeb00ab06c05d50409870167b329fd86776756faabf73b8883111c8f44",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8018,7 +8018,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "4a76017322da536212ef7106f067c05d659b5ba80668d1aa93217381634f45a1",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8055,7 +8055,7 @@
       "rpCost": 0,
       "manaCost": 1,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [
         "stealth",
         "Teleport"
@@ -8084,7 +8084,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f39a99aec664f80ad086804aa597ff64b62ef96384d71f9d28258480e30ed467",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8150,7 +8150,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "4f6407564b919942367041df1d57fa3a675874be11abe1ad34bcce0d34b30d55",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8213,7 +8213,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "5c2d9cebf1c0899c50f85dba5d812cb1ff94d3c0c1f1c7144243025163869197",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8278,7 +8278,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "b364424328c3576c48160d57ecf09e677d74b00d3ce74f95ece8a6cc1439cdcb",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8344,7 +8344,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "c7d2fc25736cc92f20f5cd4f6614fb9ce543e48245b7d2f07b1d38006d5ed208",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8410,7 +8410,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f9198fe0c80d93a879ac4f241b63540a2eb5451eb344e7a17118b7f62a28ff95",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8476,7 +8476,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "3a439f46e4924acce09c317b15d32841221c5ac558f82b0369069c1347ee8c3c",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8542,7 +8542,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "aa1e666a0fc14ada48737dff4442e3867d354109ff2f0d3404125ea33e889588",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8607,7 +8607,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "3e9d61b7efcf2eb541051f876f20a0ab65144b89d74b9e20cbaa768566fd53e6",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8657,7 +8657,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "2b9a9b0ba7cbdba2721b07808879014446be14efb856f8d9783d4b734ee517e6",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8723,7 +8723,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "771651aa834bafe3c337f5eb9732a4871a1b0777f3a2137f83d87f77d4ff6540",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8747,7 +8747,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -8773,7 +8773,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "73c595fcaf9080cf9fdf917e07bd5c6d35b4b40f5e293a003e2f9859e3db26a1",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8836,7 +8836,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "b273790644c4fe0f821c8ab9ba5de8514bc4da629e61208e4e524918eb9ecf0f",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8873,7 +8873,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -8899,7 +8899,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "8d75e4806405d9199e348bbd16245bdae447b8c11f480b64c5103dea164ec4ae",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -8952,7 +8952,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "bbfd908bd13ba415b6cf6bc9bfffd7d39e08965ab572d5494f224c017aafddc0",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9015,7 +9015,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "1afb6d2cf1ef3ef5d155a047b6e1b2651e345f88be8553eabe45f9478b6ada27",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9080,7 +9080,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "b463df3b529108430e7e2e9b7622c31f26b57d5c1b1b2e3895df8a81d1d4d2dc",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9117,7 +9117,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [
         "Stance"
       ],
@@ -9145,7 +9145,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a11ce3fb9f26475de9c0319c8bbfe202de9744bef20e08da48ab47a122f94da4",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9195,7 +9195,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "b29a6e163b7f82bb5422557c31501abc0d47f8fecba09d701f2a1ebe5ff03a06",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9260,7 +9260,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "8f7fa6554afa742b550dc23417154356d004a3bcbc5fd14578e8aecd9f99554f",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9325,7 +9325,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "d0cb9bc2707372084dc0bb4c231c7cfe7dd76656cf125e098969a168e714b29c",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9390,7 +9390,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "e56fd2a15989bb16710bc3fb8fc851eb492307349b14a5c5250134a6ad072dd7",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9453,7 +9453,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "783e40ce070c64130cec86c39bb61e6601752194cd6ad551018578b90072f12d",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9498,7 +9498,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -9524,7 +9524,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "042695f1da7dfcc485d52fa23e0795fed3e8687958ad5f39c99c50fd1d94e1fa",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9589,7 +9589,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f0626121e33c904a19f7e1f578f27531bcc430f9837fd2662e57d21a50c3b98f",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9654,7 +9654,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "dea8004edcaf6fdd0b3b127c3807813688b56d03e9dad0945af45b3efea51334",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9717,7 +9717,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ce4a7aa2b5e79c38f1421186c9c96619c2ba2eab2b6fae899eb915075e399c64",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9784,7 +9784,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "0b5791ad4333cdaf95a40ed65ca644e4a02ee2c73b0515670a5aac7e0cbfdfee",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9821,7 +9821,7 @@
       "rpCost": 0,
       "manaCost": 1,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [
         "stealth"
       ],
@@ -9849,7 +9849,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "15c697d57940091817285840310242cd32bdeed656f280e8f2124bf273bfe38e",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9914,7 +9914,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "e9e5cd8fff52d4a2b5a437181fffc46a606b27dafcb4b984fa29c290194abbed",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -9980,7 +9980,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "c868c8b845855139b50931581aa679112c7f83afafe33d7fcead9e008068a20e",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -10043,7 +10043,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "06203c41c43048b416a52909c93c5bdce8b7acc7e2c9ae81e34bb0f1870505c4",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -10108,7 +10108,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "4f22972a057d4e9eb09f30012a0315e922c137d66df2085f97f94b6fbe433855",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -10145,7 +10145,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [
         "stealth"
       ],
@@ -10173,7 +10173,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "274dc5651fc64edc80b5634963f88f9c2fc14eeb2c6db525871ba3745edc5a13",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -10239,7 +10239,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "c17f7742213a9dffe7167f2c674a60247630a586745989eccc1b3ebde1273650",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -10306,7 +10306,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "51462f7388f480a64ee8af6745d3923cdaa01a14ebf6d79dcce624e734abd43c",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -10371,7 +10371,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f2ec91bd363a58077debdb0dff37f8b2d7b2c108e0557cba739681ae511fe5a5",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -10425,7 +10425,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "0c7c097aba02d074d2f363ea4bf48df9a6ef7e151e9c891b956fb5590de271ba",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -10470,7 +10470,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -10496,7 +10496,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "3c96f45c01f61508df53c5ea2bb37f6c96c1d4c681ccffbf614c758ab91879ad",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -10564,7 +10564,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "26c06fad0b37fbfe3bb3336116acf0c5cb989cebb0e97ba3cce877501d64830a",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -10609,7 +10609,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -10635,7 +10635,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "1cf4c0b953b07a3b5ec63e83534b4e246f017238a989e54b7fab15dac8ff6279",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -10680,7 +10680,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -10706,7 +10706,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "3565336c43355a6b15040bade974815e988b5123ca53888358d4849ea3a8c077",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -10769,7 +10769,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "156790a075c41233fd1ccf2285f67d690f62d1e4aefb0ec3843c591410cc44d9",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -10832,7 +10832,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "1ff1d67afc890a1f20c99c43208bb3c9798e38b582487839a9c038987330401c",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -10884,7 +10884,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "8a5de1930ba59016d39e346dd977fda222efdf1ffb93e594c9eafee308a3c157",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -10929,7 +10929,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -10955,7 +10955,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "d8dec9916e9fa25fd5bd4f0e6e426804650ccb53711b888603bcae4abf97b9ea",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11020,7 +11020,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "811d4e840fe61fe4ea125db450d3d3f65c82b52a4a2c4594d03dc6a1973a0593",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11057,7 +11057,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -11083,7 +11083,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "56e348f777614f114ba00237237b4d0d9c6dd97495e61464a19b5192a2074b4d",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11121,7 +11121,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -11147,7 +11147,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "1bf73fd636cedd3233a5dd725003ae6e92a9139087e187971f88d78087aac7a9",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11212,7 +11212,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "26e60f0fd4d3f6b23f726bf5e7f151852c7a362ba444319ee28ac6af533cdb3e",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11275,7 +11275,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "b09faf1f460e5281b5859ea1311b35b63887f487582fd18bc4c0d855d822b777",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11341,7 +11341,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a01f023b2cb97661a76dc58735046ca81cb1ac288864a6fdfc7c4f398a3a5a51",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11391,7 +11391,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "73cb04a0fd6b91dcb6835b0a582d86c895065c26ad99a8cdc37d3d26e3599a41",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11445,7 +11445,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "cf84afc551f6cf6a00cbedd1a46ffa3989b987bcf2c40066babb1f8725c5873d",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11482,7 +11482,7 @@
       "rpCost": 0,
       "manaCost": 2,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "0 RP, 2 Mana",
@@ -11508,7 +11508,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "bfdce398adea715a35bcf98c0027323bd5e42c5d46ce6eb71547684766781c2b",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11574,7 +11574,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a3efc6255edf621c3ed325d006dac60633dad3c59ddca631a26287c98f799d96",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11640,7 +11640,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "092a1df6edb03199a2b9bc80f75055800a3afd7513ac700e34d1833dc798cbf0",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11706,7 +11706,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ae2e61b16b8e47939a8f41ab44f4659e146d9eb326e35c289368a26232ba6269",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11772,7 +11772,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f9bb426199cb797932034302fb5a753b9203d9d52874dca7869f26559efd3ffc",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11838,7 +11838,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "90ec8d19f4fd74255c7494e27dbd5d4f4521a47cf4639c431b9868cd91147028",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11901,7 +11901,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "fe57d27e17a005f92f4c0178b4fcfd96786533bd357fc4ca5d3adcfac9a211d7",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11951,7 +11951,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "aab094cee6ff4eee36fec10ec997219934b86de11bf280c4a2fb1dbcad0ece66",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -11996,7 +11996,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -12022,7 +12022,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "c3b885206230dc996d3864cfb6f4df14e0f07a26ef5367b1994c3d576e6e6575",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -12074,7 +12074,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "42f27fe91debcedaccb8e9d2cfb69e5a50cc0af76deb75331468d25cad47906f",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -12111,7 +12111,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [
         "Persist"
       ],
@@ -12139,7 +12139,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "14c36e241657278a012629b55df2be278435f53b0255236476e8cf42aa03e172",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -12189,7 +12189,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "dc2bc32c7fed06e83b231460d0c95e80d22649cc8322fa81c5778c01528ebc23",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -12252,7 +12252,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "7e44c7dcb5af5eb8d152247714c15ba645d2f5c8fd0f5279ffda0a69e10f0fb4",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -12315,7 +12315,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "bc2498914f095e4ecc8e7bc5b00a71feb5e643cec10b99b7860696d8d5684aa9",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -12352,7 +12352,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "-",
       "rawCost": "",
@@ -12378,7 +12378,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "af2a74de2fa02afd2ac4845fb4637fcd56e86c1185b4781db88852fb648dd297",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -12443,7 +12443,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "e7f18ee5222e5a539680fc62d61d0ed21dc91618ed655437fd4fe95d69f99751",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -12480,7 +12480,7 @@
       "rpCost": 0,
       "manaCost": 2,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [
         "Counter"
       ],
@@ -12508,7 +12508,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ad6e006090208b37a3bffb351de0f19aef8440b8303164074823ee317656bc9d",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -12546,7 +12546,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -12572,7 +12572,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "c60b41c3009476237319e8d6c8195d04b361917adb8dcd333c6e6520c5fcf43b",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -12637,7 +12637,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "2183ef028e035ff7a92296e1ee5bdb401d6da07ba03de12bf472a406cdb5abb2",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -12689,7 +12689,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "47d49bb8f16e19fef235ea09d06ee0b2f09ab2b6f48feae2e00bcec306a6c463",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -12734,7 +12734,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -12760,7 +12760,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "4e73713bd80dff150442807b788c9ff1e1c976a6c37a3a051b2280d99c46def0",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -12798,7 +12798,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -12824,7 +12824,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "405b080506d8e3ba287b5aa1bfd69eaaa2939bdf54790845d7ba59531612f21e",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -12890,7 +12890,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "367f3938fb209a73a367665bc00d8dc784d70168c0f74cf4effdf0dc5d554149",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -12914,7 +12914,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -12940,7 +12940,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "5060e2c8992298cc0fb545eee17c3f4a8d9d5abc5bb296c64aaa17cedd9e312c",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13003,7 +13003,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "8d2ccc57ab53714f59d3bdeb631330ba706abad727faf9317ab49eb9b7b2c702",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13070,7 +13070,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f99d687fa63478ea06df218d5035e9c9af7b1c4c01101f9ca4d88bf6d844dbdc",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13094,7 +13094,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -13120,7 +13120,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "c16fad1c1ddb206c2df0b408b05ddbb76247f82eb1d05438629acb4f2548e455",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13185,7 +13185,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "7195f575d2bda996268e6678aa8c2db4044bc417c8295c7db45f5da813e7bd89",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13230,7 +13230,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -13256,7 +13256,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "82a450c03c14c6dc80553ce162943d05e516ccb473407e8cf3b20f42a18b2183",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13322,7 +13322,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "386494d0f0b81755dfe267f8fdaaab732d8563d269332c80867d3513ab4da946",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13360,7 +13360,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -13386,7 +13386,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a1a9042a36b9234cf3a63b4558200a4dff427a05cc7d144a9f3dc3abd21d0b9b",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13451,7 +13451,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "30d4e26240c882af7252008b28fba2fe13178956085d48d8d4d0e067cda4cb40",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13517,7 +13517,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "6f3582fa060b1dbf2f8b9c5ce4573f3e3d87af0c7b25808313a6833072f56c8b",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13584,7 +13584,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f9a6386f4ed5fcfdcd3cf3cea1f680a87d84bf44cbb69f7b409af72d7c5bcae8",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13651,7 +13651,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "fc69e384c99b04f3678b0494498f44a74697b05a74238fd3e73e39a7290eb46a",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13675,7 +13675,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -13701,7 +13701,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "12200a10a0e7bf2e052292880bcae51278d7aaf027bce2d6fa2a9ba28b4e150e",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13753,7 +13753,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "4adf62151eb3f1799a5cf2b5a6940ba096626cd398cbc9b4a13d3e8b2c6a9616",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13818,7 +13818,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "80bbfe4401fff072bf3ceb235acf757fa302dad3be7d3fa23fa2f679d93af278",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13863,7 +13863,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -13889,7 +13889,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a8a109bfbc5a79fade6d61d323d08c2c809efdd0332546da03568826131d3492",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -13934,7 +13934,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -13960,7 +13960,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "045edf27b1e3b3c0851a32eb73a6882b6ed7062450300f1c8c6c774e64cb7a72",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14025,7 +14025,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a976a582389eddfc17837f22de941481000069076c370e45e31ac9431745824b",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14077,7 +14077,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "938e16f5fb188447bec48b9a288af88179ef4f5927c0a029d3cf00e3d9c0dba4",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14114,7 +14114,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -14140,7 +14140,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f123cfc535c2a3ca8a0bdb9465d8578810487f31b7929948a8b3c22d607c228a",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14207,7 +14207,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "5ef05e9fcc8bc066a8ea3afc673f3032b3b4a5551d1801e3946399f1523ea659",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14231,7 +14231,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "passive",
       "keywords": [],
       "rawKeywords": "",
       "rawCost": "",
@@ -14257,7 +14257,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "c82a7c203e1f0eb51a1747432a279431601cc8d5d701b42c0f25a68db357e167",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14309,7 +14309,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "6f5fd023872b5190fd6dccea0389cb05d2aea9eaf9d4df042dec3e979cb40d39",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14374,7 +14374,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "00a32d3b2510a35450401cdba9a6f67545804da059859a25f2453581d85d63e5",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14439,7 +14439,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "51af40745bd708a87faf2fce3d4920fa61aabd8c7f22188d64df36fc98ab53b1",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14506,7 +14506,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "d040b5a69e835785ff3d2a4478fdfadd455c8f809f8a3ab31ebba982bd521d3d",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14572,7 +14572,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "313708eadb4ce11303ef69e974b7025fa95e3e131ea461a3ea4765e67c4b9496",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14640,7 +14640,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "6ac5fbb18d0fbdd51ca604e5dbeaddbd87217a1d9a7f2e471d1859fea098009c",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14706,7 +14706,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ae4bec4487c6b62bf89f877e3e2e82f4991deb92f223e7766251072c6bc3480a",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14775,7 +14775,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ececf83f72b61e76cbdb2ee4d8fb44eedb4caf773178dabb8b4f721a947bd011",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14812,7 +14812,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [
         "secretArt"
       ],
@@ -14840,7 +14840,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ccbf9ab68638956601ad2e9681bb21c3b095908f467343526aee0ceed27d85d0",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14907,7 +14907,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "2d9f0efa1d16f344a1b5a93e8fe8609688a237b5d3b4bbc48f85f7d6a2546769",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -14944,7 +14944,7 @@
       "rpCost": 0,
       "manaCost": 3,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [
         "secretArt",
         "Transformation"
@@ -14973,7 +14973,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "0ac53d1bf850f6f28eb82b88a7cd24ca1dff9e7de62b7aa624a5dd1b3eac02b2",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -15042,7 +15042,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "04db72c9694f622fa62c09fb493e3379e8238f604bde2a989d6ac9afa7d46a84",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -15109,7 +15109,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "8e75e2ca324c032821033743831efd4b39acc036334acf1b313bd8b510f96c76",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -15175,7 +15175,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "0756c1e6f5d690bbce24271648a52d7996314cc12ea99350e27c6c82bb9897e5",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -15240,7 +15240,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "c3daca79faa941fdf7a9accb058d3da70c0c45a315286da05348bac427ea3104",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -15307,7 +15307,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "671b5e53818b09932a9ccc4c23a7cfd28ed354ff657c2277fac40b68866556dd",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -15375,7 +15375,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "acfcadc26daf7594ca0bbe0318a6599267c4e141c990bb711fec01004f2d148d",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -15443,7 +15443,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ee2f0e53fd66232fdc48526e90a99bffd0d90b2fed296c6d53ecc60ec4a44238",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -15508,7 +15508,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "9cc98caf024bb7c60457b9c55ba2d3e8f28e4101dff7129902c679036137cd27",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -15573,7 +15573,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f4423681930a1c185e38ec16c9711dff1c093e4e63d19df08a22501048d47896",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -15641,7 +15641,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "399800b2606604e3a269aea2855678999c94f3014d94eaafccae99e18910a546",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -15706,7 +15706,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "150825ab3ac32d5a9af0326d0a5347d08811559bd45c5c42fdf61e8533eaebc7",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -15772,7 +15772,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "2e221ec04df62cfa699df17846ab35a80083c375afd689f8854851a5e72ee678",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -15841,7 +15841,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "87ef001aab8672cae4c024487dcdac2d50fd5c4f47a6e38098ca34091953ca3e",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -15907,7 +15907,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f176a69f7616da529f61143f7ccdcbf09a6a19df60fbaa26ef70cf7fbda8a9f6",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -15975,7 +15975,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "4189bf53ebe7e051ea27afafb656e95aaa4d18604e7c3e7be8c768a02b523728",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -16012,7 +16012,7 @@
       "rpCost": 0,
       "manaCost": 0,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [
         "secretArt"
       ],
@@ -16040,7 +16040,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "536fefb370f1037430b7109f81afec9c97ee49071cc920e4a88adf49aae24126",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -16106,7 +16106,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "90dcb9592692273440472259f4ec14c8cb1352be9261ffedc0315097abe79bdd",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -16172,7 +16172,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "aede5b10e8c8ed23f3a52f9df7d77caba6128e06797aa679887a667a00b553b8",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -16237,7 +16237,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "7f9851546e47dd2de71a7f0c187b2ccd225fac72fda35eb4afee42039dfcfa5a",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -16303,7 +16303,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ec27cf8cd8eadc589dc3d2e20504c608e8ad0bd822594a483754f9fc4ae16537",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -16370,7 +16370,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "3dde070a533a72fc457de7e6612fe6026dc1163cb110e7dc40082e63ae982063",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -16439,7 +16439,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "9d90155572315e242a04fab98454a8ed59db8b7aa840eacee17ce28e7132c6b8",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -16505,7 +16505,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "01e0f8a77c91b3ebc34b06f1fd9a1abba82bee875a12a139c16281730d411314",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -16571,7 +16571,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "c77ac1de3f468d9e5c4cc5d6a72d0ccbe15829ad487c2954c23f298c77f216b7",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -16608,7 +16608,7 @@
       "rpCost": 0,
       "manaCost": 1,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [
         "Divination",
         "secretArt",
@@ -16638,7 +16638,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "4ff041b5215e179d29d335af7e5e611bf28298412363b7cdfe37037440ea5be0",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -16704,7 +16704,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ac27b8794c9d15161e745ac5625697e407e93e09e32ce024ecee225017701e7b",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -16741,7 +16741,7 @@
       "rpCost": 0,
       "manaCost": 2,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [
         "secretArt",
         "Disarm"
@@ -16770,7 +16770,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a605fadeba8f1dea926bac761c211e066b88752d83bd386c8223cd192708432f",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -16835,7 +16835,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "7dc8edea40f68bd27909ec30edc1c432420c34ca4a2a31b5310f30e49abe22d4",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -16902,7 +16902,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "612e7b65db027dbc91e8eea57924d0896f4fab8118df10aafdac9b212ee6f0cc",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -16969,7 +16969,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "7f40aa1c8736b0f50818344896a456ed3e3ddbda490444ea0939cd52d9eaa0cb",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -17037,7 +17037,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "a5ac35749ee03ed9d9d9a1ebb978b5726887ec40b7c3b5082f1a98d6411e2942",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -17103,7 +17103,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "44b0549a9c05334bd277768a059d96b98ed1e65dff5e87393137c3f9326b0c4e",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -17156,7 +17156,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "1d0000fa7bc5ccec92c50ded7a778a76a2de75885964c43930fb22f12f149ab3",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -17222,7 +17222,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "ec8c46b1fda6b97289584b4a9b9a342e8ad6494847c9c828ab343c7fd804974f",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -17293,7 +17293,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "13a3a089011e7ea61234b1e7d815335e368f91cc3067bbb93ac7ad84474277cf",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -17360,7 +17360,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f3167c675e9bd657de1a8a69017b9231a288e1357b8646e5661f346f230199e7",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -17428,7 +17428,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "e18ebc10329ca1d7c8199b1595b39db325a4be363887f8946fe59eb140e26f20",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -17493,7 +17493,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "3d854d16d8cce09676d0cabcd1f14796cd5aca84dc0e9e7dc33498c1ac0bd321",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -17559,7 +17559,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "c1a0804bf3aa86d7f057cc7d658ed886077148dcec9262bdacc7327357023d35",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -17624,7 +17624,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "86f3876bd55b1a85cf1ffa2cc0c46736b9f58db3eb8eb9fb0e775a61ad244fae",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -17692,7 +17692,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "140a32e96ad0a94e21219c86cadab1f16d751bce2302940cb0345c3fa28241a8",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -17757,7 +17757,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "4cc8bb3cdd6ca415abbd415d6a7e4cad027846a8e60ba90bae91740306ee128d",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -17824,7 +17824,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "582b7a213ac5e4ec13b55f8b9d391a0a5584e8ddf535c7556fda025552cc04d9",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -17894,7 +17894,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "e4c18f2a660401bf163aff1553fbd2a584fa132d7c0939b2131317d818d056d1",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -17931,7 +17931,7 @@
       "rpCost": 0,
       "manaCost": 1,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [
         "secretArt"
       ],
@@ -17959,7 +17959,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "87bd784466ab560da3a9822cc2841c69156edc647b8cd0991b0120f4c02aff50",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -18027,7 +18027,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "f9b3222286d7182a666e73164d51390d25f7fc72b7865ea9de382be8c5cf2554",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -18094,7 +18094,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "9c5695b73fb021adcf57c4271b400eded000aa1d4fddde8573eae0357a6e8db0",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -18160,7 +18160,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "c2f0df50f1aa898d1bbb602cc33c3e055e4477f08e53ec2550c2a682670a4bf4",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -18225,7 +18225,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "26cf08a98014df289b8887513f73ff3466ee4643f67fd0bea6e7fb941049b7fd",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -18290,7 +18290,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "62021f4a7f283aa6182510dbdac3b85a924cddadffc35c55174839f22af91f71",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -18327,7 +18327,7 @@
       "rpCost": 0,
       "manaCost": 3,
       "upkeep": 0,
-      "timing": "action",
+      "timing": "reaction",
       "keywords": [
         "Flashback",
         "secretArt"
@@ -18356,7 +18356,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "68a9adde95c6d6e9969d869dd32372f50f0975dbf962c68fd905c074177d573b",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -18424,7 +18424,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "347744547574380bc756d34fe06acc471d509dcbdf5dfaea9813cfb644a8e2f6",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -18490,7 +18490,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "c9bd6e88898d33f13f3122a43d00d77f582d3644191a675c07118be290dde09b",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -18557,7 +18557,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "914fb36be9a262e3ff2f38dc667b8dee4a0103d7d99c04c8b7be8a8e5f0a69ce",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   },
@@ -18626,7 +18626,7 @@
         "sourceUrl": "https://rpg.angelssword.com/game/0.13.3/abilities",
         "sourceHash": "7c21182b8eff684e0013dbaaeea0c82668594e3cac7f07387ce9b99e91e54130",
         "rulebookVersion": "0.13.3",
-        "contentBuild": "0.5.0"
+        "contentBuild": "0.6.73"
       }
     }
   }

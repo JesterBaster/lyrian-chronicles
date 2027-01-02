@@ -46,4 +46,20 @@ export const CONDITIONS = Object.freeze({
   weakened: { img: "icons/svg/downgrade.svg", caps: { ap: 2, rp: 1 } }
 });
 
+export const isPetrified = (actor) => Boolean(actor?.statuses?.has?.("petrified"));
+
+/** Statue Form: "cannot take any actions except Block". */
+export const canBlockPetrified = (actor) => Array.from(actor?.system?.boosts ?? [])
+  .some((boost) => boost.key?.startsWith("ability--statue-form--"));
+
+/**
+ * "You cannot take any actions": tells them so and returns true when a
+ * petrified creature tries to react.
+ */
+export function petrifiedCannot(actor, defence) {
+  if (defence === "none" || !isPetrified(actor) || (defence === "block" && canBlockPetrified(actor))) return false;
+  ui.notifications.warn(game.i18n.format("LYRIAN.Warn.Petrified", { name: actor.name }));
+  return true;
+}
+
 export const conditionLabel = (id) => `LYRIAN.Status.${id.charAt(0).toUpperCase()}${id.slice(1)}`;
